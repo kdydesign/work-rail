@@ -1,5 +1,7 @@
 # 진행 상태
 
+2026-12-14 **WorkRail 2.3.0 · 배포 검증.** 제품 커밋 `d329e17`의 [Windows·Linux 검사와 설치본](https://github.com/kdydesign/work-rail/actions/runs/49199207137), [Apple Silicon 개발 DMG](https://github.com/kdydesign/work-rail/actions/runs/49199207133), [저장소 검사](https://github.com/kdydesign/work-rail/actions/runs/49199207158)가 통과했다. Mac 개발 빌드는 Apple 공증을 받지 않았다. [2.3.0 동작과 저장 경계](../design/architecture.md#postrail-반복-요청과-devicerail-서버-목록-230) · [릴리즈 게시 절차](../release/policy.md#github-릴리즈-게시)
+
 2026-12-14 **WorkRail 2.3.0 · PostRail 편집 화면.** [값 목록 편집](../design/postrail-230-controls.md#값-목록-편집)에서 회차별 값을 적용하면 반복 횟수가 자동으로 결정된다. Home은 단건 실행으로 시작하고 반복을 켜면 같은 규칙을 쓴다. [공통 UI 기준](../design/shared-controls.md)에 맞춰 반복 방식 드롭다운과 중앙 팝업을 적용했다. 요청·응답의 포맷 정렬 버튼을 통일하고 환경 패널 기본 너비를 268px로 늘렸다. [구현 기준과 예외 처리](../design/postrail-230-controls.md) · [실제 전송 검사](../../tests/e2e/postrail.spec.ts) · [화면 검사](../../tests/e2e/postrail-controls.spec.ts)
 
 Linux x64와 Node 24.22.1에서 `8ad94b3`에 변경을 적용한 작업 트리로 `npm run verify:app` 전 단계를 통과했다. 타입·릴리즈 검사, 세 시간대의 단위 검사(각 1,172건 통과, 8건 제외), UI 606건, 빌드, 네이티브 106건, Electron 175건이 통과했다. Windows 전용 녹화 1건은 제외됐다. 로컬 HTTP 서버에서 PostRail과 Home의 목록 전송 순서와 Home의 첫 값 단건 전송을 확인했다.

@@ -32,7 +32,7 @@ Check today’s deadlines, open a terminal on a test server, send a saved API re
 | **NodeRail** | Manage Node.js with nvm-windows, nodenv in WSL2, or nvm and nodenv on Apple Silicon. |
 | **TermRail** | Drag an open SSH tab to the edge of another terminal to view both sessions side by side. Save the layout to reopen that group of servers. |
 | **PostRail** | Save REST requests, choose an environment and inspect responses. Repeat a POST with a different value on each run. |
-| **DeviceRail** | Check SSH and each device's HTTP(S) or TCP services separately. Open an SSH terminal or run a saved device macro. |
+| **DeviceRail** | Check SSH and HTTP(S) or TCP services, then open a terminal or run a macro. Drag servers into your preferred order or copy a setup for another device. |
 | **FileRail** | Copy files and folders between your computer and an SFTP server. Keep each connection in its own tab. |
 
 <a id="install-windows"></a>
@@ -50,6 +50,16 @@ Check today’s deadlines, open a terminal on a test server, send a saved API re
 2. Open the disk image (.dmg), drag WorkRail into **Applications**, then launch it from there.
 
 This Mac build has not been notarized by Apple. On first launch, macOS may say it cannot check WorkRail for malicious software. If you downloaded the DMG from the official WorkRail release and trust it, try opening the app once, then go to **System Settings → Privacy & Security → Open Anyway**. [Apple’s guide to opening trusted apps](https://support.apple.com/en-us/102445)
+
+## Test an API with two different values
+
+Open a saved POST request for a test API that accepts a JSON field called `name`. Check the target environment before sending.
+
+1. Turn on **Repeat request**. Add a repeat key named `name` and choose **Value list**.
+2. Open **Edit value list**, enter `test`, then click **+** and enter `service`. Click **Apply**.
+3. Set the JSON body to `{"name":"${name}"}`. Click **Send ×2** to send `test` first and `service` second.
+
+The list sets the number of requests. If you save the request as a favorite, Home sends only the first value unless you turn on **Repeat request**.
 
 ## Record a demo or capture a screenshot
 

@@ -6,6 +6,25 @@
 업무 API·저장 권한은 유지하며 검증 근거와 미구현 차이는 별도로 표시한다.
 [도메인 규칙](domain-rules.md)을 유지하며 저장 상세는 [저장 설계](storage.md)에 둔다.
 
+## PostRail 반복 요청과 DeviceRail 서버 목록 (2.3.0)
+
+### PostRail의 전송 횟수
+
+[요청 편집기](../../src/renderer/postrail/RequestEditor.tsx)와 [Home](../../src/renderer/workrail/PostRailWidget.tsx)은 [반복 키 규칙](../../src/shared/postrail-run.ts)을 공유한다. 같은 요청에 이전에 저장한 횟수와 새 목록의 길이가 함께 남을 수 있어 반복 실행 시점에 목록 길이를 다시 계산한다. 여러 목록은 같은 회차끼리 묶는다. Home은 사용자가 반복을 켜기 전까지 첫 값으로 한 건만 보낸다.
+
+- **편집과 저장** — 값 목록 팝업의 적용은 요청 초안만 바꾼다. 변경 저장 시 [저장소](../../src/main/postrail/store.ts)는 반복이 켜진 요청의 횟수를 목록 길이에 맞춘다. 요청을 열기만 해서는 기존 데이터가 바뀌지 않는다.
+- **전송** — 편집한 반복 키로 바로 보내면 키 변경을 먼저 반영한다. [주 프로세스](../../src/main/postrail/prepare.ts)는 로그인 전에 저장소의 키와 전송 횟수를 대조한다. 목록 길이가 맞지 않는 반복 실행은 여기서 중단한다. 이 검사는 의도한 단건 실행과 이전에 1회로 저장한 반복 실행을 구별한다.
+
+[편집기 동작과 예외](postrail-230-controls.md) · [저장·실행 검사](../../tests/unit/postrail-store.test.ts) · [Home과 편집기의 실제 전송 검사](../../tests/e2e/postrail.spec.ts)
+
+### DeviceRail의 서버 순서와 복사
+
+[서버 목록](../../src/renderer/devicerail/DeviceTable.tsx)은 이동할 장비와 대상 장비의 ID를 전달한다. [장비 저장소](../../src/main/devicerail/store.ts)는 두 ID를 현재 목록에서 찾고 이동 구간의 순서만 한 트랜잭션에서 갱신한다. 저장 형식 4로 전환할 때 기존 행의 순서를 보존하고, 새 장비는 마지막에 추가한다. Home은 이 순서에서 즐겨찾기만 최대 다섯 대 표시한다.
+
+[복사](../../src/renderer/devicerail/DeviceEditors.tsx)는 저장 전까지 새 장비 등록 초안이다. SSH 주소·포트, 서비스 검사 대상, 알림 설정, 매크로 명령을 채우고 즐겨찾기는 끈다. 서비스와 매크로에 새 ID를 부여하며 저장소는 등록 시 새 장비 ID를 만든다. 기존 장비의 인증 정보와 장애·실행 이력을 이어받지 않는다. 시작 파일이 필요한 매크로는 그 조건만 유지하고 새 대상에 사용할 파일을 다시 선택한다.
+
+[순서·복사 화면 검사](../../tests/ui/devicerail-order-copy.test.tsx) · [저장 및 이전 검사](../../tests/unit/device-store.test.ts) · [사용 안내](../release/user-guide.md#서버-순서-바꾸기와-등록-설정-복사하기)
+
 ## 2.2.1 구조도와 영역 캡처
 
 Home의 영역 캡처 위젯, 전역 단축키, Windows 작업 표시줄 작업은 같은 캡처 세션을 사용한다. 작업 표시줄에서 두 번째 프로세스가 시작되면 먼저 단일 인스턴스 잠금을 확인하고 이미 실행 중인 프로세스로 동작을 전달한다. 최초 실행이면 주 프로세스가 초기화를 마친 뒤 보류한 캡처를 시작한다. [실행 진입점](../../src/main/index.ts) · [인스턴스 간 전달](../../src/main/desktop-launch.ts) · [초기화 및 명령 전달](../../src/main/bootstrap.ts)

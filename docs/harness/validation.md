@@ -89,6 +89,7 @@ headless에서는 준비된 DISPLAY가 추가로 필요하다. 이 예는 Linux�
 제품 main에는 테스트용 프로필 override가 없다. 운영 DB 경로를 시험 경로로 넘기지 않는다.
 패키지 검사 전에 실제0.2.1 및0.8.0 fixture가 필요하다. CI는 `pwsh -File scripts/release/build-legacy.ps1`와 `pwsh -File scripts/release/build-legacy-startup.ps1`로 각각 고정 소스의 별도 임시 worktree에서 준비한다.
 패키지 검사는 실제 AppData·방화벽을 다루므로 기존 프로필 없는 일회성 GitHub-hosted Windows VM에서만 실행한다.
+신규 설치는 경로 인수 없이 [기본 설치 폴더](../superpowers/specs/2026-11-28-workrail-ui-install-design.md)를 확인한다. 업데이트는 등록된 기존 경로에서 검증한다.
 
 NSIS include·확장 지점 변경은 `node --use-env-proxy scripts/testing/nsis-compile-smoke.mjs`로 설치·제거 템플릿을 먼저 컴파일할 수 있다. 처음에는 pinned builder의 체크섬 검증 toolset 다운로드가 필요하다. 실제 템플릿과 플러그인을 사용하되 payload는 비실행 placeholder이며 생성 EXE를 실행하지 않고 임시 결과를 삭제한다. Windows 제품 빌드·설치 실행 검증을 대체하지 않는다.
 

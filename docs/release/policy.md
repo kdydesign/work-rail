@@ -8,6 +8,14 @@
 
 버전별 요약을 쓰고 변경 사항과 사용 안내를 **공통 → Home → PlanRail → NodeRail → TermRail → PostRail → DeviceRail → FileRail** 순서로 묶는다. 변경된 메뉴만 표시하고, 각 항목에는 기존 변경 유형을 붙인다. 여러 메뉴를 연결하는 작업은 사용자가 시작하는 메뉴에 한 번 기록한다. 설치·트레이 등 앱 전체에 적용되는 변경은 공통에 둔다. 과거 기록을 정리할 때는 당시 제품명, 기본값, 제한과 사용 안내를 보존한다. [작성 예시와 분류 기준](../superpowers/specs/2026-12-01-help-release-1.6.1-design.md)
 
+## GitHub 릴리즈 게시
+
+1. 제품 커밋에서 `package.json`, `package-lock.json`, [앱 내 릴리즈 노트](../../src/shared/release-content.ts)의 버전을 확인한다. 해당 SHA의 [Application](../../.github/workflows/app.yml), [macOS arm64](../../.github/workflows/macos.yml), [저장소 검사](../../.github/workflows/harness.yml) 결과를 확인한다. 이후 문서만 바뀌었다면 기존 빌드의 소스 SHA를 태그 대상으로 유지할 수 있다.
+2. 기존 태그와 릴리즈를 먼저 확인한다. 새 버전은 `v<버전>` 태그와 `WorkRail <버전>` 제목으로 초안을 만든다. 변경된 메뉴별 사용법과 플랫폼별 설치 조건을 쓴다.
+3. 같은 SHA의 Actions 산출물에서 Windows x64 설치 EXE, Windows용 LAN 업데이트 ZIP, Apple Silicon용 DMG를 고른다. `UPDATE-TEST-ONLY`와 이전 버전 검증용 설치본은 제외한다. 개발용 DMG에는 Apple 공증이 없음을 명시한다.
+4. Actions 압축 파일의 SHA-256을 GitHub의 digest와 대조한다. LAN ZIP 안의 manifest에서 버전·플랫폼·소스 SHA와 설치 파일 해시를 확인하고, ZIP 안의 EXE와 개별 EXE가 같은지 비교한다. DMG와 LAN ZIP은 각각 빌드에서 제공한 체크섬으로 확인한다.
+5. 공개 파일명으로 세 파일의 `SHA256SUMS.txt`를 만들고 네 파일을 초안에 첨부한다. 초안의 대상 SHA, 파일명, 크기와 해시를 확인한 뒤 게시한다. 게시 후 태그가 가리키는 커밋과 공개 다운로드 목록을 다시 확인한다. 최신 버전을 배포했다면 [최신 릴리즈](https://github.com/kdydesign/work-rail/releases/latest)도 확인한다.
+
 ## Apple Silicon 패키지
 
 대상은 Apple Silicon(arm64), macOS 13 Ventura 이상이다. 정식 빌드는 소스 SHA를 파일명과 앱 메타데이터에 넣으며 서명·공증된 결과를 확인한다. Mac 제품 빌드에는 해당 CPU에서 실행 중인 저장소 지정 Node, Xcode 명령줄 도구, 깨끗한 체크아웃과 비어 있는 출력 폴더가 필요하다.
