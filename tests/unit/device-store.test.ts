@@ -142,17 +142,20 @@ it('updates only the favorite field and preserves storage order, edited settings
   expect(store.read()).toEqual([{...edited, favorite:false},second])
 })
 
-it('keeps v3 registration order until moved and persists both move directions across restart', () => {
+// This migration case also commits moves and claims, then reopens the database on disk.
+it('keeps v3 registration order until moved and persists both move directions across restart', process.platform === 'win32' ? {timeout: 15_000} : {}, () => {
   store.close()
   const file = join(profile, 'devicerail.sqlite')
   rmSync(file)
   const db = new DatabaseSync(file)
-  db.exec(`CREATE TABLE devices (id TEXT PRIMARY KEY, definition TEXT NOT NULL) STRICT;
+  db.exec(`BEGIN;
+    CREATE TABLE devices (id TEXT PRIMARY KEY, definition TEXT NOT NULL) STRICT;
     CREATE TABLE device_alerts (device_id TEXT REFERENCES devices(id) ON DELETE CASCADE,
       axis TEXT, failures INTEGER, claim_id TEXT, PRIMARY KEY (device_id, axis));
     PRAGMA user_version = 3`)
   const insert = db.prepare('INSERT INTO devices (id, definition) VALUES (?, ?)')
   for (const id of ['z', 'm', 'a']) insert.run(id, JSON.stringify({...device, id, alertsEnabled:true}))
+  db.exec('COMMIT')
   db.close()
 
   store = new DeviceStore(profile)

@@ -28,6 +28,9 @@ let service: ReturnType<typeof registerPostRailIpc>
 let handle: (e: Partial<IpcMainInvokeEvent>, method: string, ...args: unknown[]) => Promise<unknown>
 const invoke = (method: string, ...args: unknown[]) => handle(event, method, ...args)
 
+// Budget only multi-commit scenarios. Individual IPC and vi.waitFor deadlines stay unchanged.
+const persistenceOptions = process.platform === 'win32' ? {timeout: 15_000} : {}
+
 describe('PostRail IPC', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -51,7 +54,7 @@ describe('PostRail IPC', () => {
   }
 
   // The full round trip makes multiple durable SQLite commits as well as native file reads and writes.
-  it('moves saved library definitions through native JSON dialogs and compares counters before updating duplicates', {timeout: process.platform === 'win32' ? 15000 : 5000}, async () => {
+  it('moves saved library definitions through native JSON dialogs and compares counters before updating duplicates', persistenceOptions, async () => {
     const {request:saved,environmentId} = await setup()
     const env = (await invoke('read') as PrLibrary).environments[0]
     await invoke('mutate',{type:'env.save', environment:{...env,variables:{password:'fixture-secret'}}})
@@ -110,7 +113,7 @@ describe('PostRail IPC', () => {
     await expect(invoke('applyImport',invalid.token,[])).rejects.toThrow()
   })
 
-  it('binds an imported request approval to the resolved origin, local variable names and environment', async () => {
+  it('binds an imported request approval to the resolved origin, local variable names and environment', persistenceOptions, async () => {
     const input = await setup()
     const base = (await invoke('read') as PrLibrary).environments[0]
     const environment = {...base,variables:{host:'https://service.test', payload:'private-payload', other:'private-other', disabled:'private-disabled'}}
@@ -412,7 +415,7 @@ describe('PostRail IPC', () => {
   })
 
   // Several sequential request runs and TLS policy edits each commit to the on-disk fixture.
-  it('binds a repeat to its starting connection and retires both directions of a TLS policy change', {timeout: process.platform === 'win32' ? 15000 : 5000}, async () => {
+  it('binds a repeat to its starting connection and retires both directions of a TLS policy change', persistenceOptions, async () => {
     const input = await setup()
     const {environments:[env]} = await invoke('read') as PrLibrary
     const saved = await invoke('mutate', {type:'env.save', environment:{...env,id:'',name:'QA'}}) as PrLibrary
@@ -457,7 +460,7 @@ describe('PostRail IPC', () => {
     expect(new Set(sent).size).toBe(5)
   })
 
-  it('discards a login completing after a policy edit without logging out another environment', async () => {
+  it('discards a login completing after a policy edit without logging out another environment', persistenceOptions, async () => {
     const input = await setup()
     const {environments:[base]} = await invoke('read') as PrLibrary
     const environment = {...base, loginUrl:'https://site.test/login', apiOrigin:'https://site.test'}
