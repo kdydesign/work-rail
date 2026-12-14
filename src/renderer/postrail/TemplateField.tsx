@@ -11,7 +11,7 @@ type Control=HTMLInputElement|HTMLTextAreaElement
 type Props = AriaAttributes & {
   value:string
   onValueChange:(value:string)=>void
-  completeUrl?:boolean
+  completeVariables?:boolean
   repeatVariables?:readonly PrRepeatVariable[]
   json?:'values'|'all'
   multiline?:boolean
@@ -36,7 +36,7 @@ function completionRange(value:string,caret:number) {
 }
 
 /** The native control owns selection, IME, scrolling and clipboard. Its mirror also locates the token under the pointer. */
-export function TemplateField({value,onValueChange,completeUrl,repeatVariables,json,multiline,rows,className='',...props}:Props) {
+export function TemplateField({value,onValueChange,completeVariables,repeatVariables,json,multiline,rows,className='',...props}:Props) {
   const environment=useContext(EnvironmentVariables)
   const ink=useRef<HTMLSpanElement>(null)
   const field=useRef<Control|null>(null)
@@ -45,12 +45,12 @@ export function TemplateField({value,onValueChange,completeUrl,repeatVariables,j
   const [caret,setCaret]=useState<number|null>(null)
   const [selected,setSelected]=useState(0)
   const [hover,setHover]=useState<HTMLElement|null>(null)
-  const range=completeUrl && caret!==null ? completionRange(value,caret) : null
+  const range=completeVariables && caret!==null ? completionRange(value,caret) : null
   const choices=range && environment ? Object.keys(environment).filter(key=>key && key.toLowerCase().startsWith(range.prefix.toLowerCase())) : []
   const current=Math.min(selected,choices.length-1)
   const hoverKey=hover?.dataset.variable
   const repeat=repeatVariables?.find(row=>row.name===hoverKey)
-  const tip=repeat ? tr("요청 반복 변수 · 다음 값 ")+repeat.next :
+  const tip=repeat ? tr("요청 반복 변수 · 다음 값 ")+(repeat.values?.[0] ?? repeat.next) :
     environment && hoverKey!==undefined && Object.hasOwn(environment,hoverKey) ? tr("환경 변수 · ")+environment[hoverKey] : ''
 
   function sync() {
@@ -70,7 +70,7 @@ export function TemplateField({value,onValueChange,completeUrl,repeatVariables,j
     if (current>=0) document.getElementById(listId+current)?.scrollIntoView?.({block:'nearest'})
   },[current,listId])
   function track(control:Control) {
-    if (!completeUrl) return
+    if (!completeVariables) return
     setCaret(control.selectionStart===control.selectionEnd ? control.selectionStart : null)
     setSelected(0)
   }
@@ -108,6 +108,7 @@ export function TemplateField({value,onValueChange,completeUrl,repeatVariables,j
     }
     setHover(null)
   }
+  const dialog=field.current?.closest('dialog')
   const painted=!!json || value.includes('${')
   const shared={...props,value,spellCheck:false,
     ref:(element:Control|null)=>{field.current=element},
@@ -118,7 +119,7 @@ export function TemplateField({value,onValueChange,completeUrl,repeatVariables,j
       if (['ArrowLeft','ArrowRight','Home','End'].includes(e.key)) track(e.currentTarget)
     },
     'aria-controls':choices.length ? listId : undefined,'aria-activedescendant':choices.length ? listId+current : undefined,
-    'aria-autocomplete':completeUrl ? 'list' as const : undefined,
+    'aria-autocomplete':completeVariables ? 'list' as const : undefined,
     onChange:(e:React.ChangeEvent<Control>)=>{setHover(null);track(e.currentTarget);onValueChange(e.currentTarget.value)}}
   return <span className={'pr-template '+(multiline?'pr-template-area ':'')+className} data-painted={painted}>
     {multiline ? <textarea {...shared} rows={rows ?? 3} wrap="off"/> : <input {...shared}/>}
@@ -127,7 +128,7 @@ export function TemplateField({value,onValueChange,completeUrl,repeatVariables,j
     </span>}
     {(choices.length>0 || tip) && <Popover open>
       <PopoverAnchor virtualRef={{current:choices.length ? field.current! : hover!}}/>
-      <PopoverContent container={field.current?.closest('dialog')} align="start" sideOffset={3} hideWhenDetached
+      <PopoverContent container={dialog} collisionBoundary={dialog ?? undefined} align="start" sideOffset={3} hideWhenDetached
         role={choices.length ? 'listbox' : 'tooltip'} id={choices.length ? listId : undefined}
         aria-label={choices.length ? tr("환경 변수 자동완성") : undefined}
         className={choices.length ? 'pr-variable-options' : 'pr-variable-tip'}

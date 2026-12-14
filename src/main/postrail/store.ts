@@ -1,7 +1,8 @@
 import type {PortableLibrary, PortableRequest} from './transfer'
 import {postRailRepeatVariables, repeatVariablesError, validPostRailNumber} from '../../shared/postrail-run'
 import type {PrRepeatVariable} from '../../shared/postrail'
-import {requestOptions} from './request-options'
+import {repeatVariable, requestOptions} from './request-options'
+import {isDeepStrictEqual} from 'node:util'
 import {randomUUID} from 'node:crypto'
 import {environmentLoginErrors,validPostRailAuthMode} from '../../shared/postrail-environment'
 import {closeSync, constants, fstatSync, mkdirSync, openAsBlob, openSync} from 'node:fs'
@@ -52,6 +53,9 @@ const schema = `
   INSERT INTO selection VALUES(1, NULL);
   PRAGMA user_version = 1;
 `
+
+const insertGroup = `INSERT INTO groups (id, name, position)
+  VALUES (?, ?, (SELECT COALESCE(MAX(position), 0) + 1 FROM groups))`
 
 function text(value: unknown): string {
   if (typeof value !== 'string') throw new PostRailStoreError('입력한 값을 확인하세요.')
@@ -152,30 +156,36 @@ export class PostRailStore {
     try {
       this.db.exec('PRAGMA foreign_keys = ON; PRAGMA synchronous = FULL; PRAGMA busy_timeout = 3000')
       const versionQuery = this.db.prepare('PRAGMA user_version')
-      if (versionQuery.get()!.user_version === 3) return
+      if (versionQuery.get()!.user_version === 4) return
       this.transaction('BEGIN IMMEDIATE', () => {
         const version = versionQuery.get()!.user_version
-        if (version === 3) return
-        if (version !== 0 && version !== 1 && version !== 2) throw new PostRailStoreError('지원하지 않는 PostRail 저장 형식입니다.')
-        if (version === 0) this.db.exec(schema)
-        if (version === 2) this.db.exec('ALTER TABLE request_files RENAME TO previous_request_files')
-        this.db.exec(`CREATE TABLE request_files (
-          request_id TEXT NOT NULL REFERENCES requests(id) ON DELETE CASCADE,
-          id TEXT NOT NULL, path TEXT, imported_name TEXT, PRIMARY KEY (request_id,id),
-          CHECK (path IS NOT NULL OR imported_name IS NOT NULL)
-        ) STRICT;`)
-        if (version === 2) {
-          this.db.exec(`INSERT INTO request_files (request_id,id,path) SELECT request_id,id,path FROM previous_request_files;
-            DROP TABLE previous_request_files`)
+        if (version === 4) return
+        if (version !== 0 && version !== 1 && version !== 2 && version !== 3) throw new PostRailStoreError('지원하지 않는 PostRail 저장 형식입니다.')
+        if (version !== 3) {
+          if (version === 0) this.db.exec(schema)
+          if (version === 2) this.db.exec('ALTER TABLE request_files RENAME TO previous_request_files')
+          this.db.exec(`CREATE TABLE request_files (
+            request_id TEXT NOT NULL REFERENCES requests(id) ON DELETE CASCADE,
+            id TEXT NOT NULL, path TEXT, imported_name TEXT, PRIMARY KEY (request_id,id),
+            CHECK (path IS NOT NULL OR imported_name IS NOT NULL)
+          ) STRICT;`)
+          if (version === 2) {
+            this.db.exec(`INSERT INTO request_files (request_id,id,path) SELECT request_id,id,path FROM previous_request_files;
+              DROP TABLE previous_request_files`)
+          }
+          this.db.exec(`CREATE TABLE imported_requests (
+            request_id TEXT PRIMARY KEY REFERENCES requests(id) ON DELETE CASCADE
+          ) STRICT;
+          CREATE TABLE import_approvals (
+            request_id TEXT NOT NULL REFERENCES imported_requests(request_id) ON DELETE CASCADE,
+            environment_id TEXT NOT NULL REFERENCES environments(id) ON DELETE CASCADE,
+            scope TEXT NOT NULL, PRIMARY KEY (request_id,environment_id)
+          ) STRICT; PRAGMA user_version = 3;`)
         }
-        this.db.exec(`CREATE TABLE imported_requests (
-          request_id TEXT PRIMARY KEY REFERENCES requests(id) ON DELETE CASCADE
-        ) STRICT;
-        CREATE TABLE import_approvals (
-          request_id TEXT NOT NULL REFERENCES imported_requests(request_id) ON DELETE CASCADE,
-          environment_id TEXT NOT NULL REFERENCES environments(id) ON DELETE CASCADE,
-          scope TEXT NOT NULL, PRIMARY KEY (request_id,environment_id)
-        ) STRICT; PRAGMA user_version = 3;`)
+        this.db.exec(`ALTER TABLE groups ADD COLUMN position INTEGER NOT NULL DEFAULT 0;
+          UPDATE groups SET position = rowid;
+          CREATE INDEX groups_position ON groups(position);
+          PRAGMA user_version = 4;`)
       })
     } catch (error) {
       this.db.close()
@@ -219,7 +229,7 @@ export class PostRailStore {
   }
 
   private readSnapshot(): PrLibrary {
-    const groups = this.db.prepare('SELECT * FROM groups ORDER BY rowid').all()
+    const groups = this.db.prepare('SELECT id, name FROM groups ORDER BY position').all()
       .map(row => ({id:text(row.id),name:text(row.name)}))
     const requests = this.db.prepare('SELECT * FROM requests ORDER BY rowid').all().map(readRequest)
     const environments = this.db.prepare('SELECT id, definition, ciphertext IS NOT NULL AS pending FROM environments ORDER BY rowid').all()
@@ -271,7 +281,7 @@ export class PostRailStore {
     this.migratePasswords()
     const changes = this.transaction('BEGIN IMMEDIATE',()=>{
       const changes = select(this.transferSnapshot())
-      const group = this.db.prepare('INSERT INTO groups VALUES (?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name')
+      const group = this.db.prepare(insertGroup + ' ON CONFLICT(id) DO UPDATE SET name=excluded.name')
       for (const item of changes.groups) group.run(item.id,item.name)
       const env = this.db.prepare(`INSERT INTO environments (id,definition) VALUES (?,?)
         ON CONFLICT(id) DO UPDATE SET definition=excluded.definition, ciphertext=NULL`)
@@ -317,10 +327,23 @@ export class PostRailStore {
       case 'group.save': {
         const name = required(cmd.name)
         if (cmd.id === undefined || cmd.id === '') {
-          this.db.prepare('INSERT INTO groups VALUES (?, ?)').run(randomUUID(), name)
+          this.db.prepare(insertGroup).run(randomUUID(), name)
         } else {
           requireRow(this.db.prepare('UPDATE groups SET name = ? WHERE id = ? RETURNING id').get(name, text(cmd.id)))
         }
+        break
+      }
+      case 'group.move': {
+        const rows = this.db.prepare('SELECT id, position FROM groups ORDER BY position').all()
+        const ids = rows.map(row => text(row.id))
+        const from = ids.indexOf(text(cmd.id))
+        const to = ids.indexOf(text(cmd.targetId))
+        if (from < 0 || to < 0) throw new PostRailStoreError('저장된 항목을 찾을 수 없습니다.')
+        if (from === to) break
+        ids.splice(from, 1)
+        ids.splice(to, 0, cmd.id)
+        const update = this.db.prepare('UPDATE groups SET position = ? WHERE id = ?')
+        for (let i = Math.min(from, to); i <= Math.max(from, to); i++) update.run(rows[i].position, ids[i])
         break
       }
       case 'group.delete':
@@ -514,16 +537,16 @@ export class PostRailStore {
     const error=repeatVariablesError(rows) || repeatVariablesError(base)
     if (error) throw new PostRailStoreError(error)
     const current=postRailRepeatVariables(this.storedRequest(id))
-    const before=new Map(base.map(row=>[row.name,row.next]))
-    const after=new Map(rows.map(row=>[row.name,row.next]))
-    const latest=new Map(current.map(row=>[row.name,row.next]))
+    const before=new Map(base.map(row=>[row.name,repeatVariable(row)]))
+    const after=new Map(rows.map(row=>[row.name,repeatVariable(row)]))
+    const latest=new Map(current.map(row=>[row.name,row]))
     for (const key of new Set([...before.keys(),...after.keys()])) {
-      if (before.get(key)===after.get(key)) continue
-      if (before.get(key)!==latest.get(key)) throw new PostRailStoreError('다음 번호가 변경되었습니다. 최신 값을 확인한 뒤 다시 편집하세요.')
+      if (isDeepStrictEqual(before.get(key),after.get(key))) continue
+      if (!isDeepStrictEqual(before.get(key),latest.get(key))) throw new PostRailStoreError('다음 번호가 변경되었습니다. 최신 값을 확인한 뒤 다시 편집하세요.')
       if (after.has(key)) latest.set(key,after.get(key)!)
       else latest.delete(key)
     }
-    this.writeRepeatVariables(id,[...latest].map(([name,next])=>({name,next})))
+    this.writeRepeatVariables(id,[...latest.values()])
   }
 
   private writeRepeatVariables(id:string,rows:PrRepeatVariable[]) {
@@ -537,7 +560,7 @@ export class PostRailStore {
       const request=this.storedRequest(id)
       const rows=postRailRepeatVariables(request)
       const wanted=new Set(names)
-      const reserved=rows.filter(row=>wanted.has(row.name))
+      const reserved=rows.filter(row=>!row.values && wanted.has(row.name))
       if (reserved.length!==wanted.size) throw new PostRailStoreError('요청의 반복 키가 변경되었습니다.')
       const next=rows.map(row=>wanted.has(row.name) ? {...row,next:String(BigInt(row.next)+1n)} : row)
       if (request.repeatVariables) this.writeRepeatVariables(id,next)

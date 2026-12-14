@@ -58,7 +58,22 @@ export function repeatVariablesError(rows:PrRepeatVariable[]) {
     if (!row || typeof row.name!=='string' || !row.name || row.name!==row.name.trim() || /[{}\r\n]/.test(row.name)) return '반복 키 이름을 확인하세요.'
     if (names.has(row.name)) return '반복 키 이름이 중복됩니다.'
     if (!validPostRailNumber(row.next)) return '다음 번호에 정수를 입력하세요.'
+    if (row.values!==undefined) {
+      if (row.name==='index' || row.next!=='1') return '다음 번호에 정수를 입력하세요.'
+      const issue='반복 값 목록에는 한 줄에 하나씩 빈 값 없이 입력하세요.'
+      if (!Array.isArray(row.values) || !row.values.length) return issue
+      for (const value of row.values) {
+        if (typeof value!=='string' || !value.trim() || /[\r\n]/.test(value)) return issue
+      }
+    }
     names.add(row.name)
+  }
+  return ''
+}
+
+export function repeatListCountError(rows:PrRepeatVariable[], count:string) {
+  if (count!=='1' && rows.some(row=>row.values && String(row.values.length)!==count)) {
+    return '반복 값 목록의 항목 수를 반복 횟수와 맞춰 주세요.'
   }
   return ''
 }

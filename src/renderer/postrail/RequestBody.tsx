@@ -1,6 +1,8 @@
 import {postRailDiagnostic} from '../../shared/postrail-display'
 import { tr } from '../../shared/locale'
 import {useState} from 'react'
+import {Braces} from 'lucide-react'
+import {formatResponseJson} from './response-format'
 import type {PrBodyMode, PrEnv, PrField, PrRequest} from '../../shared/postrail'
 import {postRailRepeatVariables} from '../../shared/postrail-run'
 import {FileButton, ParameterTable} from './ParameterTable'
@@ -61,6 +63,15 @@ export function RequestBody({request,change,mime,explicitMime,changeMime,headers
   const rawBody=request.rawBody ?? ''
   const rawJson=/\bjson\b/i.test(mime) || /^\s*[[{]/.test(rawBody)
   const [pickerError,setPickerError]=useState('')
+  const [formatError,setFormatError]=useState('')
+  const source = mode === 'raw' ? rawBody : request.body
+  function formatBody() {
+    const formatted = formatResponseJson(source)
+    setFormatError(formatted.error)
+    if (!formatted.error && formatted.text !== source) {
+      change(mode === 'raw' ? {rawBody:formatted.text} : {body:formatted.text})
+    }
+  }
   const parts=request.parts ?? []
   const formRows=request.formRows ?? []
   async function chooseFile(index?:number) {
@@ -79,19 +90,23 @@ export function RequestBody({request,change,mime,explicitMime,changeMime,headers
   return <>
     <div className="pr-body-settings">
       {request.method==='POST' && <label>{tr("본문 방식")} <select aria-label={tr("본문 방식")} value={mode}
-        onChange={e=>change({bodyMode:e.target.value as PrBodyMode})}>
+        onChange={e=>{setFormatError('');change({bodyMode:e.target.value as PrBodyMode})}}>
         {Object.entries(modes).map(([key,{label}])=><option key={key} value={key}>{label}</option>)}
       </select></label>}
       {mode!=='none' && <label>Content-Type <TemplateField value={mime} aria-label="Content-Type" disabled={headersInvalid}
         placeholder={modes[mode].mime+tr(" (자동)")} onValueChange={changeMime}/></label>}
       {mode!=='none' && explicitMime && <button disabled={headersInvalid} onClick={()=>changeMime('')}>{tr("자동값 복원")}</button>}
+      {(mode==='json' || mode==='raw') && <button type="button" className="workrail-control pr-format-body"
+        onClick={formatBody} disabled={!source.trim()} aria-label={tr("요청 본문 포맷 정렬")}>
+        <Braces size={14} aria-hidden="true"/>{tr("포맷 정렬")}</button>}
     </div>
+    {formatError && <p className="pr-error" role="alert">{formatError}</p>}
     {mode==='json' && <TemplateField multiline json="values" className="pr-code-editor pr-raw-editor pr-scroll" repeatVariables={repeatVariables}
       aria-label={tr("JSON 요청 본문")} id={id} aria-invalid={!!error} aria-describedby={error?id+'-error':undefined}
-      value={request.body} onValueChange={body=>change({body})}/>}
+      value={request.body} onValueChange={body=>{setFormatError('');change({body})}}/>}
     {mode==='raw' && <TemplateField id={id} multiline json={rawJson ? 'all' : undefined} repeatVariables={repeatVariables}
       className="pr-code-editor pr-raw-editor pr-scroll" value={rawBody}
-      aria-label={tr("raw 요청 본문")} aria-invalid={!!error} onValueChange={rawBody=>change({rawBody})}/>}
+      aria-label={tr("raw 요청 본문")} aria-invalid={!!error} onValueChange={rawBody=>{setFormatError('');change({rawBody})}}/>}
     {mode==='urlencoded' && <ParameterTable repeatVariables={repeatVariables} label={tr("폼")} newRow={emptyField} rows={formRows} onChange={formRows=>change({formRows})}/>}
     {mode==='multipart' && <ParameterTable repeatVariables={repeatVariables} label={tr("파트")} rows={parts} newRow={()=>({...emptyField(),kind:'text' as const,mime:''})}
       onChange={parts=>change({parts})} partOptions={{parts,pick:i=>void chooseFile(i),invalidFileId:id}}

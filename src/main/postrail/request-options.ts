@@ -1,5 +1,5 @@
 import {postRailHeaderNameError} from '../../shared/postrail-parameters'
-import type {PrField, PrFile, PrPart, PrQuery, PrRequest, PrRequestOptions} from '../../shared/postrail'
+import type {PrField, PrFile, PrPart, PrQuery, PrRepeatVariable, PrRequest, PrRequestOptions} from '../../shared/postrail'
 import {repeatVariablesError, validPostRailCount} from '../../shared/postrail-run'
 
 export class PostRailRunError extends Error {}
@@ -19,6 +19,10 @@ function file(value:PrFile|null):PrFile|null {
   if (value === null) return null
   if (!value || typeof value.id!=='string' || !value.id || typeof value.name!=='string' || !value.name || /[/\\\r\n]/.test(value.name)) invalid()
   return {id:value.id,name:value.name}
+}
+
+export function repeatVariable({name,next,values}:PrRepeatVariable):PrRepeatVariable {
+  return values ? {name,next,values:[...values]} : {name,next}
 }
 
 export function requestOptions(request:PrRequest) {
@@ -72,7 +76,7 @@ export function requestOptions(request:PrRequest) {
   if (request.repeatVariables!==undefined) {
     const error=repeatVariablesError(request.repeatVariables)
     if (error) throw new PostRailRunError(error)
-    result.repeatVariables=request.repeatVariables.map(({name,next})=>({name,next}))
+    result.repeatVariables=request.repeatVariables.map(repeatVariable)
   }
   if (request.savedRepeatCount!=null && request.method==='POST' && !validPostRailCount(request.savedRepeatCount)) {
     throw new PostRailRunError('반복 횟수에 양의 정수를 입력하세요.')

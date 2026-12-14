@@ -47,7 +47,7 @@ test('opens contextual help through the title bar, F1 and settings, and reports 
  await p.keyboard.press('F1')
  await expect(h.getByRole('heading',{name:'PostRail에서 요청 보내기',exact:true})).toBeVisible()
  await h.getByRole('navigation',{name:'도움말 목차'}).getByRole('button',{name:'반복 번호로 POST 보내기',exact:true}).click()
- await expect(h.locator('main pre code')).toContainText('QA_${sampleName}')
+ await expect(h.locator('main pre code')).toHaveText(['{"name":"QA_${sampleName}"}','{"name":"${name}"}'])
  const examples=h.locator('main').getByRole('table')
  await expect(examples.getByRole('row')).toHaveCount(4)
  await expect(examples.getByRole('cell',{name:'QA_12',exact:true})).toBeVisible()

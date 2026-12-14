@@ -8,7 +8,8 @@ export interface PrQuery extends PrField {raw?:string, encodeVariables?:boolean}
 export interface PrFile {id:string, name:string}
 export interface PrPart extends PrField {kind:'text'|'file', mime:string, file?:PrFile|null}
 
-export interface PrRepeatVariable {name:string, next:string}
+/** Ordered lists restart each run. Only counters advance next, always numeric for index. */
+export interface PrRepeatVariable {name:string, next:string, values?:string[]}
 
 export interface PrRequestOptions {
   repeatVariables?: PrRepeatVariable[]
@@ -71,6 +72,7 @@ export interface PrEnvSave {
 export type PrMutation =
   | {type: 'group.save', id?: string, name: string}
   | {type: 'group.delete', id: string}
+  | {type: 'group.move', id: string, targetId: string}
   | {type: 'request.save', request: PrRequest, copyFilesFrom?:string}
   | {type: 'request.content', request: PrRequest, baseUrl: string, baseRepeatVariables?:PrRepeatVariable[]}
   | {type:'request.repeat', id:string, variables:PrRepeatVariable[], baseRepeatVariables:PrRepeatVariable[]}

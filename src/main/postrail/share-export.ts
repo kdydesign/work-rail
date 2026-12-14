@@ -96,6 +96,8 @@ function shareRequest(request:PortableRequest, protectedName:(name:string)=>bool
   }
   const url = request.url.replace(/^(https?:\/\/)[^/?#]*@/i,'$1')
   return {...request,
+    repeatVariables:request.repeatVariables?.map(row=>row.values && protectedName(row.name)
+      ? {...row,values:row.values.map(()=>'••••')} : row),
     url:urlWithQuery(url,queryFromUrl(url).map(query)),
     headers:mapValues(request.headers,fieldValue),headerRows:request.headerRows?.map(field),
     queryRows:request.queryRows?.map(query),pathValues:request.pathValues && mapValues(request.pathValues,fieldValue),

@@ -760,3 +760,24 @@ it('resolves inherited and overridden authentication at send time against the se
   expect(sent).toHaveLength(7)
   expect(sent.at(-1)).toBeUndefined()
 })
+
+it('sends parallel text lists literally without reserving counters or disclosing protected values in diagnostics',async()=>{
+  const sent:unknown[]=[]
+  const f=await fixture((_url,body,_req,res)=>{
+    const item=JSON.parse(body)
+    sent.push(item)
+    res.statusCode=400
+    res.end('Rejected '+item.name+' '+item.key)
+  })
+  f.request.useAuth=false
+  f.request.body='{"name":"${name}","key":"${apiKey}"}'
+  f.request.repeatVariables=[{name:'index',next:f.request.nextIndex},{name:'name',next:'1',values:['test','service']},
+    {name:'apiKey',next:'1',values:['private-first','private-second']}]
+  f.runner.start({...f.input,count:'2'})
+  expect(await f.finish()).toMatchObject({completed:'2',failed:'2'})
+  expect(sent).toEqual([{name:'test',key:'private-first'},{name:'service',key:'private-second'}])
+  expect(f.reservations).toEqual([])
+  expect(f.runner.detail('1')).toMatchObject({index:null,body:'Rejected test ••••'})
+  expect(f.runner.detail('2')).toMatchObject({index:null,body:'Rejected service ••••'})
+  expect(JSON.stringify(f.runner.consoleSince(0))).not.toContain('private-')
+})

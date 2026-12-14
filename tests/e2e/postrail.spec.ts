@@ -137,6 +137,11 @@ test('sends a saved indexed POST from the editor and Home to a loopback server',
       await page.getByLabel('반복 보내기',{exact:true}).check()
       await page.getByLabel('횟수',{exact:true}).fill('3')
       await page.getByRole('button',{name:'반복 키 추가'}).click()
+      await page.getByLabel('반복 보내기',{exact:true}).uncheck()
+      await expect(page.getByRole('group',{name:'반복 키 설정'})).toHaveCount(0)
+      await expect(page.getByRole('button',{name:'보내기',exact:true})).toBeEnabled()
+      await page.getByLabel('반복 보내기',{exact:true}).check()
+      await expect(page.getByLabel('횟수',{exact:true})).toHaveValue('3')
       await page.getByRole('textbox',{name:'2행 반복 키',exact:true}).fill('sampleName')
       await page.getByLabel('2행 다음 번호').fill('10')
       await page.getByLabel('JSON 요청 본문').fill('{"sample":"sample_${index}","name":"QA_${sampleName}"}')
@@ -189,6 +194,16 @@ test('sends a saved indexed POST from the editor and Home to a loopback server',
       await page.getByRole('button',{name:'전송 오류 · console 열기'}).click()
       await expect(consoleLog).toHaveText('기록된 로그가 없습니다.')
       await expect(page.getByRole('button',{name:'Clear',exact:true})).toBeDisabled()
+
+      missing = false
+      await page.getByRole('button',{name:'console',exact:true}).click()
+      await page.getByLabel('반복 보내기',{exact:true}).check()
+      await page.getByLabel('횟수',{exact:true}).fill('2')
+      await page.getByRole('combobox',{name:'2행 방식'}).selectOption('list')
+      await page.getByLabel('2행 값 목록').fill('test\nservice')
+      await page.getByLabel('JSON 요청 본문').fill('{"name":"${sampleName}"}')
+      await page.getByRole('button',{name:'2회 보내기',exact:true}).click()
+      await expect.poll(()=>received.slice(5).map(row=>JSON.parse(row.body))).toEqual([{name:'test'},{name:'service'}])
     } finally {
       await consent.evaluate(value => value.restore())
       await consent.dispose()
@@ -244,7 +259,7 @@ test('sends login rows and reuses the token in PostRail and Home only on the sel
       await environment.getByLabel('변수 이름',{exact:true}).last().fill(key)
       await environment.getByLabel('변수 값',{exact:true}).last().fill(value)
     }
-    const loginSettings = environment.getByRole('button',{name:'로그인 설정'})
+    const loginSettings = environment.getByRole('tab',{name:'로그인 설정'})
     await loginSettings.click()
     await environment.getByLabel('로그인 URL').fill('${BASE_URL}/auth/login')
     const body = {username:'${id}',password:'${password}',code:'001'}

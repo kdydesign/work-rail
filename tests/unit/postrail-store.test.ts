@@ -66,6 +66,33 @@ function storedEnvironment(db: DatabaseSync, id: string) {
   return db.prepare('SELECT definition, ciphertext FROM environments WHERE id = ?').get(id)!
 }
 
+it('moves a group to the target position across restarts and preserves grouped requests', () => {
+  const [a,b,c] = ['A','B','C'].map(name => store.mutate({type:'group.save',name}).groups.at(-1)!)
+  const {requests} = store.mutate({type:'request.save',request:{...request,groupId:a.id}})
+  const move = (id:string,targetId:string) => store.mutate({type:'group.move',id,targetId})
+  expect(move(a.id,c.id).groups).toEqual([b,c,a])
+  reopen()
+  expect(store.read()).toMatchObject({groups:[b,c,a],requests})
+  expect(move(a.id,c.id).groups).toEqual([b,a,c])
+  expect(move(a.id,a.id).groups).toEqual([b,a,c])
+  expect(() => move('missing',a.id)).toThrow()
+  expect(() => move(a.id,'missing')).toThrow()
+  expect(store.mutate({type:'group.save',name:'D'}).groups.map(g=>g.name)).toEqual(['B','A','C','D'])
+})
+
+it('preserves version 3 group order and rolls back interrupted reorders', () => {
+  withDatabase(db=>db.exec(`DROP INDEX groups_position; ALTER TABLE groups DROP COLUMN position;
+    INSERT INTO groups VALUES ('z','Z'), ('a','A'), ('b','B');
+    PRAGMA user_version=3`))
+  reopen()
+  const original = store.read()
+  expect(original.groups.map(g=>g.id)).toEqual(['z','a','b'])
+  withDatabase(db=>db.exec(`CREATE TRIGGER break_move BEFORE UPDATE OF position ON groups
+    WHEN OLD.id='z' BEGIN SELECT RAISE(ABORT, 'blocked'); END`))
+  expect(()=>store.mutate({type:'group.move',id:'z',targetId:'b'})).toThrow('blocked')
+  expect(store.read()).toEqual(original)
+})
+
 it('persists request edits without overwriting the reserved index and safely ungroups favorites', () => {
   const group = store.mutate({type:'group.save', name:'장비'}).groups[0]
   const saved = store.mutate({type:'request.save', request:{...request, groupId:group.id}}).requests[0]
@@ -538,6 +565,66 @@ it.each(['json','raw','urlencoded','multipart'] as const)('uses one number per P
       if(bodyMode==='multipart') expect(body).toContain('name="demo"\r\n\r\n'+output+'\r\n')
     })
   } finally {await runner.shutdown()}
+})
+
+it.each(['json','raw','urlencoded','multipart'] as const)('restarts ordered lists in POST %s bodies while numeric counters continue',async bodyMode=>{
+  const env=store.mutate({type:'env.save',environment:{...environment,variables:{name:'demo'}}}).environments[0]
+  const value='${name}:${name}:${sample}'
+  const list={name:'name',next:'1',values:['test','service "A" & ${name}']}
+  const saved=store.mutate({type:'request.save',request:{...request,useAuth:false,method:'POST',url:'https://example.test/${name}',
+    bodyMode,body:JSON.stringify({name:value}),rawBody:value,headers:{'X-Key':'${name}'},
+    parts:[{enabled:true,name:'${name}',value,kind:'text',mime:''}],formRows:[{enabled:true,name:'${name}',value}],
+    repeatVariables:[{name:'index',next:'5'},list,{name:'sample',next:'10'}]}}).requests[0]
+  const sent:string[]=[]
+  const runner=new PostRailRunner(store,()=>async(url,init)=>{
+    const body=await new Response(init.body).text()
+    const text=bodyMode==='json' ? JSON.parse(body).name : bodyMode==='urlencoded' ? new URLSearchParams(body).get('demo') :
+      bodyMode==='multipart' ? body.split('name="demo"\r\n\r\n')[1]?.split('\r\n')[0] : body
+    sent.push([url,new Headers(init.headers).get('X-Key'),text].join(' '))
+    return new Response('ok')
+  })
+  try {
+    for (const count of ['2','1']) {
+      runner.start({request:saved,environmentId:env.id,count})
+      await vi.waitFor(()=>expect(runner.state().phase).toBe('completed'))
+    }
+    expect(sent).toEqual(['https://example.test/demo demo test:test:10',
+      'https://example.test/demo demo service "A" & ${name}:service "A" & ${name}:11',
+      'https://example.test/demo demo test:test:12'])
+    expect(store.read().requests[0].repeatVariables).toEqual([{name:'index',next:'5'},list,{name:'sample',next:'13'}])
+  } finally {await runner.shutdown()}
+})
+
+it('rejects a mismatch against saved lists before login, sending or reserving a number',async()=>{
+  const env=store.mutate({type:'env.save',environment:{...environment,loginUrl:'https://example.test/login'}}).environments[0]
+  const saved=store.mutate({type:'request.save',request:{...request,method:'POST',body:'{"id":"${index}","name":"${name}"}',
+    repeatVariables:[{name:'index',next:'8'},{name:'name',next:'1',values:['test','service']}]}}).requests[0]
+  const fetch=vi.fn(async()=>new Response('ok'))
+  const runner=new PostRailRunner(store,()=>fetch)
+  try {
+    const stale={request:{...saved,repeatVariables:undefined},environmentId:env.id,count:'3'}
+    expect(()=>runner.preview(stale)).toThrow(/목록/)
+    expect(()=>runner.start(stale)).toThrow(/목록/)
+    expect(fetch).not.toHaveBeenCalled()
+    expect(store.read().requests[0].nextIndex).toBe('8')
+  } finally {await runner.shutdown()}
+})
+
+it('merges list edits independently of counters and rejects stale list overwrites and reservations',()=>{
+  const index={name:'index',next:'1'}
+  const list={name:'name',next:'1',values:['test','service']}
+  const saved=store.mutate({type:'request.save',request:{...request,method:'POST',repeatVariables:[index,list]}}).requests[0]
+  const edits={type:'request.repeat' as const,id:saved.id,baseRepeatVariables:[index,list]}
+  const reordered={...list,values:['service','test']}
+  store.reserveIndex(saved.id)
+  store.mutate({...edits,variables:[index,reordered]})
+  expect(()=>store.mutate({...edits,variables:[index,{name:'name',next:'1'}]})).toThrow(/최신 값/)
+  expect(()=>store.reserveVariables(saved.id,['index','name'])).toThrow()
+  reopen()
+  const current=store.read().requests[0]
+  expect(current.repeatVariables).toEqual([{name:'index',next:'2'},reordered])
+  const copy=store.mutate({type:'request.duplicate',id:saved.id,groupId:null}).requests.at(-1)!
+  expect(copy.repeatVariables).toEqual([index,reordered])
 })
 
 it('keeps file preparation and authentication failures ahead of a multipart counter reservation',async()=>{

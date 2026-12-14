@@ -3,7 +3,7 @@ import {missingLoginSettings, requestAuthMode, usesEnvironmentLogin, validPostRa
 import {PostRailRunError, requestOptions} from './request-options'
 import {extendedBody, type BodyTemplate, type RenderText, type OpenFile} from './body'
 import type { PrEnv, PrLibrary, PrRequest } from '../../shared/postrail'
-import { postRailRepeatVariables, validPostRailCount, type PrStart } from '../../shared/postrail-run'
+import { postRailRepeatVariables, repeatListCountError, validPostRailCount, type PrStart } from '../../shared/postrail-run'
 
 export {PostRailRunError} from './request-options'
 
@@ -104,7 +104,10 @@ export function prepareRun(input: PrStart, library: PrLibrary, defaultTimeoutMs:
   const requestVariables = new Set<string>()
   const expandRequest = (template:string) => substitute(template,variables,requestVariables)
   const saved=library.requests.find(item=>item.id===request.id)
-  const available=new Map((request.method==='POST' ? postRailRepeatVariables(saved ?? request) : []).map(row=>[row.name,row.next]))
+  const rows=request.method==='POST' ? postRailRepeatVariables(saved ?? request) : []
+  const countError=repeatListCountError(rows,input.count)
+  if (countError) invalid(countError)
+  const available=new Map(rows.map(row=>[row.name,row.values?.[0] ?? row.next]))
   const used=new Set<string>()
   function compileBody(template:string):RenderText {
     const references=[...template.matchAll(/\$\{([^{}]*)\}/g)]
@@ -112,7 +115,7 @@ export function prepareRun(input: PrStart, library: PrLibrary, defaultTimeoutMs:
       const value=expandRequest(template)
       return ()=>value
     }
-    // Resolve environment references now and leave only numeric slots for dispatch.
+    // Resolve environment references once. Repeat values are literal text, never templates.
     const parts:(string|{name:string})[]=[]
     let end=0
     for (const match of references) {
@@ -154,7 +157,13 @@ export function prepareRun(input: PrStart, library: PrLibrary, defaultTimeoutMs:
     body={render:used.size ? render : ()=>initial}
   } else body=extendedBody(request,headers,expandRequest,compileBody,openFile)
   if ((used.size || input.count!=='1') && !saved) invalid('인덱스 또는 반복을 사용하려면 요청을 먼저 저장하세요.')
-  const repeatNames=[...used]
+  const repeatLists:{name:string,values:string[]}[]=[]
+  const counterNames:string[]=[]
+  for (const {name,values} of rows) {
+    if (!used.has(name)) continue
+    if (values) repeatLists.push({name,values})
+    else counterNames.push(name)
+  }
   const httpTargets:HttpTarget[] = []
   const httpDisplay:string[] = []
   function recordHttp(role:HttpTarget['role'], target:URL, template:string) {
@@ -188,7 +197,7 @@ export function prepareRun(input: PrStart, library: PrLibrary, defaultTimeoutMs:
       login = { url:loginUrl.href, headers:loginHeaders, body:loginBody }
     }
   }
-  return { request, env, timeoutMs, repeatNames, url:url.href, headers, body, login, httpTargets, httpDisplay, destinations, total:BigInt(input.count) }
+  return { request, env, timeoutMs, counterNames, repeatLists, url:url.href, headers, body, login, httpTargets, httpDisplay, destinations, total:BigInt(input.count) }
 }
 
 export type PreparedRun = ReturnType<typeof prepareRun>

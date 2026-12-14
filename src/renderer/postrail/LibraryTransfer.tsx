@@ -10,9 +10,11 @@ const labels = {get group() { return tr("그룹") }, get environment() { return 
 
 function Counters({row}:{row:PrImportRow}) {
   if (!row.localNext || !row.fileNext) return null
-  const local = new Map(row.localNext.map(v=>[v.name,v.next]))
-  const file = new Map(row.fileNext.map(v=>[v.name,v.next]))
-  return <table className="pr-transfer-counters"><caption>{tr("반복 키의 다음 번호")}</caption>
+  const summarize=(values:NonNullable<PrImportRow['localNext']>)=>
+    new Map(values.map(v=>[v.name,v.valueCount ? tr("값 목록")+' ('+v.valueCount+')' : v.next]))
+  const local = summarize(row.localNext)
+  const file = summarize(row.fileNext)
+  return <table className="pr-transfer-counters"><caption>{tr("반복 키 설정")}</caption>
     <thead><tr><th>{tr("반복 키")}</th><th>{tr("현재 PC")}</th><th>{tr("파일")}</th></tr></thead>
     <tbody>{Array.from(new Set([...local.keys(),...file.keys()]),name=>
       <tr key={name}><th scope="row">{name}</th><td>{local.get(name) ?? '—'}</td><td>{file.get(name) ?? '—'}</td></tr>)}</tbody>

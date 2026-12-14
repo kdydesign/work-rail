@@ -2,7 +2,8 @@ import { tr } from '../../shared/locale'
 import {primaryShortcut} from '../shortcut'
 import {useId, useLayoutEffect, useRef, useState, type KeyboardEvent} from 'react'
 import {createPortal} from 'react-dom'
-import {Star} from 'lucide-react'
+import {GripVertical,Star} from 'lucide-react'
+import './group-order.css'
 import {postRailCopyName, type PrLibrary, type PrMethod, type PrMutation, type PrRequest} from '../../shared/postrail'
 import {Icon} from '../components/Icon'
 import {Select} from '../components/Select'
@@ -16,6 +17,7 @@ import type {PostRailController} from './usePostRail'
 
 type LibraryAccess = Pick<PostRailController, 'library' | 'mutate'>
 type Group = PrLibrary['groups'][number]
+type Dragged = {kind:'request',id:string,groupId:string|null} | {kind:'group',id:string}
 type Editor =
   | {kind: 'group', group?: Group}
   | {kind: 'request', request?: PrRequest, groupId: string | null}
@@ -33,8 +35,14 @@ export function Sidebar({postrail, selectedId, onSelect}: {
   const [editor, setEditor] = useState<AnchoredEditor | null>(null)
   const [collapsed, setCollapsed] = useState<Set<string | null>>(new Set())
   const [search, setSearch] = useState('')
-  const [dragged, setDragged] = useState<PrRequest | null>(null)
+  const [dragged, setDragged] = useState<Dragged | null>(null)
   const [dropTarget, setDropTarget] = useState<string | null | undefined>(undefined)
+  const [groupNotice, setGroupNotice] = useState('')
+  const keyboardGrip = useRef<HTMLButtonElement | null>(null)
+  useLayoutEffect(() => {
+    if (keyboardGrip.current && document.activeElement === document.body) keyboardGrip.current.focus()
+    keyboardGrip.current = null
+  }, [library.groups])
   const [focusId, setFocusId] = useState<string | null>(null)
   const [copyStatus, setCopyStatus] = useState('')
   const tree = useRef<HTMLDivElement>(null)
@@ -78,6 +86,9 @@ export function Sidebar({postrail, selectedId, onSelect}: {
         setFocusId(command.id)
       } else if (command.type === 'group.delete') {
         toggle(null, true)
+      } else if (command.type === 'group.move') {
+        const index = result.groups.findIndex(item=>item.id === command.id)
+        if (index >= 0) setGroupNotice(tr("{0} 그룹을 {1}번째로 옮겼습니다.", result.groups[index].name, index + 1))
       }
       return true
     } finally {
@@ -130,6 +141,8 @@ export function Sidebar({postrail, selectedId, onSelect}: {
   }
 
   const groups = [...(library?.groups ?? []), {id:null, name:tr("미분류")}]
+  const draggedIndex = dragged?.kind === 'group' ? groups.findIndex(group=>group.id === dragged.id) : -1
+  const orderHelp = tr("드래그하거나 위쪽·아래쪽 화살표 키로 순서를 변경하세요.")
   const needle = search.toLowerCase()
   const matches = library?.requests.filter(item => item.name.toLowerCase().includes(needle)) ?? []
   function endDrag() {
@@ -149,14 +162,20 @@ export function Sidebar({postrail, selectedId, onSelect}: {
     </div>
     <div className="pr-request-tree" ref={tree}>
       {needle && !matches.length && <p className="pr-no-matches" role="status">{tr("일치하는 요청이 없습니다.")}</p>}
-      {groups.map(({id,name}) => {
+      <span role="status" className="sr-only">{groupNotice}</span>
+      {groups.map(({id,name},index) => {
         const requests = matches.filter(item => item.groupId === id)
         if (needle && !requests.length && !dragged) return null
         const group = id ? {id,name} : null
         const open = !!needle || !collapsed.has(id)
-        return <section key={id ?? ''} className="pr-group" data-drop-target={dropTarget === id || undefined}
+        const canDrop = dragged?.kind === 'group'
+          ? draggedIndex >= 0 && !!group && dragged.id !== id
+          : dragged && dragged.groupId !== id
+        return <section key={id ?? ''} className="pr-group"
+          data-drop-target={dragged?.kind === 'request' && dropTarget === id || undefined}
+          data-group-drop={draggedIndex >= 0 && dropTarget === id ? (draggedIndex < index ? 'after' : 'before') : undefined}
           onDragOver={event => {
-            if (!dragged || dragged.groupId === id) return
+            if (!canDrop) return
             event.preventDefault()
             event.dataTransfer.dropEffect = 'move'
             setDropTarget(id)
@@ -168,7 +187,8 @@ export function Sidebar({postrail, selectedId, onSelect}: {
           onDrop={event => {
             if (!dragged) return
             event.preventDefault()
-            if (dragged.groupId !== id) void save({type:'request.move', id:dragged.id, groupId:id})
+            if (canDrop && dragged.kind === 'request') void save({type:'request.move', id:dragged.id, groupId:id})
+            if (canDrop && dragged.kind === 'group' && id) void save({type:'group.move',id:dragged.id,targetId:id})
             endDrag()
           }}>
           <div className="pr-group-heading">
@@ -177,13 +197,29 @@ export function Sidebar({postrail, selectedId, onSelect}: {
               onKeyDown={event => shortcut(event, id)}>
               <Icon name={open ? 'down' : 'right'}/><span>{name}</span><small>{requests.length}</small>
             </button>
+            {group && !needle && library.groups.length > 1 && <button type="button" className="pr-group-grip"
+              aria-label={tr("{0} 순서 변경", name)} title={orderHelp} aria-description={orderHelp}
+              aria-keyshortcuts="ArrowUp ArrowDown" draggable onDragStart={event=>{
+                event.dataTransfer.effectAllowed = 'move'
+                event.dataTransfer.setData('application/x-postrail-group',group.id)
+                setDragged({kind:'group',id:group.id})
+              }} onDragEnd={endDrag} onKeyDown={event=>{
+                if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
+                event.preventDefault()
+                const neighbor = library.groups[index + (event.key === 'ArrowUp' ? -1 : 1)]
+                if (!neighbor || pending.current) return
+                keyboardGrip.current = event.currentTarget
+                void save({type:'group.move',id:group.id,targetId:neighbor.id}).then(ok=>{
+                  if (!ok) keyboardGrip.current = null
+                })
+              }}><GripVertical size={15} aria-hidden="true"/></button>}
             {menuButton(name + tr(" 그룹 메뉴"), group)}
           </div>
           {open && requests.map(request => <div key={request.id} className="pr-request-row" data-selected={selectedId === request.id}
             draggable onDragStart={event => {
               event.dataTransfer.effectAllowed = 'move'
               event.dataTransfer.setData('application/x-postrail-request', request.id)
-              setDragged(request)
+              setDragged({kind:'request',id:request.id,groupId:request.groupId})
             }} onDragEnd={endDrag}>
             <button type="button" data-request-id={request.id} aria-current={selectedId === request.id || undefined}
               onClick={() => onSelect(request.id)} onKeyDown={event => shortcut(event, id, request)}
@@ -259,7 +295,7 @@ function LibraryDialog({editor, library, onClose, onDelete, save}: {
     if (ok) onClose()
     else setError(tr("변경을 적용하지 못했습니다."))
   }
-  return <PostRailPopup title={title} anchor={editor.anchor} onClose={onClose} busy={busy}>
+  return <PostRailPopup layout={editor.kind === 'request' ? 'request' : 'anchored'} title={title} anchor={editor.anchor} onClose={onClose} busy={busy}>
     <form onSubmit={event => {event.preventDefault(); void submit()}}>
       <fieldset disabled={busy}>
         {removing ? <p>{tr("‘{0}’ {1}을 삭제할까요?", name, noun)}{group && tr(" 소속 요청은 미분류로 이동합니다.")}</p> : <>
@@ -274,16 +310,21 @@ function LibraryDialog({editor, library, onClose, onDelete, save}: {
             }}
             onChange={e => {setName(e.target.value); setError('')}}/></label>
           {editor.kind === 'request' && <>
-            {!request && <label className="pr-field">{tr("HTTP 메서드")}<select value={method} onChange={e=>setMethod(e.target.value as PrMethod)}>
-              {(['GET','POST','DELETE'] as const).map(value=><option key={value}>{value}</option>)}
-            </select></label>}
-            <EnvironmentVariables.Provider value={environment?.variables}><label className="pr-field">URL<TemplateField completeUrl required pattern=".*\S.*" value={url}
+            <div className="pr-request-selects">
+              {!request && <div className="pr-field"><span>{tr("HTTP 메서드")}</span>
+                <Select label={tr("HTTP 메서드")} value={method} onChange={value=>setMethod(value as PrMethod)}
+                  options={['GET','POST','DELETE'].map(value=>({value,label:value}))}/>
+              </div>}
+              <div className="pr-field"><span>{tr("그룹")}</span>
+                <Select label={tr("그룹")} value={groupId === null ? 'ungrouped' : 'group:'+groupId}
+                  onChange={value=>setGroupId(value==='ungrouped' ? null : value.slice('group:'.length))}
+                  options={[...library.groups.map(item=>({value:'group:'+item.id,label:item.name})),{value:'ungrouped',label:tr("미분류")}]}/>
+              </div>
+            </div>
+            <EnvironmentVariables.Provider value={environment?.variables}><label className="pr-field">URL<TemplateField completeVariables required pattern=".*\S.*" value={url}
               aria-label="URL" aria-invalid={!!urlError} aria-describedby={urlError ? urlErrorId : undefined}
               className="pr-library-url" placeholder="${deviceUrl}/api/samples" onValueChange={setUrl}/></label></EnvironmentVariables.Provider>
             {urlError && <p id={urlErrorId} className="pr-error">{urlError}</p>}
-            <label className="pr-field">{tr("그룹")}<select value={groupId ?? ''} onChange={e => setGroupId(e.target.value || null)}>
-              {library.groups.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}<option value="">{tr("미분류")}</option>
-            </select></label>
           </>}
         </>}
         {error && <p id={nameErrorId} role="alert">{error}</p>}

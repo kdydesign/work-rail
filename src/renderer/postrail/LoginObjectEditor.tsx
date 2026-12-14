@@ -35,7 +35,7 @@ export function LoginObjectEditor({field,draft,onChange,error,rowErrors}:{
       ? <TemplateField multiline json="values" className="pr-code-editor" rows={field==='loginBody' ? 4 : 3} aria-label={label+' (JSON)'} value={draft.text}
           aria-invalid={!!rawError} aria-describedby={rawError ? messageId : undefined}
           onValueChange={text=>onChange(loginObjectDraft(text,field,'raw',draft.emptyText))}/>
-      : <EnvironmentRows label={label} rows={draft.rows} errors={rowErrors} onChange={rows=>onChange(editLoginRows(draft,rows))}/>}
+      : <EnvironmentRows completeValues={field==='loginBody'} label={label} rows={draft.rows} errors={rowErrors} onChange={rows=>onChange(editLoginRows(draft,rows))}/>}
     {textError && <small id={messageId} role="alert">{postRailDiagnostic(textError)}</small>}
     {tableReason && <small id={reasonId} className="pr-env-note">{postRailDiagnostic(tableReason)}</small>}
   </section>

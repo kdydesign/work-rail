@@ -637,8 +637,8 @@ it('paints JSON in the raw editor and keeps raw prose literal',()=>{
 
 it('shows the environment value under the URL pointer and the request counter under the body pointer',()=>{
   const environment={...library.environments[0],variables:{sampleName:'demo',password:'actual-password'}}
-  const request={...first,url:'https://host/${sampleName}',body:'{"name":"QA_${sampleName}","secret":"${password}"}',
-    repeatVariables:[{name:'sampleName',next:'10'}]}
+  const request={...first,url:'https://host/${sampleName}',body:'{"name":"QA_${sampleName}","secret":"${password}","id":"${name}"}',
+    repeatVariables:[{name:'index',next:'1'},{name:'sampleName',next:'10'},{name:'name',next:'1',values:['test','service']}]}
   render(<RequestEditor request={request} postrail={{...controller(),library:{...library,environments:[environment]}}}/>)
   function hover(fieldName:string,token:string,expected:string) {
     const field=screen.getByLabelText(fieldName)
@@ -652,6 +652,7 @@ it('shows the environment value under the URL pointer and the request counter un
   }
   hover('요청 URL','${sampleName}','환경 변수 · demo')
   hover('JSON 요청 본문','${sampleName}','요청 반복 변수 · 다음 값 10')
+  hover('JSON 요청 본문','${name}','요청 반복 변수 · 다음 값 test')
   hover('JSON 요청 본문','${password}','환경 변수 · actual-password')
 })
 
@@ -677,5 +678,50 @@ it('edits named repeat counters and sends the draft body using the saved counter
   fireEvent.change(screen.getByLabelText('JSON 요청 본문'),{target:{value:'{"item":"QA_${sampleName}"}'}})
   fireEvent.click(screen.getByRole('button',{name:'1회 보내기'}))
   await waitFor(()=>expect(c.start).toHaveBeenCalledWith(expect.objectContaining({repeatVariables:rows,body:'{"item":"QA_${sampleName}"}'}),'dev','1'))
+  expect(c.mutate).toHaveBeenCalledWith({type:'request.repeat',id:first.id,variables:rows,baseRepeatVariables:[rows[0]]})
+})
+
+it('hides unfinished repeat rows immediately, sends once with saved settings and restores the draft',async()=>{
+  const c=controller()
+  render(<RequestEditor postrail={c} request={first}/>)
+  const toggle=screen.getByLabelText('반복 보내기')
+  fireEvent.click(toggle)
+  fireEvent.change(screen.getByLabelText('횟수'),{target:{value:'4'}})
+  fireEvent.click(screen.getByRole('button',{name:'반복 키 추가'}))
+  fireEvent.change(screen.getByLabelText('2행 다음 번호'),{target:{value:'17'}})
+  expect(screen.getByRole('button',{name:'4회 보내기'})).toBeDisabled()
+  fireEvent.click(toggle)
+  expect(screen.queryByLabelText('1행 반복 키')).toBeNull()
+  expect(screen.queryByLabelText('2행 다음 번호')).toBeNull()
+  expect(screen.queryByRole('button',{name:'반복 키 추가'})).toBeNull()
+  expect(screen.queryByRole('button',{name:'변경 저장'})).toBeNull()
+  fireEvent.click(screen.getByRole('button',{name:'보내기'}))
+  await waitFor(()=>expect(c.start).toHaveBeenCalledWith(first,'dev','1'))
+  expect(c.mutate).not.toHaveBeenCalled()
+  fireEvent.click(toggle)
+  expect(screen.getByLabelText('횟수')).toHaveValue('4')
+  expect(screen.getByLabelText('2행 다음 번호')).toHaveValue('17')
+})
+
+it('validates one value per send for a custom list alongside a fixed index and sends the edited list',async()=>{
+  const c=controller()
+  const rows=[{name:'index',next:first.nextIndex},{name:'name',next:'1',values:['test','service']}]
+  c.mutate.mockResolvedValue({...library,requests:[{...first,repeatVariables:rows}]})
+  render(<RequestEditor postrail={c} request={first}/>)
+  fireEvent.click(screen.getByLabelText('반복 보내기'))
+  fireEvent.change(screen.getByLabelText('횟수'),{target:{value:'2'}})
+  fireEvent.click(screen.getByRole('button',{name:'반복 키 추가'}))
+  expect(screen.getByLabelText('2행 반복 키')).toHaveFocus()
+  fireEvent.change(screen.getByLabelText('2행 반복 키'),{target:{value:'name'}})
+  expect(screen.queryByRole('combobox',{name:'1행 방식'})).toBeNull()
+  fireEvent.change(screen.getByRole('combobox',{name:'2행 방식'}),{target:{value:'list'}})
+  expect(screen.queryByLabelText('2행 다음 번호')).toBeNull()
+  fireEvent.change(screen.getByLabelText('2행 값 목록'),{target:{value:'test'}})
+  expect(screen.getByRole('button',{name:'2회 보내기'})).toBeDisabled()
+  expect(screen.getByRole('button',{name:'변경 저장'})).toBeDisabled()
+  fireEvent.change(screen.getByLabelText('2행 값 목록'),{target:{value:'test\nservice'}})
+  fireEvent.change(screen.getByLabelText('JSON 요청 본문'),{target:{value:'{"name":"${name}"}'}})
+  fireEvent.click(screen.getByRole('button',{name:'2회 보내기'}))
+  await waitFor(()=>expect(c.start).toHaveBeenCalledWith(expect.objectContaining({repeatVariables:rows,body:'{"name":"${name}"}'}),'dev','2'))
   expect(c.mutate).toHaveBeenCalledWith({type:'request.repeat',id:first.id,variables:rows,baseRepeatVariables:[rows[0]]})
 })

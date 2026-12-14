@@ -572,7 +572,10 @@ test('keeps the compact dashboard and real status controls legible in dark, ligh
   await publishSharing(desktop, { ...host, snapshotRevision: 189, devices: [...devices, ...extra],
     memberPresence: { ...host.memberPresence, ...Object.fromEntries(extra.map(device => [device.id, { connected: true, lastSeenAt: lastCheckedAt }])) },
     deviceVersions: Object.fromEntries([...devices, ...extra].map(device => [device.id, { version: '1.0.0', checkedAt: lastCheckedAt }])) })
-  await expect(main.getByRole('region', { name: '오늘의 일정' }).getByText('공유', { exact: true })).toHaveClass('sharing-badge')
+  // Other schedules in the same project can also overlap the calendar day of this run.
+  const sharedSchedule = main.getByRole('region', { name: '오늘의 일정' }).getByRole('listitem')
+    .filter({ has: page.getByText(today.schedules[0].name, { exact: true }) })
+  await expect(sharedSchedule.getByText('공유', { exact: true })).toHaveClass('sharing-badge')
   await expect(status.getByText('공유 제공 중')).toBeVisible()
   await expect(status.getByRole('button', { name: '외 1명' })).toBeVisible()
   const widget = main.getByRole('region', { name: 'Node 작업' })

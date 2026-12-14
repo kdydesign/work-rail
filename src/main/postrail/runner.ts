@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import {PostRailConsole} from './console'
-import {requestCredentials} from './diagnostics'
+import {loginCredentialNames, requestCredentials, sensitiveName} from './diagnostics'
 import {safeDraftMessage, type PrDraftProblem} from '../../shared/postrail-console'
 import type { PrEnv, PrFile, PrLibrary, PrMethod } from '../../shared/postrail'
 import { postRailBusy, validPostRailCount, type PrDetail, type PrRow, type PrRunState, type PrStart } from '../../shared/postrail-run'
@@ -163,6 +163,8 @@ export class PostRailRunner {
     try {
       const headers = new Headers(run.headers)
       const secrets = requestCredentials(run)
+      const credentials=loginCredentialNames(run.env)
+      const protectedLists=run.repeatLists.filter(({name})=>sensitiveName.test(name) || credentials.has(name.toLowerCase()))
       const cachedToken = this.token(run.env.id)
       if (cachedToken) secrets.push(cachedToken.value)
       if (run.request.useAuth) {
@@ -191,13 +193,19 @@ export class PostRailRunner {
           break
         }
         let values:Record<string,string>={}
-        if (run.repeatNames.length) {
-          try { values=this.store.reserveVariables(run.request.id,run.repeatNames) }
+        if (run.counterNames.length) {
+          try { values=this.store.reserveVariables(run.request.id,run.counterNames) }
           catch { throw new PostRailRunError('다음 번호를 저장할 수 없어 발송을 중지했습니다.') }
+        }
+        if (run.repeatLists.length) {
+          // The count was checked against each list length before login.
+          const offset=Number(number-1n)
+          values={...values,...Object.fromEntries(run.repeatLists.map(row=>[row.name,row.values[offset]]))}
         }
         const body=run.body.render(values,files)
         this.console.write(context, '요청 전송', {iteration:String(number)})
-        const {detail,source} = await sendRequest(fetchImpl, run, String(number), values.index ?? null, body, headers, secrets)
+        const requestSecrets=protectedLists.length ? [...secrets,...protectedLists.map(row=>values[row.name])] : secrets
+        const {detail,source} = await sendRequest(fetchImpl, run, String(number), values.index ?? null, body, headers, requestSecrets)
         this.current.completed = String(number)
         if (detail.outcome === 'error') this.current.failed = String(BigInt(this.current.failed)+1n)
         if (detail.outcome === 'uncertain') this.current.uncertain = String(BigInt(this.current.uncertain)+1n)

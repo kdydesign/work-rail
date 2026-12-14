@@ -30,7 +30,7 @@ export function EnvironmentLogin({draft,variables,errors,loginErrors,update,upda
     const attributes={'aria-label':label,'aria-invalid':!!error,'aria-describedby':error ? 'err-'+key : undefined,placeholder}
     return <div className="pr-env-field"><label className="pr-field">{label}
       {key==='loginUrl' || key==='apiOrigin'
-        ? <TemplateField completeUrl {...attributes} value={value} onValueChange={text=>updateEnv(key,text)}/>
+        ? <TemplateField completeVariables {...attributes} value={value} onValueChange={text=>updateEnv(key,text)}/>
         : <input {...attributes} value={value} spellCheck={false} onChange={event=>updateEnv(key,event.target.value)}/>}</label>
       {error && <small role="alert" id={'err-'+key}>{postRailDiagnostic(error)}</small>}</div>
   }

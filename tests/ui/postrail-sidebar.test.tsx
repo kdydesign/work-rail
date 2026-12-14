@@ -27,6 +27,7 @@ it('temporarily expands matching request names and restores collapsed groups whe
   fireEvent.change(search,{target:{value:'tCh nO'}})
   expect(button('GET Fetch Notes')).toHaveAttribute('aria-current','true')
   expect(screen.queryByRole('button',{name:'목적지'})).toBeNull()
+  expect(screen.queryByRole('button',{name:'원본 순서 변경'})).toBeNull()
   for (const value of ['원본','hidden','GET']) {
     fireEvent.change(search,{target:{value}})
     expect(screen.queryByRole('button',{name:'GET Fetch Notes'})).toBeNull()
@@ -34,6 +35,7 @@ it('temporarily expands matching request names and restores collapsed groups whe
   }
   fireEvent.change(search,{target:{value:''}})
   expect(button('원본')).toHaveAttribute('aria-expanded','false')
+  expect(button('원본 순서 변경')).toBeVisible()
   expect(select).not.toHaveBeenCalled()
 })
 
@@ -46,13 +48,57 @@ it('selects a run environment with the project picker keyboard controls', async 
   await waitFor(()=>expect(mutate).toHaveBeenCalledWith({type:'env.select',id:'qa'}))
 })
 
-async function dropRequest(rowName:string, groupName:string) {
+async function dropOnGroup(rowName:string, groupName:string) {
   const data = new Map<string,string>()
   const dataTransfer = {setData:(key:string,v:string)=>data.set(key,v), getData:(key:string)=>data.get(key)??''}
   fireEvent.dragStart(button(rowName),{dataTransfer})
   fireEvent.dragOver(button(groupName),{dataTransfer})
   await act(async ()=>{fireEvent.drop(button(groupName),{dataTransfer})})
 }
+
+it('reorders groups by grip or arrow keys after saving and keeps requests, disclosure and focus intact', async () => {
+  const select = vi.fn()
+  const mutate = vi.fn<(command:PrMutation)=>Promise<PrLibrary|null>>()
+    .mockResolvedValueOnce(null)
+    .mockResolvedValueOnce({...library,groups:[...library.groups].reverse()})
+    .mockResolvedValueOnce(library)
+  function Workspace() {
+    const [data,setData] = useState(library)
+    return <Sidebar postrail={{library:data,mutate:async command=>{
+      const next = await mutate(command)
+      if (next) setData(next)
+      return next
+    }}} selectedId={request.id} onSelect={select}/>
+  }
+  render(<Workspace/>)
+  const grip = button('원본 순서 변경')
+  const ordered = () => screen.getAllByRole('button',{name:/^(원본|목적지|미분류)$/}).map(el=>el.getAttribute('aria-label'))
+  expect(screen.queryByRole('button',{name:'미분류 순서 변경'})).toBeNull()
+  fireEvent.click(button('목적지'))
+  const dataTransfer = {setData:vi.fn()}
+  fireEvent.dragStart(grip,{dataTransfer})
+  fireEvent.dragOver(button('목적지'),{dataTransfer})
+  expect(button('목적지').closest('section')).toHaveAttribute('data-group-drop','after')
+  expect(mutate).not.toHaveBeenCalled()
+  await act(async()=>{fireEvent.drop(button('목적지'),{dataTransfer})})
+  expect(ordered()).toEqual(['원본','목적지','미분류'])
+  expect(button('목적지').closest('section')).not.toHaveAttribute('data-group-drop')
+  await dropOnGroup('원본 순서 변경','미분류')
+  expect(mutate).toHaveBeenCalledTimes(1)
+  await dropOnGroup('원본 순서 변경','목적지')
+  expect(mutate).toHaveBeenLastCalledWith({type:'group.move',id:'a',targetId:'b'})
+  expect(ordered()).toEqual(['목적지','원본','미분류'])
+  expect(button('목적지')).toHaveAttribute('aria-expanded','false')
+  expect(button('GET Fetch Notes')).toHaveAttribute('aria-current','true')
+  expect(screen.getByText('원본 그룹을 2번째로 옮겼습니다.')).toBeInTheDocument()
+  grip.focus()
+  const user = userEvent.setup()
+  await user.keyboard('{ArrowDown}{ArrowUp}{ArrowUp}')
+  expect(mutate).toHaveBeenCalledTimes(3)
+  expect(ordered()).toEqual(['원본','목적지','미분류'])
+  expect(grip).toHaveFocus()
+  expect(select).not.toHaveBeenCalled()
+})
 
 it.each(['GET','POST','DELETE'] as const)('moves a %s request only after commit and accepts an empty ungrouped target', async method => {
   const select = vi.fn()
@@ -70,14 +116,14 @@ it.each(['GET','POST','DELETE'] as const)('moves a %s request only after commit 
   render(<Workspace/>)
   const rowName = method+' Fetch Notes'
   fireEvent.click(button('목적지'))
-  await dropRequest(rowName,'목적지')
+  await dropOnGroup(rowName,'목적지')
   expect(select).not.toHaveBeenCalled()
   expect(within(button('원본').closest('section')!).getByRole('button',{name:rowName})).toBeVisible()
   rejectMove = false
-  await dropRequest(rowName,'목적지')
+  await dropOnGroup(rowName,'목적지')
   expect(select).toHaveBeenCalledWith('one')
   expect(within(button('목적지').closest('section')!).getByRole('button',{name:rowName})).toHaveFocus()
-  await dropRequest(rowName,'미분류')
+  await dropOnGroup(rowName,'미분류')
   expect(within(button('미분류').closest('section')!).getByRole('button',{name:rowName})).toBeVisible()
 })
 
@@ -106,7 +152,7 @@ it('retains an unsaved request body through filtering and a committed group move
     fireEvent.change(search,{target:{value:'unmatched'}})
     expect(screen.getByLabelText('JSON 요청 본문')).toHaveValue(draft)
     fireEvent.change(search,{target:{value:''}})
-    await dropRequest('POST Fetch Notes','그룹')
+    await dropOnGroup('POST Fetch Notes','그룹')
     expect(store.read().requests).toEqual([{...saved,groupId:group.id}])
     expect(screen.getByLabelText('JSON 요청 본문')).toHaveValue(draft)
     expect(button('변경 저장')).toBeEnabled()
@@ -120,7 +166,7 @@ it('shows the plaintext export warning and requires an explicit update for match
   const api = {
     exportLibrary:vi.fn().mockResolvedValue(undefined), applyImport:vi.fn().mockResolvedValue(undefined), cancelImport:vi.fn().mockResolvedValue(undefined),
     previewImport:vi.fn().mockResolvedValue({token:'confirmed',errors:[],rows:[{kind:'request',id:request.id,name:request.name,existing:true,
-      localNext:[{name:'sampleName',next:'13'}],fileNext:[{name:'sampleName',next:'10'}]}]}),
+      localNext:[{name:'sampleName',next:'13'}],fileNext:[{name:'sampleName',next:'10'},{name:'name',next:'1',valueCount:2}]}]}),
   }
   vi.stubGlobal('postRail',api)
   try {
@@ -146,6 +192,7 @@ it('shows the plaintext export warning and requires an explicit update for match
     const submit = within(preview).getByRole('button',{name:'가져오기'})
     expect(submit).toBeDisabled()
     expect(within(preview).getByRole('row',{name:'sampleName 13 10'})).toBeVisible()
+    expect(within(preview).getByRole('row',{name:'name — 값 목록 (2)'})).toBeVisible()
     fireEvent.click(within(preview).getByRole('checkbox',{name:/갱신/}))
     fireEvent.click(submit)
     await waitFor(()=>expect(api.applyImport).toHaveBeenCalledWith('confirmed',[{kind:'request',id:request.id}]))

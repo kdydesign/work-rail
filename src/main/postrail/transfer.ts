@@ -129,6 +129,10 @@ function entries(library:PortableLibrary):Entry[] {
 function key(kind:PrTransferKind,id:string) {return kind+'\0'+id}
 function indexed(library:PortableLibrary) {return new Map(entries(library).map(e=>[key(e.kind,e.data.id),e]))}
 
+function repeatPreview(request:PrRequest) {
+  return postRailRepeatVariables(request).map(({name,next,values})=>values ? {name,next,valueCount:values.length} : {name,next})
+}
+
 export function previewLibrary(json:string, current:PortableLibrary) {
   const preview:PrImportPreview = {token:randomUUID(),rows:[],errors:[]}
   const originals = new Map<string,string>()
@@ -145,8 +149,8 @@ export function previewLibrary(json:string, current:PortableLibrary) {
       if (entry.kind==='environment') row.omittedVariables = entry.data.omittedVariables
       if (entry.kind==='request') {
         if (match?.kind==='request') {
-          row.localNext = postRailRepeatVariables(match.data)
-          row.fileNext = postRailRepeatVariables(entry.data)
+          row.localNext = repeatPreview(match.data)
+          row.fileNext = repeatPreview(entry.data)
         }
         row.paths = entry.data.attachments.flatMap(file=>file.path ? [file.path] : [])
       }

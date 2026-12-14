@@ -13,8 +13,8 @@
   flex: 1 1 0;
   min-height: 0;
   display: grid;
-  grid-template: minmax(0,1fr) / 206px minmax(0,1fr);
-  gap: 14px;
+  --pr-divider-size: 10px;
+  grid-template: minmax(0,1fr) / var(--pr-sidebar-width) var(--pr-divider-size) minmax(0,1fr);
   padding: var(--workrail-frame,14px);
 }
 .pr-editor-column {
@@ -34,7 +34,7 @@
 .pr-request-name span, .pr-options, .pr-bar small, .pr-drawer-tools { color: var(--muted); }
 .pr-request-name span, .pr-options, .pr-bar small, .pr-detail-status { font-size: 11px; }
 .pr-request-name h1 { margin: 0; font-size: 15px; overflow-wrap: anywhere; }
-.pr-request-name .pr-link, .pr-tabs button, .pr-status button, .pr-drawer-tools button {
+.pr-tabs button, .pr-status button, .pr-drawer-tools button {
   min-height: 0;
   border: 0;
   border-radius: 3px;
@@ -44,7 +44,7 @@
   padding: 3px 5px;
   font-size: inherit;
 }
-.pr-request-name .pr-link { color: var(--accent); font-size: 12px; }
+.pr-request-name .pr-save { min-height: 26px; gap: 5px; padding: 3px 9px; border-radius: 6px; font-size: 12px; font-weight: 600; }
 .pr-endpoint { gap: 6px; margin: 5px 0; }
 .pr-address {
   display: flex;
@@ -108,7 +108,7 @@
 .pr-request-pane { flex-grow: var(--pr-request-share,30); }
 .pr-request-pane:has(.pr-field-list,.pr-raw-editor),
 .pr-content:has(> .pr-field-list,> .pr-raw-editor) { min-height: min-content; }
-.pr-resizer { flex: 0 0 10px; }
+.pr-resizer { flex: 0 0 var(--pr-divider-size); }
 .pr-bar { flex: none; gap: 14px; min-height: 33px; flex-wrap: wrap; padding: 0 10px; border-bottom: 1px solid var(--rim); }
 .pr-bar h2, .pr-drawer-tools h2 { margin: 0; font-size: 13px; }
 .pr-bar small { margin-left: auto; overflow-wrap: anywhere; }
@@ -178,11 +178,9 @@
 }
 .pr-workspace-alert { padding: 5px 14px; background: var(--danger-surface); color: var(--danger); overflow-wrap: anywhere; }
 .pr-workspace-alert button { margin-left: 8px; padding: 2px 6px; }
-@media (max-width:800px) {
-  .pr-workarea { grid-template-columns: 174px minmax(0,1fr); }
-}
 @media (max-width:620px) {
-  .pr-workarea { grid-template: auto minmax(0,1fr) / minmax(0,1fr); gap: 6px; padding: 8px; }
+  .pr-sidebar-divider { display: none; }
+  .pr-workarea { grid-template: auto minmax(0,1fr) / minmax(0,1fr); gap: var(--pr-divider-size); padding: 8px; }
   .pr-sidebar { display: grid; grid-template: 26px 28px / minmax(0,2fr) minmax(0,3fr); column-gap: 10px; padding: 5px 8px; }
   .pr-env-choice { grid-template-columns: auto minmax(0,1fr); align-items: center; margin: 0; }
   .pr-add-bar { grid-row: 2; padding: 0; border: 0; }

@@ -71,6 +71,18 @@ it('restores file hints, explicit auth policy, favorites and named counters with
   } finally {await runner.shutdown()}
 })
 
+it('exports reordered groups and appends new imported groups without moving existing groups',()=>{
+  const [a,b] = ['A','B'].map(name=>store.mutate({type:'group.save',name}).groups.at(-1)!)
+  store.mutate({type:'group.move',id:b.id,targetId:a.id})
+  const backup = JSON.parse(encodeLibrary(store.readTransfer(),{mode:'backup'}))
+  expect(backup.groups).toEqual([b,a])
+  const renamed = {...a,name:'Updated'}
+  const added = [{id:'d',name:'D'},{id:'c',name:'C'}]
+  const plan = previewLibrary(JSON.stringify({...backup,groups:[...added,renamed,b]}),store.readTransfer())
+  store.importLibrary(current=>selectLibrary(plan,[{kind:'group',id:a.id}],current))
+  expect(store.read().groups).toEqual([b,renamed,...added])
+})
+
 it('rolls back newly inserted groups, environments and files when applying a later row fails',()=>{
   const data=source()
   const duplicate={...data.requests[0],id:'oops'}
@@ -215,4 +227,36 @@ it('redacts custom login header names throughout shared requests and retains lit
   const backup = JSON.parse(encodeLibrary(data,{mode:'backup'}))
   expect(backup.requests).toEqual(data.requests)
   expect(backup.environments[0].loginHeaders).toEqual(env.loginHeaders)
+})
+
+it('keeps ordered repeat lists in backups and masks protected lists in team files and import previews',()=>{
+  const data=source()
+  const rows=data.requests[0].repeatVariables!
+  rows.push({name:'name',next:'1',values:['test','service','test']},
+    {name:'password',next:'1',values:['list-secret','another-secret','third-secret']})
+  const plan=previewLibrary(encodeLibrary(data,{mode:'backup'}),data)
+  expect(plan.preview.errors).toEqual([])
+  expect(plan.incoming?.requests[0].repeatVariables).toEqual(rows)
+  const row=plan.preview.rows.find(item=>item.kind==='request')!
+  expect(row.fileNext).toContainEqual({name:'name',next:'1',valueCount:3})
+  expect(JSON.stringify(plan.preview)).not.toContain('list-secret')
+  const team=encodeLibrary(data,{mode:'team',includeVariables:[]})
+  expect(team).not.toContain('list-secret')
+  const shared=previewLibrary(team,store.readTransfer())
+  expect(shared.preview.errors).toEqual([])
+  expect(shared.incoming?.requests[0].repeatVariables).toContainEqual(rows[2])
+})
+
+it('rejects invalid repeat lists before applying an import',()=>{
+  for (const row of [
+    {name:'index',next:'13',values:['test']},
+    ...[[],[1],[' '],['a\nb'],'abc',null].map(values=>({name:'name',next:'1',values})),
+  ]) {
+    const data=source()
+    const json=JSON.parse(encodeLibrary(data,{mode:'backup'}))
+    json.requests[0].repeatVariables[row.name==='index' ? 0 : 1]=row
+    const plan=previewLibrary(JSON.stringify(json),store.readTransfer())
+    expect(plan.preview.errors).toHaveLength(1)
+    expect(plan.incoming).toBeUndefined()
+  }
 })

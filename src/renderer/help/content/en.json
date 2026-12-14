@@ -303,7 +303,7 @@
       },
       {
         "title": "Create a request",
-        "text": "Click + above the library, add a request and enter its name, GET method and URL. Choose a group and save."
+        "text": "Choose + above the list, then Add request. In the center of the window, enter a name and URL. Select GET and a group from the dropdowns, then save."
       },
       {
         "title": "Check authentication",
@@ -330,6 +330,10 @@
       {
         "title": "Show favorites on Home",
         "text": "Star a request. Home shows up to five. Check the environment before running. Enable repeat explicitly when sending multiple POSTs from Home."
+      },
+      {
+        "title": "Adjust the list and reorder groups",
+        "text": "Drag the right edge of the request list to see longer names. Clear the search to see the handles when you have two or more groups. Drag a handle or focus it and press the Up or Down arrow key to move the group."
       }
     ]
   },
@@ -339,15 +343,23 @@
     "steps": [
       {
         "title": "Define values",
-        "text": "Add QA in environment management. Add BASE_URL with the API address in Variables. Add id and password if needed. The repeat key index is reserved."
+        "text": "In Manage environments, add QA. On the Variables tab, enter BASE_URL and the API address in the first blank row. Use + to add id and password if needed. The repeat key index is reserved."
       },
       {
-        "title": "Configure TLS verification",
+        "title": "Configure TLS on the Variables tab",
         "text": "New environments verify HTTPS certificates for login and API calls. Enabling Skip SSL certificate verification also accepts self-signed, expired or mismatched certificates. Existing environments and Home favorites use the setting saved for the selected environment."
       },
       {
         "title": "Use a variable",
         "text": "Select the environment, then use ${BASE_URL}/status in the request URL. For an undefined variable, check the selected environment and spelling."
+      },
+      {
+        "title": "Duplicate an environment",
+        "text": "In Manage environments, choose the Duplicate icon beside the environment you want to copy. The new draft includes its variable values, login configuration and TLS settings. Review the name and server address, then choose Save. The copy obtains its own token on its first authenticated request."
+      },
+      {
+        "title": "Delete an environment or discard changes",
+        "text": "Choose Delete beside the environment, check its name and confirm. Save applies all additions, edits and deletions together. Clicking outside keeps the editor open. If you choose Close with unsaved changes, you can keep editing or discard them in the center of the window."
       }
     ],
     "note": "Environment variables, including passwords, are stored as plain text on this computer. If a legacy login password is awaiting migration to password, unlock the OS credential store and reopen environment management."
@@ -358,7 +370,7 @@
     "steps": [
       {
         "title": "Configure login",
-        "text": "Enter a login URL such as ${BASE_URL}/auth/login and the required body and headers. Table values are strings. Use raw JSON for numbers, arrays or objects."
+        "text": "On the Login settings tab, enter the login URL, such as ${BASE_URL}/auth/login, and any required headers. In the body table, type ${i in the value for username and select id from the suggestions. Table values are strings. Use raw JSON for numbers, arrays or objects."
       },
       {
         "title": "Set the recipient",
@@ -402,7 +414,7 @@
     "steps": [
       {
         "title": "Write JSON or text",
-        "text": "Choose JSON for structured data or raw for text. Keep repeat variables inside JSON string values."
+        "text": "Choose JSON for structured data or raw for text. Keep repeat keys inside JSON string values. If either editor contains valid JSON, choose Format to indent it. Choose Save changes to keep the edited body."
       },
       {
         "title": "Add values or files",
@@ -416,11 +428,11 @@
   },
   "postrail-repeat": {
     "title": "Send POSTs with sequential numbers",
-    "intro": "Confirm the selected environment and test URL. This example sends three requests whose name field contains a sequence number.",
+    "intro": "Use a counter or a list of values in a POST body. Check the environment and test URL before trying these examples.",
     "steps": [
       {
         "title": "Set the repeat key",
-        "text": "Enable repeat on a saved POST and enter 3. Add sampleName with next number 10. The built-in key is available as ${index}."
+        "text": "Turn on Repeat request for a saved POST and enter 3. Add the key sampleName, choose Increment and set its next number to 10. The built-in key is available as ${index}."
       },
       {
         "title": "Write the body",
@@ -453,6 +465,15 @@
       {
         "title": "Handle an uncertain result",
         "text": "A failed login leaves the number unchanged if the API request never went out. If the response was lost after sending, the number is consumed. Check the server before retrying."
+      },
+      {
+        "title": "Send a different value each time",
+        "text": "Set the count to 2 and add the repeat key name. Choose Value list. Enter test on the first line and service on the second. Send the body below to use those values in order. For multiple sends, enter one value for each request.",
+        "code": "{\"name\":\"${name}\"}"
+      },
+      {
+        "title": "Run again or send once",
+        "text": "Each run starts at the first line. Turning off Repeat request hides the repeat key editor. A single request uses the first value, test."
       }
     ]
   },
@@ -506,7 +527,7 @@
     "steps": [
       {
         "title": "Export saved data",
-        "text": "Save your edits, then open JSON export. Team sharing includes only the variable values you select for each environment and lists attachments by name. Review text entered directly in requests before sharing. If you select full backup, anyone with the JSON can read saved variable values and credentials."
+        "text": "Save your edits, then open JSON export. Team sharing includes only the variable values you select for each environment and lists attachments by name. Review request text and repeat key lists before sharing. Lists for keys recognized as credentials, such as password, use •••• in place of each value. Reenter them after import. If you select full backup, anyone with the JSON can read saved variable values and credentials."
       },
       {
         "title": "Compare matching IDs",

@@ -5,9 +5,10 @@ import {Icon} from '../components/Icon'
 import {TemplateField} from './TemplateField'
 import type {DraftRow, RowErrors} from './login-object-draft'
 
-export function EnvironmentRows({label,rows,errors,onChange,variable=false}:{
+export function EnvironmentRows({label,rows,errors,onChange,variable=false,completeValues=false}:{
   label:string
   variable?:boolean
+  completeValues?:boolean
   rows:DraftRow[]
   errors?:RowErrors
   onChange:(rows:DraftRow[])=>void
@@ -48,7 +49,7 @@ export function EnvironmentRows({label,rows,errors,onChange,variable=false}:{
         if (variable) return <input {...attributes} value={row[key]} spellCheck={false} onChange={e=>change(e.target.value)}/>
         if (key==='name') return <textarea {...attributes} rows={1} wrap="off" value={row.name} spellCheck={false}
           onChange={e=>change(e.target.value)}/>
-        return <TemplateField {...attributes} multiline rows={1} value={row[key]} onValueChange={change}/>
+        return <TemplateField {...attributes} completeVariables={completeValues} multiline rows={1} value={row[key]} onValueChange={change}/>
       }
       const removeName=variable ? (row.name+tr(" 변수 삭제")).trim() : prefix+tr("삭제")
       return <div key={row.id} className="pr-variable">

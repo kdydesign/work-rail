@@ -1,7 +1,15 @@
 {
   "2.3.0": {
-    "summary": "Reorder servers and copy their settings in DeviceRail",
+    "summary": "PostRail environments and repeat requests, plus DeviceRail server sorting and duplication",
     "menus": {
+      "postrail": [
+        "Each environment row now has Duplicate and Delete icons. Duplicate opens a separate draft with the same variables, login settings and TLS settings. Save creates the environment, which obtains its own token on its first authenticated request. To delete an environment, confirm its name and choose Save.",
+        "Clicking outside Manage environments keeps your work open. If you choose Close with unsaved changes, a confirmation appears in the center of the window.",
+        "Enter the first variable in the blank row on the Variables tab. SSL certificate verification settings appear only on this tab. The Login settings tab suggests environment variable names as you type in the login body.",
+        "Resize the request list and drag group handles to reorder groups. Add request opens in the center of the window with dropdowns for the method and group.",
+        "Choose Format to indent valid JSON in either JSON or raw mode. The Save changes button is easier to spot.",
+        "POST repeat keys can use a counter or a list of values. Enter one value per line. Each run starts at the first line. Turning off Repeat request hides the repeat key editor."
+      ],
       "devicerail": [
         "Drag the handle to the left of the star to reorder servers, or focus the handle and press the Up or Down arrow key. DeviceRail remembers the order when you reopen the app.",
         "Choose Duplicate on a server row to open a registration form with its SSH settings, service checks and alerts filled in. Favorite starts off. Review the target and save to copy its macros and commands to the new device. Reselect any startup files those macros need."

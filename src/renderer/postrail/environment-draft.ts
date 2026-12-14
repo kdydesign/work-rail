@@ -1,3 +1,4 @@
+import {tr} from '../../shared/locale'
 import type {PrEnv, PrEnvSave} from '../../shared/postrail'
 import {environmentLoginErrors, type LoginErrors} from '../../shared/postrail-environment'
 import {headerValues, loginObjectDraft, loginRowErrors, type RowErrors} from './login-object-draft'
@@ -5,21 +6,44 @@ import {headerValues, loginObjectDraft, loginRowErrors, type RowErrors} from './
 const blank: PrEnv = {id:'',name:'',variables:{},apiOrigin:'',loginUrl:'',loginHeaders:{},loginBody:'',
   tokenPath:'data.token',tokenHeader:'Authorization',tokenPrefix:'Bearer ',skipCertificateVerification:false,defaultUseAuth:true}
 
+const emptyVariableRow=()=>({id:0,name:'',value:''})
+
 export function environmentDraft(environment = blank) {
+  const rows=Object.entries(environment.variables).map(([name,value],id)=>({id,name,value}))
   return {
     key:environment.id || crypto.randomUUID(), environment, explicitOrigin:!!environment.apiOrigin,
     loginBody:loginObjectDraft(environment.loginBody,'loginBody'),
     loginHeaders:loginObjectDraft(JSON.stringify(environment.loginHeaders,null,2),'loginHeaders'),
-    rows:Object.entries(environment.variables).map(([name,value],id)=>({id,name,value})),
+    rows:!environment.id && !rows.length ? [emptyVariableRow()] : rows,
   }
 }
 export type EnvironmentDraft = ReturnType<typeof environmentDraft>
+
+export const environmentLabel=(draft:EnvironmentDraft)=>draft.environment.name.trim() || tr("새 환경")
+
+export function copyEnvironmentDraft(source:EnvironmentDraft, drafts:EnvironmentDraft[]):EnvironmentDraft {
+  const copy=structuredClone(source)
+  if (!copy.rows.length) copy.rows=[emptyVariableRow()]
+  copy.key=crypto.randomUUID()
+  copy.environment.id=''
+  delete copy.environment.passwordMigrationPending
+  const base=environmentLabel(source)+tr(" 복사본")
+  const taken=new Set(drafts.map(environmentLabel))
+  let name=base
+  for (let index=2; taken.has(name); index++) name=base+' '+index
+  copy.environment.name=name
+  return copy
+}
+
+function enteredRows(draft:EnvironmentDraft) {
+  return draft.rows.filter(row=>row.name!=='' || row.value!=='')
+}
 
 function draftContent(draft:EnvironmentDraft) {
   return JSON.stringify({...draft.environment,defaultUseAuth:draft.environment.defaultUseAuth!==false,
     skipCertificateVerification:!!draft.environment.skipCertificateVerification,
     explicitOrigin:draft.explicitOrigin,apiOrigin:draft.explicitOrigin ? draft.environment.apiOrigin : '',
-    loginBody:draft.loginBody.text,loginHeaders:draft.loginHeaders.text,variables:draft.rows.map(row=>[row.name,row.value])})
+    loginBody:draft.loginBody.text,loginHeaders:draft.loginHeaders.text,variables:enteredRows(draft).map(row=>[row.name,row.value])})
 }
 
 export function draftChanged(draft:EnvironmentDraft, original?:EnvironmentDraft) {
@@ -33,7 +57,7 @@ function passwordValue(variables:Record<string,string>):string|null {
 export function checkDraft(draft:EnvironmentDraft) {
   const rowErrors:RowErrors={}
   const names=new Set<string>()
-  const variables=Object.fromEntries(draft.rows.map(row=>{
+  const variables=Object.fromEntries(enteredRows(draft).map(row=>{
     const name=row.name.trim()
     let error=''
     if (!name) error='변수 이름을 입력하세요.'

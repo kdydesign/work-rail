@@ -1,4 +1,8 @@
 export default {
+  '환경과 요청 영역 크기': ['Environment and request pane widths', '環境とリクエストの領域幅', '环境与请求面板宽度'],
+  '요청 본문 포맷 정렬': ['Format request body', 'リクエスト本文を整形', '格式化请求正文'],
+  '반복 값 목록에는 한 줄에 하나씩 빈 값 없이 입력하세요.': ['Enter one non-empty value per line.', '空行を入れずに、1 行に 1 つずつ値を入力してください。', '每行输入一个值，请勿留空。'],
+  '반복 값 목록의 항목 수를 반복 횟수와 맞춰 주세요.': ['Enter one list value for each repetition.', '値の数を繰り返し回数に合わせてください。', '列表中的值数量应与重复次数一致。'],
   '{0} 순서 변경': ['Reorder {0}', '「{0}」の並べ替え', '调整“{0}”的顺序'],
   '드래그하거나 위쪽·아래쪽 화살표 키로 순서를 변경하세요.': ['Drag or use the Up and Down arrow keys to reorder.', 'ドラッグするか、上下の矢印キーで並べ替えます。', '拖动或按上下方向键调整顺序。'],
   '{0} 복사': ['Duplicate {0}', '「{0}」を複製', '复制“{0}”'],

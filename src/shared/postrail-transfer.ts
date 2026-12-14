@@ -3,8 +3,8 @@ export interface PrImportChoice {kind:PrTransferKind; id:string}
 export interface PrImportRow extends PrImportChoice {
   name:string
   existing:boolean
-  localNext?:{name:string;next:string}[]
-  fileNext?:{name:string;next:string}[]
+  localNext?:{name:string;next:string;valueCount?:number}[]
+  fileNext?:{name:string;next:string;valueCount?:number}[]
   paths?:string[]
   omittedVariables?:string[]
 }
