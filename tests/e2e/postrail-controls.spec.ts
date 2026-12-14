@@ -196,14 +196,16 @@ test('resizes the sidebar, creates a POST in a centered dialog and formats a dra
   const body = page.getByLabel('JSON 요청 본문')
   const requestFormat = page.getByRole('button',{name:'요청 본문 포맷 정렬'})
   const responseFormat = page.getByRole('button',{name:'응답 본문 포맷 정렬'})
+  const responseCopy = page.getByRole('button',{name:'응답 본문 복사'})
   const appearance = (el:Element) => {
     const {height,gap,color,border,background,opacity} = getComputedStyle(el)
     return {height,gap,color,border,background,opacity,icon:el.querySelector('svg')?.getBoundingClientRect().width}
   }
   await expect(requestFormat).toBeDisabled()
   await expect(responseFormat).toBeDisabled()
-  const style = await requestFormat.evaluate(appearance)
-  expect(style).toMatchObject({height:'24px',gap:'4px',icon:14})
+  const style = await responseCopy.evaluate(appearance)
+  expect(style.icon).toBe(13)
+  expect(await requestFormat.evaluate(appearance)).toEqual(style)
   expect(await responseFormat.evaluate(appearance)).toEqual(style)
   await body.fill('{"name":"${index}","id":9007199254740993}')
   await requestFormat.click()

@@ -1,3 +1,4 @@
+import {serverNameLimit} from '../components/server-name'
 import {useId, useState, type FormEvent, type InputHTMLAttributes} from 'react'
 import type {FileRailProfile, FileRailProfileInput} from '../../shared/filerail'
 import {fileRailPathError} from '../../shared/filerail-path'
@@ -86,7 +87,7 @@ export function ServerDialog({profile, close, save}: {
   return <FileDialog title={profile ? tr("서버 수정") : tr("서버 추가")} close={close} busy={busy}>
     <form className="glass-popup-form" onSubmit={submit} autoComplete="off" noValidate>
       <div className="glass-popup-body">
-        {input('name', tr("서버 이름"), {defaultValue:profile?.name, required:true, maxLength:60, placeholder:tr("예: QA 장비")})}
+        {input('name', tr("서버 이름"), {defaultValue:profile?.name, required:true, maxLength:serverNameLimit, placeholder:tr("예: QA 장비")})}
         <div className="termrail-endpoint">
           {input('host', tr("호스트"), {defaultValue:profile?.host, required:true, placeholder:'qa.example.test', spellCheck:false})}
           {input('port', tr("포트"), {type:'number', min:1, max:65535, defaultValue:profile?.port ?? 22, required:true})}

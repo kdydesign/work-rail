@@ -1,5 +1,5 @@
 import { tr } from '../../shared/locale'
-import { ChevronRight, KeyRound, Pencil, Play, Plus, Trash2, Unplug } from 'lucide-react'
+import { ChevronRight, Copy, KeyRound, Pencil, Play, Plus, Trash2, Unplug } from 'lucide-react'
 import { useLayoutEffect, useRef, useState, type FormEvent, type Ref } from 'react'
 import type { DeviceMacro, DeviceMacroRun, RailDevice } from '../../shared/device-rail'
 import { DeviceTime } from './DeviceStatus'
@@ -160,14 +160,16 @@ function RunHistory({ runs }: { runs: DeviceMacroRun[] }) {
   </section>
 }
 
-export function DeviceMacros({ device, rail, addButtonRef, edit, remove }: {
+export function DeviceMacros({ device, rail, addButtonRef, edit, copy, copyNotice, remove }: {
   device: RailDevice; rail: DeviceRailController; addButtonRef?: Ref<HTMLButtonElement>
+  copy: (macro: DeviceMacro) => void; copyNotice?: string
   edit: (macro?: DeviceMacro) => void; remove: (macro: DeviceMacro) => void
 }) {
   const state = rail.snapshot.macroState[device.id]
   const runs = state?.runs ?? []
   const pending = runs.find(active)
   const savingFavorite = rail.pendingFavorites.has(device.id)
+  const hasTarget = rail.snapshot.devices.some(item => item.id !== device.id)
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
   async function start(macro: DeviceMacro) {
@@ -188,6 +190,7 @@ export function DeviceMacros({ device, rail, addButtonRef, edit, remove }: {
       <button ref={addButtonRef} className="workrail-link" type="button" disabled={savingFavorite} onClick={() => edit()}>
         <Plus size={13} aria-hidden="true"/>{tr("매크로 추가")}</button>
     </header>
+    {copyNotice && <p role="status" className="device-sub">{copyNotice}</p>}
     {(state?.account || pending?.phase === 'connecting') && <div className="device-session">
       <span>{state?.account ? state.account + tr(" · 연결됨") : tr("연결 중")}</span>
       <button type="button" className="workrail-link" onClick={() => void disconnect()}><Unplug size={12} aria-hidden="true"/>{tr("연결 해제")}</button>
@@ -197,6 +200,9 @@ export function DeviceMacros({ device, rail, addButtonRef, edit, remove }: {
         <span className="device-macro-name">{macro.name}{macro.requiresStartup && <small className="device-sub">{tr("시작 파일 다시 선택")}</small>}</span>
         <button type="button" aria-label={tr("{0} 수정", macro.name)} title={tr("{0} 수정", macro.name)} className="device-icon-button"
           disabled={savingFavorite} onClick={() => edit(macro)}><Pencil size={14} aria-hidden="true"/></button>
+        <button type="button" aria-label={tr("{0} 복제", macro.name)} className="device-icon-button"
+          title={hasTarget ? tr("{0} 복제", macro.name) : tr("매크로를 복제하려면 다른 서버를 먼저 등록하세요.")}
+          disabled={!hasTarget} onClick={() => copy(macro)}><Copy size={14} aria-hidden="true"/></button>
         <button type="button" aria-label={tr("{0} 삭제", macro.name)} title={tr("{0} 삭제", macro.name)} className="device-icon-button"
           disabled={savingFavorite} onClick={() => remove(macro)}><Trash2 size={14} aria-hidden="true"/></button>
         <button type="button" className="workrail-control workrail-primary" aria-label={tr("{0} {1} 실행", device.name, macro.name)}

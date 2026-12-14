@@ -587,3 +587,99 @@ it('adjusts the split between the server and layout lists with the keyboard', ()
   fireEvent.keyDown(grip, {key:'Home'})
   expect(grip.getAttribute('aria-valuenow')).toBe(grip.getAttribute('aria-valuemin'))
 })
+
+it('duplicates saved endpoints without starting SSH or inheriting startup files, and focuses the unique copy', () => {
+  const source = {...profiles[1], startup:{id:'file-ref', name:'setup.txt'}}
+  localStorage.setItem(libraryKey, JSON.stringify({profiles:[source], layouts:[]}))
+  const app = render(<TermRail active/>)
+  for (const label of ['검증 복사본','검증 복사본 2']) {
+    fireEvent.contextMenu(button('검증'))
+    fireEvent.click(screen.getByRole('menuitem',{name:'복제'}))
+    expect(button(label)).toHaveFocus()
+    expect(screen.queryByRole('dialog')).toBeNull()
+  }
+  const stored: Library = JSON.parse(localStorage.getItem(libraryKey)!)
+  expect(new Set(stored.profiles.map(p=>p.id)).size).toBe(3)
+  expect(stored.profiles[0]).toEqual(source)
+  expect(stored.profiles.slice(1).map(({id,...p})=>p)).toEqual([
+    {name:'검증 복사본',host:source.host,port:2222}, {name:'검증 복사본 2',host:source.host,port:2222},
+  ])
+  expect(ssh.open).not.toHaveBeenCalled()
+  expect(ssh.discardStartup).not.toHaveBeenCalled()
+  app.unmount()
+  render(<TermRail active/>)
+  expect(button('검증 복사본 2')).toBeVisible()
+})
+
+it('keeps both header actions icon-only and resets the independent server pane width', () => {
+  render(<TermRail active/>)
+  openDev()
+  const original = screen.getByTestId('session')
+  const divider = screen.getByRole('separator', {name:'서버 목록과 터미널 너비'})
+  const start = Number(divider.getAttribute('aria-valuenow'))
+  expect(start).toBe(Math.round(window.innerWidth*.12))
+  for (const name of ['서버 추가','레이아웃 저장']) {
+    expect(button(name)).toHaveAttribute('title', name)
+    expect(button(name).textContent).toBe('')
+  }
+  fireEvent.keyDown(divider,{key:'ArrowRight'})
+  expect(divider).toHaveAttribute('aria-valuenow',String(start+12))
+  expect(screen.getByRole('separator',{name:'서버와 레이아웃 목록 높이'})).toHaveAttribute('aria-valuenow','70')
+  fireEvent.doubleClick(divider)
+  expect(divider).toHaveAttribute('aria-valuenow',String(start))
+  expect(screen.getByTestId('session')).toBe(original)
+  expect(ssh.open).toHaveBeenCalledTimes(1)
+})
+
+it('keeps the original when duplicating a profile fails to persist', () => {
+  render(<TermRail active/>)
+  const setItem=vi.spyOn(Storage.prototype,'setItem').mockImplementationOnce(()=>{throw Error('quota')})
+  try {
+    fireEvent.keyDown(button('개발'),{key:'F10',shiftKey:true})
+    fireEvent.click(screen.getByRole('menuitem',{name:'복제'}))
+    expect(screen.getByRole('alert')).toHaveTextContent('저장할 수 없습니다')
+    expect(screen.queryByRole('button',{name:'개발 복사본'})).toBeNull()
+    expect(button('개발')).toHaveFocus()
+  } finally {setItem.mockRestore()}
+})
+
+it('groups legacy profiles without changing saved layouts, sessions or startup bindings', () => {
+  const layouts = [{name:'기존', layout:{}}]
+  const startup = {id:'file-a', name:'start.txt'}
+  localStorage.setItem(libraryKey, JSON.stringify({profiles:[{...profiles[0], startup}, profiles[1]], layouts}))
+  const read = () => JSON.parse(localStorage.getItem(libraryKey)!) as Library
+  const app = render(<TermRail active/>)
+  openDev()
+  for (const name of ['QA', 'DevOps']) {
+    fireEvent.click(button('그룹 추가'))
+    fireEvent.change(screen.getByLabelText('그룹 이름'), {target:{value:name}})
+    fireEvent.click(button('저장'))
+  }
+  drop('개발', button('QA'), 20, 10)
+  const group = read().groups![0]
+  expect(read().profiles[0]).toEqual({...profiles[0], startup, groupId:group.id})
+  fireEvent.click(button('QA'))
+  expect(screen.queryByRole('button', {name:'개발'})).toBeNull()
+  fireEvent.keyDown(button('QA'), {key:'ArrowDown'})
+  expect(read().groups!.map(g => g.name)).toEqual(['DevOps','QA'])
+  fireEvent.click(button('QA'))
+  fireEvent.contextMenu(button('개발'))
+  fireEvent.click(screen.getByRole('menuitem', {name:'복제'}))
+  expect(read().profiles[2]).toMatchObject({groupId:group.id,name:'개발 복사본'})
+  expect(read().profiles[2].startup).toBeUndefined()
+  fireEvent.contextMenu(button('QA'))
+  fireEvent.click(screen.getByRole('menuitem', {name:'그룹 수정'}))
+  fireEvent.change(screen.getByLabelText('그룹 이름'), {target:{value:'QA2'}})
+  fireEvent.click(button('저장'))
+  expect(ssh.close).not.toHaveBeenCalled()
+  app.unmount()
+  render(<TermRail active/>)
+  drop('개발 복사본', screen.getByRole('group', {name:'미분류'}), 25, 10)
+  expect(read().profiles[2].groupId).toBeUndefined()
+  fireEvent.contextMenu(button('QA2'))
+  fireEvent.click(screen.getByRole('menuitem', {name:'그룹 삭제'}))
+  fireEvent.click(button('삭제'))
+  expect(read().profiles[0]).toEqual({...profiles[0], startup})
+  expect(read().layouts).toEqual(layouts)
+  expect(ssh.discardStartup).not.toHaveBeenCalled()
+})

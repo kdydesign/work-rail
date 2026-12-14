@@ -6,6 +6,20 @@ test('server and layout editors use full-size controls beside a compact terminal
   const { page } = desktop
   await page.getByRole('navigation', { name: 'WorkRail 도구' }).getByRole('button', { name: 'TermRail' }).click()
   const sidebar = page.locator('.termrail-sidebar')
+  await page.setViewportSize({width:1400, height:760})
+  const split = page.getByRole('separator', {name:'서버 목록과 터미널 너비'})
+  await expect(sidebar).toHaveCSS('width', '154px')
+  const bounds = (await split.boundingBox())!
+  expect(bounds.width).toBe(10)
+  await page.mouse.move(bounds.x + 5, bounds.y + 30)
+  await page.mouse.down()
+  await page.mouse.move(bounds.x + 85, bounds.y + 30, {steps:5})
+  await page.mouse.up()
+  await expect(sidebar).toHaveCSS('width', '234px')
+  await split.press('ArrowLeft')
+  await expect(sidebar).toHaveCSS('width', '222px')
+  await split.dblclick()
+  await expect(sidebar).toHaveCSS('width', '154px')
   const grip = sidebar.getByRole('separator', {name:'서버와 레이아웃 목록 높이'})
   const geometry = (await grip.boundingBox())!
   await page.mouse.move(geometry.x + geometry.width / 2, geometry.y + geometry.height / 2)
@@ -15,6 +29,11 @@ test('server and layout editors use full-size controls beside a compact terminal
   expect((await grip.boundingBox())!.y).toBeLessThan(geometry.y - 40)
   for (const [name, field] of [['서버 추가', '서버 이름'], ['레이아웃 저장', '레이아웃 이름']]) {
     const trigger = sidebar.getByRole('button', { name })
+    expect(await trigger.textContent()).toBe('')
+    await expect(trigger).toHaveAttribute('title', name)
+    const row = (await sidebar.boundingBox())!
+    const action = (await trigger.boundingBox())!
+    expect(Math.abs(row.x + row.width - action.x - action.width - 9)).toBeLessThan(2)
     await trigger.focus()
     await page.keyboard.press('Enter')
     const dialog = page.getByRole('dialog', { name })
@@ -28,9 +47,9 @@ test('server and layout editors use full-size controls beside a compact terminal
   }
   await page.setViewportSize({ width: 760, height: 520 })
   await page.evaluate(() => { document.documentElement.dataset.theme = 'light' })
-  expect((await sidebar.boundingBox())!.width).toBeLessThanOrEqual(100)
+  await expect(sidebar).toHaveCSS('width', '106px')
   const add = sidebar.getByRole('button', { name: '서버 추가' })
-  await expect(add.locator('span')).toBeHidden()
+  await expect(add.locator('svg')).toBeVisible()
   await add.focus()
   await page.keyboard.press('Enter')
   const dialog = page.getByRole('dialog', { name: '서버 추가' })
@@ -65,7 +84,7 @@ async function formGeometry(dialog: Locator) {
   }
 }
 
-test('server edit matches the add form in both themes and window sizes and restores focus after Escape', async ({ desktop }) => {
+test('server edit matches the add form in both themes and window sizes and restores focus after Escape', async ({ desktop }, info) => {
   const { page } = desktop
   await page.getByRole('navigation', { name: 'WorkRail 도구' }).getByRole('button', { name: 'TermRail' }).click()
   const add = page.getByRole('button', { name: '서버 추가' })
@@ -74,7 +93,14 @@ test('server edit matches the add form in both themes and window sizes and resto
   await create.getByLabel('서버 이름').fill('편집 확인')
   await create.getByLabel('호스트').fill('shell.test')
   await create.getByRole('button', { name: '저장', exact: true }).click()
-  const server = page.getByRole('button', { name: '편집 확인' })
+  const server = page.getByRole('button', { name: '편집 확인', exact:true })
+  await server.click({button:'right'})
+  await page.getByRole('menuitem', { name: '복제', exact:true }).click()
+  const copy = page.getByRole('button', { name:'편집 확인 복사본', exact:true })
+  await expect(copy).toBeFocused()
+  await expect(page.getByRole('tab')).toHaveCount(0)
+  await expect(create).toBeHidden()
+  await page.locator('.termrail-sidebar').screenshot({path:info.outputPath('termrail-panel.png')})
   const edit = page.getByRole('dialog', { name: '서버 수정' })
   for (const width of [1100, 420]) {
     await page.setViewportSize({ width, height: 600 })
@@ -159,4 +185,36 @@ test('layout and work-tab prompts match the workspace dialog across viewport siz
   } finally {
     await server.stop()
   }
+})
+
+test('moves servers between groups by dragging and editing without opening a connection', async ({desktop}, info) => {
+  const {page} = desktop
+  await page.getByRole('navigation', {name:'WorkRail 도구'}).getByRole('button', {name:'TermRail'}).click()
+  const sidebar = page.locator('.termrail-sidebar')
+  for (const name of ['QA','Development']) {
+    await sidebar.getByRole('button', {name:'그룹 추가'}).click()
+    await page.getByLabel('그룹 이름').fill(name)
+    await page.getByRole('dialog').getByRole('button', {name:'저장', exact:true}).click()
+  }
+  await sidebar.getByRole('button', {name:'QA 그룹 메뉴'}).click()
+  await page.getByRole('menuitem', {name:'서버 추가'}).click()
+  const form = page.getByRole('dialog')
+  await expect(form.getByRole('combobox')).toHaveText('QA')
+  await form.getByLabel('서버 이름').fill('Build')
+  await form.getByLabel('호스트').fill('build.test')
+  await form.getByRole('button', {name:'저장',exact:true}).click()
+  const server = sidebar.getByRole('button', {name:'Build',exact:true})
+  const group = (name: string) => sidebar.getByRole('button', {name,exact:true})
+  await server.dragTo(group('Development'))
+  await expect(sidebar.getByRole('group',{name:'Development'})).toContainText('Build')
+  await group('Development').dragTo(group('QA'))
+  await expect(sidebar.getByRole('group').first()).toHaveAccessibleName('Development')
+  await sidebar.screenshot({path:info.outputPath('termrail-groups.png')})
+  await server.click({button:'right'})
+  await page.getByRole('menuitem', {name:'서버 수정…'}).click()
+  await form.getByRole('combobox').click()
+  await page.getByRole('option',{name:'미분류'}).click()
+  await form.getByRole('button', {name:'저장',exact:true}).click()
+  await expect(sidebar.getByRole('group',{name:'미분류'})).toContainText('Build')
+  await expect(page.getByRole('tab')).toHaveCount(0)
 })

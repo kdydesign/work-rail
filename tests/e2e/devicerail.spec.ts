@@ -258,7 +258,7 @@ test('confirms a macro only from the focused layer inside the main window',async
   }finally{target.closeAllConnections();target.close()}
 })
 
-test('duplicates a server and preserves its dragged position after restart', async ({desktop}) => {
+test('persists server order and an independent macro copied to another server after restart', async ({desktop}) => {
   async function openList() {
     await desktop.page.getByRole('navigation', {name:'WorkRail 도구'}).getByRole('button', {name:'DeviceRail', exact:true}).click()
     return desktop.page.getByRole('table', {name:'등록 장비'})
@@ -276,7 +276,24 @@ test('duplicates a server and preserves its dragged position after restart', asy
   await editor.getByRole('button', {name:'저장', exact:true}).click()
   await table.getByRole('button', {name:'Server B 순서 변경'}).dragTo(original)
   await expect(table.locator('.device-name')).toHaveText(['Server B', 'Server A'])
+  await table.getByRole('button', {name:'Server B', exact:true}).click()
+  await desktop.page.getByRole('button', {name:'매크로 추가'}).click()
+  const macro = desktop.page.getByRole('dialog', {name:'매크로 추가'})
+  await macro.getByLabel('매크로 이름').fill('작업 경로')
+  await macro.getByRole('textbox', {name:'셸 명령'}).fill('pwd')
+  await macro.getByRole('button', {name:'저장', exact:true}).click()
+  await desktop.page.getByRole('button', {name:'작업 경로 복제'}).click()
+  const copy = desktop.page.getByRole('dialog', {name:'매크로 복제'})
+  await copy.getByRole('combobox', {name:'대상 서버'}).click()
+  const targetOption = desktop.page.getByRole('option', {name:/Server A/})
+  await expect(targetOption).toBeInViewport({ratio:0.99})
+  await targetOption.click()
+  await copy.getByRole('button', {name:'저장', exact:true}).click()
+  await expect(copy).toHaveCount(0)
   await desktop.restart()
   const savedTable = await openList()
   await expect(savedTable.locator('.device-name')).toHaveText(['Server B', 'Server A'])
+  const [source, target] = await desktop.page.evaluate(async () => (await window.deviceRail!.snapshot()).devices)
+  expect(target.macros).toEqual([{id:expect.any(String), name:'작업 경로', commands:'pwd'}])
+  expect(target.macros[0].id).not.toBe(source.macros[0].id)
 })

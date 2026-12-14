@@ -17,9 +17,17 @@ test('drags a PostRail group independently of its requests and keeps the order a
   })
   const sidebar = await openSidebar()
   const development = sidebar.getByRole('button',{name:'개발',exact:true})
-  await sidebar.getByRole('button',{name:'검증 순서 변경'}).dragTo(development)
+  const verification = sidebar.getByRole('button',{name:'검증',exact:true})
+  await verification.getByText('검증').dragTo(development)
+  await expect(verification).toHaveAttribute('aria-expanded','true')
   await expect(sidebar.locator('.pr-group-heading span')).toHaveText(['검증','개발','미분류'])
   const request = sidebar.getByRole('button',{name:'GET 진단'})
+  const methodGap = await request.evaluate(button=>{
+    const method = document.createRange()
+    method.selectNodeContents(button.querySelector('b')!)
+    return button.querySelector('span')!.getBoundingClientRect().left - method.getBoundingClientRect().right
+  })
+  expect(methodGap).toBeCloseTo(5,0)
   await expect(sidebar.locator('.pr-group').first()).toContainText('진단')
   await request.dragTo(development)
   await expect(sidebar.locator('.pr-group').nth(1)).toContainText('진단')

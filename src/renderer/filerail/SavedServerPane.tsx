@@ -1,5 +1,5 @@
 import {useState} from 'react'
-import {Link2, Pencil, Plus, Server, Trash2} from 'lucide-react'
+import {Copy, Link2, Pencil, Plus, Server, Trash2} from 'lucide-react'
 import {serverAddress, serverLoginAddress} from './server-address'
 import {tr} from '../../shared/locale'
 import type {FileRailProfile} from '../../shared/filerail'
@@ -30,8 +30,9 @@ export function DeleteServerDialog({profile, remove, close}: {
   </FileDialog>
 }
 
-export function SavedServerPane({profiles, connect, edit, remove, add}: {
+export function SavedServerPane({profiles, connect, edit, duplicate, duplicating, remove, add}: {
   profiles?: FileRailProfile[]; connect(profile: FileRailProfile): void
+  duplicate(profile: FileRailProfile): void; duplicating: boolean
   edit(profile: FileRailProfile): void; remove(profile: FileRailProfile): void; add(): void
 }) {
   return <section className="fr-pane fr-saved-servers" aria-label={tr("서버")} aria-busy={!profiles}>
@@ -43,6 +44,7 @@ export function SavedServerPane({profiles, connect, edit, remove, add}: {
       {profiles.map(profile => {
         const address = serverAddress(profile)
         const editLabel = tr("{0} 수정",profile.name)
+        const duplicateLabel = tr("{0} 복제",profile.name)
         const deleteLabel = tr("{0} 삭제",profile.name)
         return <li key={profile.id}>
           <span className="fr-server-icon"><Server aria-hidden="true"/></span>
@@ -58,6 +60,12 @@ export function SavedServerPane({profiles, connect, edit, remove, add}: {
                 <Pencil aria-hidden="true"/>
               </button>
             </TooltipTrigger><TooltipContent className="app-tooltip">{editLabel}</TooltipContent></Tooltip>
+            <Tooltip><TooltipTrigger asChild>
+              <button type="button" id={'fr-duplicate-' + profile.id} className="workrail-control" aria-label={duplicateLabel}
+                disabled={duplicating} onClick={() => duplicate(profile)}>
+                <Copy aria-hidden="true"/>
+              </button>
+            </TooltipTrigger><TooltipContent className="app-tooltip">{duplicateLabel}</TooltipContent></Tooltip>
             <Tooltip><TooltipTrigger asChild>
               <button type="button" className="workrail-control" aria-label={deleteLabel} onClick={() => remove(profile)}>
                 <Trash2 aria-hidden="true"/>

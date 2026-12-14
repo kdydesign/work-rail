@@ -1,4 +1,11 @@
 export default {
+  '그룹 이름': ['Group name', 'グループ名', '分组名称'],
+  '그룹 수정': ['Edit group', 'グループを編集', '编辑分组'],
+  '그룹 삭제': ['Delete group', 'グループを削除', '删除分组'],
+  '이미 사용 중인 그룹 이름입니다.': ['This group name is already in use.', 'このグループ名は使用中です。', '该分组名称已被使用。'],
+  '‘{0}’ 그룹을 삭제할까요? 서버는 미분류로 이동합니다.': ['Delete “{0}”? Its servers will move to Ungrouped.', '「{0}」を削除しますか？サーバーは未分類に移動します。', '删除“{0}”分组？其中的服务器将移至未分组。'],
+  '{0} 복제': ['Duplicate {0}', '「{0}」を複製', '为“{0}”创建副本'],
+  '서버 목록과 터미널 너비': ['Server list and terminal widths', 'サーバー一覧とターミナルの幅', '服务器列表和终端宽度'],
   '환경과 요청 영역 크기': ['Environment and request pane widths', '環境とリクエストの領域幅', '环境与请求面板宽度'],
   '응답 본문 포맷 정렬': ['Format response body', 'レスポンス本文を整形', '格式化响应正文'],
   '요청 본문 포맷 정렬': ['Format request body', 'リクエスト本文を整形', '格式化请求正文'],

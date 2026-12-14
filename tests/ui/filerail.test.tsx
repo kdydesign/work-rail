@@ -11,8 +11,8 @@ function openServerList() {
   fireEvent.click(screen.getByRole('tab',{name:'서버 목록'}))
 }
 
-function setup(missingStart = false, missingMetadata = false, emptyProfiles = false, host = 'qa.test') {
-  const profile = {id:'qa', name:'QA', host, port:22, username:'user', localStart:'/qa-local', remoteStart:'/qa-remote'}
+function setup(missingStart = false, missingMetadata = false, emptyProfiles = false, host = 'qa.test', name = 'QA') {
+  const profile = {id:'qa', name, host, port:22, username:'user', localStart:'/qa-local', remoteStart:'/qa-remote'}
   const api = {
     profiles: vi.fn(async () => emptyProfiles ? [] : [profile]),
     saveProfile: vi.fn(async (input: FileRailProfileInput) => ({...input, id:'new'})),
@@ -258,6 +258,71 @@ it('ignores OS payloads, same-side drops and stale transfers after dragend', asy
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   expect(api.transfer).not.toHaveBeenCalled()
   expect(api.paste).not.toHaveBeenCalled()
+})
+
+it('duplicates saved settings independently of the open session and asks for a new password on connect', async () => {
+  const {api} = await connectedPanes()
+  openServerList()
+  fireEvent.click(screen.getByRole('button',{name:'QA 복제'}))
+  const copy = await screen.findByText('QA 복사본')
+  expect(api.saveProfile).toHaveBeenCalledExactlyOnceWith({
+    name:'QA 복사본', host:'qa.test', port:22, username:'user', localStart:'/qa-local', remoteStart:'/qa-remote',
+  })
+  expect(screen.getByRole('button',{name:'QA 수정'})).toBeVisible()
+  expect(screen.getByRole('tab',{name:'서버 목록'})).toHaveAttribute('aria-selected','true')
+  expect(screen.getByText('SFTP 연결됨 · QA')).toBeVisible()
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(api.connect).toHaveBeenCalledTimes(1)
+  expect(api.disconnect).not.toHaveBeenCalled()
+  const connect = within(copy.closest('li')!).getByRole('button',{name:'연결'})
+  expect(connect).toHaveFocus()
+  fireEvent.click(connect)
+  expect(screen.getByLabelText('비밀번호')).toHaveValue('')
+})
+
+it('keeps repeated copy names distinct within the 60-character server name field', async () => {
+  const name = 'QA'.repeat(30)
+  const api = setup(false, false, false, 'qa.test', name)
+  const duplicate = await screen.findByRole('button',{name:name + ' 복제'})
+  api.saveProfile.mockImplementationOnce(async input => ({...input, id:'copy'}))
+  fireEvent.click(duplicate)
+  expect(await screen.findByText('QA'.repeat(28) + ' 복사본')).toBeVisible()
+  fireEvent.click(duplicate)
+  expect(await screen.findByText('QA'.repeat(27) + ' 복사본 2')).toBeVisible()
+})
+
+it('waits for one duplicate save and allows retry after a storage error', async () => {
+  const api = setup()
+  const duplicate = await screen.findByRole('button',{name:'QA 복제'})
+  let fail!: (reason: Error) => void
+  api.saveProfile.mockImplementationOnce(() => new Promise((_resolve, reject) => {fail = reject}))
+  fireEvent.click(duplicate)
+  expect(duplicate).toBeDisabled()
+  fireEvent.click(duplicate)
+  expect(api.saveProfile).toHaveBeenCalledTimes(1)
+  expect(screen.queryByText('QA 복사본')).toBeNull()
+  await act(async () => fail(new Error('Storage busy')))
+  expect(screen.getByRole('alert')).toHaveTextContent('Storage busy')
+  expect(duplicate).toBeEnabled()
+  expect(duplicate).toHaveFocus()
+  expect(screen.queryByText('QA 복사본')).toBeNull()
+  fireEvent.click(duplicate)
+  expect(await screen.findByText('QA 복사본')).toBeVisible()
+  expect(screen.queryByRole('alert')).toBeNull()
+})
+
+it('keeps the current tab when a duplicate finishes after leaving the server list', async () => {
+  const {api} = await connectedPanes()
+  openServerList()
+  let finish!: () => void
+  api.saveProfile.mockImplementationOnce(input => new Promise(resolve => {finish = () => resolve({...input,id:'copy'})}))
+  fireEvent.click(screen.getByRole('button',{name:'QA 복제'}))
+  const tab = screen.getByRole('tab',{name:'QA'})
+  fireEvent.click(tab)
+  await act(async () => finish())
+  expect(tab).toHaveAttribute('aria-selected','true')
+  openServerList()
+  expect(screen.getByText('QA 복사본')).toBeVisible()
 })
 
 it('edits saved connection settings without interrupting the open tab and uses them for the next login', async () => {

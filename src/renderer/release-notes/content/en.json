@@ -1,4 +1,25 @@
 {
+  "2.4.0": {
+    "summary": "Server groups, server and macro duplication, and updated PostRail controls",
+    "menus": {
+      "termrail": [
+        "Use the folder icon with a plus sign beside Servers to add a group. Click its name to expand or collapse it, or right-click to rename it. Drag group names to reorder them. Drag a server name to another group or to Ungrouped to move it. Deleting a group moves its servers to Ungrouped.",
+        "Right-click a server name and choose Duplicate to save a separate entry in the same group. Only the host and port carry over. No SSH connection opens. If you need a startup file, choose Edit server… on the copy and import it again.",
+        "The left pane is about 20% wider by default. Drag the divider between the pane and the terminal, or focus it and use the Left and Right arrow keys. Double-click the divider to restore the default width.",
+        "Use the + icon to the right of Servers to add a server and the save icon to the right of Layouts to save your workspace."
+      ],
+      "postrail": [
+        "Clear the search, then drag a group name or focus it and press the Up or Down arrow key to reorder groups. Clicking the name still expands or collapses the group. The HTTP method now sits closer to the request name.",
+        "The Format buttons now show only an icon. In requests, look to the right of Content-Type as before. In responses, look to the right of the copy icon."
+      ],
+      "devicerail": [
+        "Click the Duplicate icon on a macro, choose another server and select Save. Only the name and commands are copied. The copy excludes credentials, startup files and results. Reselect any required startup file on the target server."
+      ],
+      "filerail": [
+        "In the server list, choose Duplicate between Edit and Delete to immediately save a new entry under a different name. It includes the host, port, username and both starting folders. The copy has no password or active connection."
+      ]
+    }
+  },
   "2.3.0": {
     "summary": "PostRail environments and repeat requests, plus DeviceRail server sorting and duplication",
     "menus": {

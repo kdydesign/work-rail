@@ -1,4 +1,5 @@
 import {describe,expect,it} from 'vitest'
+import {getLocale,setLocale,tr} from '../../src/shared/locale'
 import type {AppLocale} from '../../src/shared/locale-preference'
 import {helpArticles,searchHelp,validateHelpContent} from '../../src/shared/help-content'
 import {helpSectionIds} from '../../src/shared/help'
@@ -31,6 +32,23 @@ describe.each(['ko','en','ja','zh-CN'] as AppLocale[])('offline content in %s',l
       const editList={ko:'값 목록 편집',en:'Edit value list',ja:'値リストを編集','zh-CN':'编辑值列表'}[locale]
       expect(searchHelp(editList,articles).map(result=>result.article.id)).toContain('postrail-repeat')
     }
+  })
+  it('finds server, macro and formatting instructions by the localized control names',()=>{
+    const previous=getLocale()
+    try {
+      setLocale(locale)
+      for(const mac of [false,true]){
+        const articles=localizedHelpArticles(locale,mac)
+        const topics=(query:string)=>searchHelp(query,articles).map(result=>result.article.id)
+        expect(topics(tr('복제'))).toEqual(expect.arrayContaining(['ssh-terminal','file-servers']))
+        for(const label of ['그룹 추가','미분류','서버 목록과 터미널 너비']){
+          expect(topics(tr(label))).toContain('ssh-terminal')
+        }
+        expect(topics(tr('매크로 복제'))).toContain('device-macros')
+        expect(topics(tr('요청 본문 포맷 정렬'))).toContain('postrail-body')
+        expect(topics(tr('응답 본문 포맷 정렬'))).toContain('postrail-results')
+      }
+    } finally {setLocale(previous)}
   })
   it('finds the area capture instructions by shortcut and connects them to Home',()=>{
     for(const mac of [false,true]){

@@ -176,7 +176,7 @@
 .device-macro-list { padding: 0; margin: 0; list-style: none; }
 .device-macro-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  grid-template-columns: minmax(0, 1fr) repeat(4, auto);
   align-items: center;
   gap: 3px;
   padding-block: 3px;

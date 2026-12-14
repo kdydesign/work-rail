@@ -1,11 +1,10 @@
-import {Braces} from 'lucide-react'
-import {tr} from '../../shared/locale'
+import {AlignLeft} from 'lucide-react'
 
 export function FormatBodyButton({label, disabled, onClick}: {
   label:string, disabled:boolean, onClick:()=>void
 }) {
-  return <button type="button" className="workrail-control pr-format-body" aria-label={label}
+  return <button type="button" className="pr-format-body" aria-label={label} title={label}
     onClick={onClick} disabled={disabled}>
-    <Braces size={14} aria-hidden="true"/>{tr("포맷 정렬")}
+    <AlignLeft size={13} aria-hidden="true"/>
   </button>
 }

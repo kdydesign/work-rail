@@ -1,5 +1,9 @@
 # 진행 상태
 
+2026-12-14 **WorkRail 2.4.0 · 서버 그룹과 복제.** [설계와 검증 경로](../superpowers/plans/2026-12-14-workrail-240.md)에 따라 TermRail 서버 목록을 넓히고 너비 조절, 그룹별 정리와 서버 복제를 추가했다. FileRail에서는 서버 프로필을 복제하고 DeviceRail에서는 매크로 하나를 다른 서버에 저장할 수 있다. PostRail 그룹 이름 드래그와 본문 정렬 도구를 적용하고 네 언어의 도움말·릴리즈 노트를 갱신했다. 기존 단계 지도는 완료 상태를 유지한다.
+
+Linux x64와 Node 24.22.1에서 `9f3b035`에 변경을 적용한 작업 트리로 검증했다. `npm run verify:app`의 타입·릴리즈 검사, 세 시간대별 단위 검사(각 1,176건 통과, 8건 제외), UI 617건, 빌드와 네이티브 106건이 통과했다. Electron 단계는 PostRail 트레이 종료 이벤트 대기 30초 초과가 한 건 있었고 전체 600초 제한으로 중단됐다. 첫 실행의 167건과 `npm run test:e2e -- tests/e2e/postrail.spec.ts:391 tests/e2e/{tray,updates,workrail}.spec.ts`의 11건을 합쳐 중복 한 건을 제외한 177건이 통과했다. 해당 PostRail 종료 검사를 세 번 더 반복해 모두 통과했으며 최초 지연 원인은 확인되지 않았다. Windows 전용 녹화 한 건과 Windows·macOS 설치본은 이 환경에서 확인하지 않았다.
+
 2026-12-14 **WorkRail 2.3.0 · 배포 검증.** 제품 커밋 `d329e17`의 [Windows·Linux 검사와 설치본](https://github.com/kdydesign/work-rail/actions/runs/49199207137), [Apple Silicon 개발 DMG](https://github.com/kdydesign/work-rail/actions/runs/49199207133), [저장소 검사](https://github.com/kdydesign/work-rail/actions/runs/49199207158)가 통과했다. Mac 개발 빌드는 Apple 공증을 받지 않았다. [2.3.0 동작과 저장 경계](../design/architecture.md#postrail-반복-요청과-devicerail-서버-목록-230) · [릴리즈 게시 절차](../release/policy.md#github-릴리즈-게시)
 
 2026-12-14 **WorkRail 2.3.0 · PostRail 편집 화면.** [값 목록 편집](../design/postrail-230-controls.md#값-목록-편집)에서 회차별 값을 적용하면 반복 횟수가 자동으로 결정된다. Home은 단건 실행으로 시작하고 반복을 켜면 같은 규칙을 쓴다. [공통 UI 기준](../design/shared-controls.md)에 맞춰 반복 방식 드롭다운과 중앙 팝업을 적용했다. 요청·응답의 포맷 정렬 버튼을 통일하고 환경 패널 기본 너비를 268px로 늘렸다. [구현 기준과 예외 처리](../design/postrail-230-controls.md) · [실제 전송 검사](../../tests/e2e/postrail.spec.ts) · [화면 검사](../../tests/e2e/postrail-controls.spec.ts)

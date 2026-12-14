@@ -5,8 +5,7 @@
   grid-area: 1 / 1;
   position: relative;
   display: grid;
-  grid-template-columns: clamp(88px, 10vw, 128px) minmax(0, 1fr);
-  gap: 6px;
+  grid-template-rows: minmax(0, 1fr);
   padding: var(--workrail-frame, 14px);
   min-width: 0;
   min-height: 0;
@@ -23,7 +22,15 @@
   border-radius: 4px;
   background: var(--surface);
 }
-.termrail-side-head { display: flex; overflow-wrap: anywhere; align-items: center; gap: 5px; padding: 5px 6px; color: var(--muted); font-size: 11px; font-weight: 600; }
+.termrail-side-head {
+  display: flex; flex: none; align-items: center; justify-content: space-between; gap: 4px;
+  min-height: 36px; padding: 4px 8px 4px 10px; border-bottom: 1px solid var(--rim, var(--border));
+}
+.termrail-side-head h2 {
+  display: flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; font-weight: 700;
+  color: var(--text); line-height: 1.3; overflow-wrap: anywhere;
+}
+.termrail-side-head h2 svg { flex: none; color: var(--accent); }
 .termrail-servers button, .termrail-layouts button, .termrail-tabs button,
 .termrail-caption button, .termrail-notice button {
   border: 0; border-radius: 0; background: transparent; box-shadow: none; color: var(--text); font: inherit;
@@ -31,25 +38,28 @@
 .termrail-sidebar { container-type: inline-size; }
 .termrail-side-head button {
   display: inline-flex; align-items: center; justify-content: center; gap: 3px;
-  min-height: 23px; padding: 2px 6px; white-space: nowrap; font: inherit;
+  flex: 0 0 24px; width: 24px; height: 24px; min-height: 0; padding: 0;
   border-radius: 6px; border: 1px solid var(--selected-border);
   background: var(--selected-sheen), var(--selected-control); color: var(--accent-foreground);
   box-shadow: var(--control-shadow);
 }
 .termrail-side-head button:hover { border-color: var(--accent); }
-@container (max-width: 100px) {
-  .termrail-side-head button span { display: none; }
+@container (max-width: 130px) {
+  .termrail-side-head { padding-inline: 6px; }
+  .termrail-side-head h2 { font-size: 12px; }
+  .termrail-side-head h2 svg { display: none; }
 }
 .termrail-sidebar > section { display: flex; flex-direction: column; flex-basis: 0; min-height: min(46px, 35%); }
 .termrail-library-divider { flex: 0 0 8px; border-block: 1px solid var(--border); background: var(--subtle); }
-.termrail-servers, .termrail-layouts { flex: 1; min-height: 0; overflow: auto; }
+.termrail-servers, .termrail-layouts { flex: 1; min-height: 0; overflow: auto; padding-block: 4px; }
+.termrail-servers button:hover { background: var(--hover); }
 .termrail-layout-row { display: flex; align-items: center; }
 .termrail-layout-row:focus-within, .termrail-layout-row:hover { background: var(--selected-control); }
 .termrail-layout-row > button:first-child { flex: 1; min-width: 0; }
 .termrail-layout-row .termrail-delete-layout { display: grid; place-items: center; width: 22px; padding: 0; color: var(--muted); }
 .termrail-layout-row .termrail-delete-layout:hover { color: var(--text); }
 .termrail-servers button, .termrail-layouts button {
-  display: block; width: 100%; height: 20px; line-height: 20px; font-size: 12px; padding: 0 8px;
+  display: block; width: 100%; height: 23px; line-height: 23px; font-size: 12px; padding: 0 10px;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left;
 }
 .termrail :is(button,input):focus-visible, .termrail-caption button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
@@ -102,3 +112,27 @@
 .termrail-floating { display: flex; flex-direction: column; width: 100vw; height: 100vh; color: var(--text); background: var(--page); }
 
 .termrail-dialog [role="alert"] { color: var(--workrail-status-error); font-size: 12px; }
+
+.termrail-server-title { gap: 2px; }
+.termrail-server-title h2 { margin-right: auto; }
+.termrail-server-title button:first-of-type {
+  background: transparent; border-color: transparent; color: var(--muted); box-shadow: none;
+}
+.termrail-server-title button:first-of-type:hover { color: var(--text); background: var(--hover); }
+@container (max-width: 150px) {
+  .termrail-server-title h2 svg { display: none; }
+}
+@container (max-width: 120px) {
+  .termrail-server-title { padding-inline: 3px; gap: 0; }
+  .termrail-server-title h2 { font-size: 11px; }
+}
+.termrail-server-group[data-target] { background: var(--selected-control); box-shadow: inset 2px 0 var(--accent); }
+.termrail-server-group > button { padding-left: 21px; }
+.termrail-group-title { display: flex; align-items: center; min-height: 25px; color: var(--muted); font-size: 12px; }
+.termrail-group-title > span { padding-inline: 8px; }
+.termrail-group-title button { display: flex; align-items: center; min-width: 0; padding-inline: 5px; gap: 3px; }
+.termrail-group-title button:first-child { font-weight: 600; cursor: grab; }
+.termrail-group-title button:last-child { flex: 0 0 24px; color: var(--muted); }
+.termrail-group-title svg { flex: none; }
+.termrail-group-title [aria-expanded="true"] svg { transform: rotate(90deg); }
+.termrail-group-title span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

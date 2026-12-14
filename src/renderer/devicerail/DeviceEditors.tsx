@@ -5,15 +5,20 @@ import { deviceServices, type NamedDeviceService, type DeviceMacro, type DeviceS
 import { deviceServiceUrlError } from '../../shared/device-validation'
 import { hostError, portError } from '../../shared/termrail-endpoint'
 import { Icon, IconButton } from '../components/Icon'
+import { serverCopyName } from '../components/server-name'
 import { StartupFileField } from '../components/StartupFileField'
 import { Select } from '../components/Select'
 import { Switch } from '../components/ui/switch'
 import { DeviceDialog } from './DeviceDialog'
 import { endpoint } from './DeviceMacros'
-import { deviceError } from './useDeviceRail'
+import { deviceError, type DeviceRailController } from './useDeviceRail'
 import './device-editor.css'
 
 const blank: RailDevice = { id:'', name:'', host:'', port:22, location:'', description:'', favorite:false, service:{kind:'none'}, macros:[] }
+
+function copyMacro({name, commands, startup, requiresStartup}: DeviceMacro): DeviceMacro {
+  return {id:crypto.randomUUID(), name, commands, ...(startup || requiresStartup ? {requiresStartup:true} : {})}
+}
 
 export function copyDeviceDraft(source: RailDevice): RailDevice {
   const suffix = tr(" 복사본")
@@ -24,10 +29,41 @@ export function copyDeviceDraft(source: RailDevice): RailDevice {
     services: deviceServices(source).map(({name, check, alertsEnabled}) => ({
       id: crypto.randomUUID(), name, check: {...check}, alertsEnabled,
     })),
-    macros: source.macros.map(({name, commands, startup, requiresStartup}) => ({
-      id: crypto.randomUUID(), name, commands, ...(startup || requiresStartup ? {requiresStartup: true} : {}),
-    })),
+    macros: source.macros.map(copyMacro),
   }
+}
+
+export function MacroCopyDialog({ device, macro, rail, report, close }: {
+  device: RailDevice; macro: DeviceMacro; rail: DeviceRailController; report(message: string): void; close(): void
+}) {
+  const [selection, setSelection] = useState('none')
+  const targets = rail.snapshot.devices.filter(item => item.id !== device.id)
+  const target = targets.find(item => 'server:' + item.id === selection)
+  const name = target?.macros.some(item => item.name === macro.name)
+    ? serverCopyName(macro.name, target.macros, 256) : macro.name
+  const disabled = !target || rail.pendingFavorites.has(target.id)
+  async function submit() {
+    if (!target || disabled) throw new Error(tr("등록된 장비를 찾을 수 없습니다."))
+    const copy = copyMacro({...macro, name})
+    await rail.save({...target, macros:[...target.macros, copy]})
+    report(tr("‘{0}’에 ‘{1}’ 매크로를 저장했습니다.", target.name, name))
+  }
+  return <DeviceDialog title={tr("매크로 복제")} confirm={tr("저장")} className="device-macro-copy" showCloseButton keepOpenOnOutside
+    disabled={disabled} onSubmit={submit} onClose={close}>
+    <div className="device-macro-target">
+      <h3>{tr("매크로 이름")}</h3>
+      <div><strong>{name}</strong></div>
+    </div>
+    <div className="device-service-field">
+      <label htmlFor="device-macro-destination">{tr("대상 서버")}</label>
+      <Select id="device-macro-destination" label={tr("대상 서버")} escapeClipping
+        value={target ? selection : 'none'} onChange={setSelection}
+        options={[{value:'none', label:tr("서버 선택"), disabled:true}, ...targets.map(item => ({
+          value:'server:' + item.id, label:item.name + ' · ' + endpoint(item.host, item.port),
+        }))]}/>
+    </div>
+    {(macro.startup || macro.requiresStartup) && <p className="device-sub">{tr("시작 파일은 복제되지 않습니다. 대상 서버에서 매크로를 수정해 시작 파일을 다시 선택하세요.")}</p>}
+  </DeviceDialog>
 }
 
 const serviceOptions = [

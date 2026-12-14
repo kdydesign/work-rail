@@ -46,7 +46,6 @@ export function ResponseBody({received, jsonType, hidden}: {received:string, jso
   }
   return <div className="pr-response-body" hidden={hidden}>
     <div className="pr-response-tools" role="group" aria-label={tr("응답 본문 도구")}>
-      <FormatBodyButton label={tr("응답 본문 포맷 정렬")} disabled={!received || original} onClick={formatted}/>
       <div className="pr-response-modes" role="group" aria-label={tr("응답 본문 보기")}>
         <button aria-pressed={!original} disabled={!received} title={tr("수정할 수 있는 편집본")}
           onClick={()=>selectMode('draft')}>{tr("편집본")}</button>
@@ -57,6 +56,7 @@ export function ResponseBody({received, jsonType, hidden}: {received:string, jso
         try { await copyBody(shown); setFeedback(tr("복사됨")) }
         catch { setFeedback(tr("클립보드를 사용할 수 없습니다.")) }
       }}><Copy size={13} aria-hidden="true"/></button>
+      <FormatBodyButton label={tr("응답 본문 포맷 정렬")} disabled={!received || original} onClick={formatted}/>
       <span role="status">{feedback}</span>
       <input type="search" placeholder={tr("본문 검색")} aria-label={tr("응답 본문 검색")} disabled={!received}
         value={query} onChange={event=>{setQuery(event.target.value);setIndex(0)}} onKeyDown={event=>{

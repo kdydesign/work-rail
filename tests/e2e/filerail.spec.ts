@@ -84,6 +84,37 @@ async function bounds(locator: Locator) {
   return (await locator.boundingBox())!
 }
 
+test('saves a distinct server copy and reveals its row in a narrow, scrolling server list', async ({desktop}) => {
+  const {page, profile} = desktop
+  const name = '프로덕션 릴리즈 검증을 위한 매우 긴 이름의 파일 서버'
+  const input = {name, host:'127.0.0.1', port:2222, username:'tester', localStart:profile, remoteStart:'/release'}
+  const source = await page.evaluate(async input => {
+    const api = window.fileRail!
+    const source = await api.saveProfile(input)
+    for (let index = 1; index <= 15; index++) await api.saveProfile({...input, name:'Fixture ' + index})
+    return source
+  }, input)
+  await page.setViewportSize({width:860, height:620})
+  await page.getByRole('navigation', {name:'WorkRail 도구'}).getByRole('button', {name:'FileRail', exact:true}).click()
+  const center = page.getByRole('separator', {name:'로컬과 서버 영역 크기'})
+  for (let step = 0; step < 4; step++) await center.press('ArrowRight')
+  const list = page.getByRole('list', {name:'등록된 서버 선택'})
+  const duplicate = list.getByRole('button', {name:name + ' 복제', exact:true})
+  await duplicate.hover()
+  await expect(page.getByRole('tooltip')).toHaveText(name + ' 복제')
+  await duplicate.click()
+  const copyName = name + ' 복사본'
+  const copy = list.getByRole('listitem').filter({hasText:copyName})
+  await expect(copy.getByRole('button', {name:'연결', exact:true})).toBeFocused()
+  await expect(copy).toBeInViewport({ratio:0.99})
+  expect(await list.evaluate(el => el.scrollTop > 0 && el.scrollWidth <= el.clientWidth)).toBe(true)
+  const profiles = await page.evaluate(() => window.fileRail!.profiles())
+  expect(profiles[0]).toEqual(source)
+  expect(profiles.at(-1)).toEqual({...input, name:copyName, id:expect.any(String)})
+  expect(profiles.at(-1)!.id).not.toBe(source.id)
+  await expect(page.getByRole('tablist', {name:'서버 탭'}).getByRole('tab')).toHaveCount(1)
+})
+
 test('registers an SFTP server, merges an upload, downloads a file and keeps the session across navigation', async ({desktop})=>{
   const {page,profile}=desktop
   const local=join(profile,'local'), remote=join(profile,'remote')

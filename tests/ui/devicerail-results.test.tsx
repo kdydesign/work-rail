@@ -28,7 +28,7 @@ const health: DeviceMacroRun = {
 function Panel({ qaRuns, devRuns = [], device = qa }: { qaRuns: DeviceMacroRun[]; devRuns?: DeviceMacroRun[]; device?: RailDevice }) {
   const rail = useDeviceRail(false)
   const snapshot = { devices: [qa, dev], health: {}, macroState: { qa: { runs: qaRuns }, dev: { runs: devRuns } } }
-  return <DeviceMacros device={device} rail={{ ...rail, snapshot }} edit={() => {}} remove={() => {}}/>
+  return <DeviceMacros device={device} rail={{ ...rail, snapshot }} edit={() => {}} copy={() => {}} remove={() => {}}/>
 }
 
 function summary(macro: string) {

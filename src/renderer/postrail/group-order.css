@@ -1,12 +1,5 @@
-.pr-sidebar .pr-group-grip {
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 24px;
-  cursor: grab;
-  color: var(--muted);
-}
-.pr-sidebar .pr-group-grip:active { cursor: grabbing; }
-.pr-sidebar .pr-group-grip:focus-visible { outline: 2px solid var(--accent); }
+.pr-group-heading button[draggable="true"] { cursor: grab; }
+.pr-group-heading button[draggable="true"]:active { cursor: grabbing; }
+.pr-group-heading button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .pr-group[data-group-drop="before"] { box-shadow: inset 0 2px var(--accent); }
 .pr-group[data-group-drop="after"] { box-shadow: inset 0 -2px var(--accent); }

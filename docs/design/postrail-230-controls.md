@@ -1,6 +1,6 @@
 # PostRail 2.3.0 편집 화면
 
-2026-12-14 · **2.3.0에 적용.** [WorkRail 공통 UI 기준](shared-controls.md)을 따른다. 사용 예시는 [반복 POST 보내기](../release/user-guide.md#postrail에서-반복-post-보내기)에서 확인할 수 있다.
+2026-12-14 · **2.3.0에 적용.** 그룹 이동과 포맷 정렬 버튼의 현재 동작은 [2.4.0 변경 사항](../superpowers/plans/2026-12-14-workrail-240.md#postrail)을 따른다. [WorkRail 공통 UI 기준](shared-controls.md)을 따른다. 사용 예시는 [반복 POST 보내기](../release/user-guide.md#postrail에서-반복-post-보내기)에서 확인할 수 있다.
 
 ## 환경 관리와 그룹 순서
 

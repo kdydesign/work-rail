@@ -268,6 +268,10 @@
         "text": "Add or edit a named macro in device details. Check its target and contents in the run confirmation."
       },
       {
+        "title": "Duplicate a macro on another server",
+        "text": "You need at least two registered servers. On the macro row, click the Duplicate icon between Edit and Delete. In Duplicate macro, choose another server under Target server and click Save. This saves an independent copy of the name and commands without running them. If the name is taken, WorkRail adds “copy”, then “copy 2” and so on. Credentials, startup files and results are excluded. If needed, select the target server and choose Edit macro → Reselect startup file."
+      },
+      {
         "title": "Verify the server",
         "text": "Compare the SSH fingerprint with a trusted source before approving. Enter the account credentials requested for this device."
       },
@@ -333,7 +337,7 @@
       },
       {
         "title": "Adjust the list and reorder groups",
-        "text": "Drag the right edge of the left pane to see long environment and request names. Double-click the divider to restore the default width. Clear the search to see the handles when you have two or more groups. Drag a handle or focus it and press the Up or Down arrow key to move the group."
+        "text": "Drag the right edge of the left pane to see long environment and request names. Double-click the divider to restore the default width. If you have two or more groups, clear the search and drag a group name to reorder them. You can also focus the name and press the Up or Down arrow key. Click the name to expand or collapse the group."
       }
     ]
   },
@@ -414,7 +418,7 @@
     "steps": [
       {
         "title": "Write JSON or text",
-        "text": "Choose JSON for structured data or raw for text. Keep repeat keys inside JSON string values. If either editor contains valid JSON, choose Format to indent it. Choose Save changes to keep the edited body."
+        "text": "Choose JSON for structured data or raw for text. Keep repeat keys inside JSON string values. To indent valid JSON in either mode, click the Format request body icon to the right of Content-Type. Choose Save changes to keep the edited body."
       },
       {
         "title": "Add values or files",
@@ -495,7 +499,7 @@
       },
       {
         "title": "Compare edited and original text",
-        "text": "Use Format on the Edited copy to indent the JSON, just as in the request body. Format is disabled in Original, which shows the response as received. Switch back to resume editing. Choose Copy to copy the entire body in the current view. Enter and Shift+Enter move between search matches."
+        "text": "In Edited copy, click the Format response body icon to the right of the copy icon to indent JSON. Formatting is disabled in Original, which shows the response as received. Switch back to resume editing. Click the copy icon to copy the entire body in the current view. Enter and Shift+Enter move between search matches."
       },
       {
         "title": "Read long content",
@@ -553,11 +557,27 @@
     "steps": [
       {
         "title": "Register a server",
-        "text": "Click + next to Servers. Enter a display name, host and port (22 by default), then save. Correct any errors shown under the fields."
+        "text": "Click + to the right of Servers. Enter a display name, host and port (22 by default), then save. Correct any errors shown under the fields."
       },
       {
         "title": "Connect in a tab",
         "text": "Double-click the server or focus it and press Enter. Verify its fingerprint and log in. New terminal can also save a server and connect immediately."
+      },
+      {
+        "title": "Create or rename a server group",
+        "text": "Click the folder icon with a plus sign to the right of Servers. In Add group, enter a group name and click Save. Click the name to expand or collapse the group. To rename it, right-click the name and choose Edit group."
+      },
+      {
+        "title": "Reorder groups and move servers",
+        "text": "Drag a group name or focus it and press the Up or Down arrow key to change the order. Drag a server name onto another group name or Ungrouped to move it. You can also choose a group when adding or editing a server. To remove a group, right-click it, choose Delete group and confirm. Its servers move to Ungrouped."
+      },
+      {
+        "title": "Duplicate a server",
+        "text": "Right-click a server name and choose Duplicate. TermRail immediately saves a separate entry in the same group with the same host and port. Duplicating QA creates QA copy, then QA copy 2 if that name is taken. No SSH connection opens. To use a startup file, right-click the copy, choose Edit server… and import the file again."
+      },
+      {
+        "title": "Adjust the server list and terminal widths",
+        "text": "Drag the divider between the left pane and the terminal, or focus it and use the Left and Right arrow keys. Double-click the divider to restore the default width."
       },
       {
         "title": "Edit or split",
@@ -593,7 +613,7 @@
       },
       {
         "title": "Name and save the layout",
-        "text": "Use the tab menu to rename a work tab. Choose Save next to Layouts and enter a name. Register temporary servers before saving. To adjust the heights of the server and layout lists, drag their divider or focus it and use the arrow keys."
+        "text": "Use the tab menu to rename a work tab. Click the save icon to the right of Layouts and enter a name. Register temporary servers before saving. To adjust the heights of the server and layout lists, drag their divider or focus it and use the arrow keys."
       },
       {
         "title": "Restore or delete a saved layout",
@@ -1412,6 +1432,10 @@
       {
         "title": "Connect to a saved server",
         "text": "Choose Connect beside a server in the list on the right. The dialog focuses the password field. Check the server and account shown above it, then enter your password. For a new or changed host key, compare the fingerprint with the one from your administrator. Enter your password for each new connection. If it fails, check the device’s SFTP service, port and account."
+      },
+      {
+        "title": "Duplicate a saved server",
+        "text": "In the server list, click the Duplicate icon between Edit and Delete. FileRail immediately saves the host, port, username and both the local and remote starting folders under a new name. The copy has no password or active connection. Enter your password when you connect."
       },
       {
         "title": "Edit or delete a saved server",

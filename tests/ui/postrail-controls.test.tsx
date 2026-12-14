@@ -54,6 +54,12 @@ it('formats the two drafts independently, preserving invalid raw input and the r
   render(<Editors/>)
   const requestFormat = button('요청 본문 포맷 정렬')
   const responseFormat = button('응답 본문 포맷 정렬')
+  for (const control of [requestFormat,responseFormat]) {
+    expect(control).toHaveAttribute('title',control.getAttribute('aria-label'))
+    expect(control.textContent).toBe('')
+    expect(control.querySelector('svg')).toBeVisible()
+  }
+  expect(button('응답 본문 복사').nextElementSibling).toBe(responseFormat)
   const draft = screen.getByLabelText('응답 본문 편집')
   fireEvent.change(draft,{target:{value:json}})
   fireEvent.click(requestFormat)

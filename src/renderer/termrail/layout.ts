@@ -2,14 +2,15 @@ import { tr } from '../../shared/locale'
 import {termRailSessionLimit, type TermRailStartupRef} from '../../shared/termrail-ssh'
 import type {TermWindowBounds} from '../../shared/term-window'
 
-export type Profile = {id: string; name: string; host: string; port: number; startup?: TermRailStartupRef}
+export type Profile = {id: string; name: string; host: string; port: number; groupId?: string; startup?: TermRailStartupRef}
 export type Bounds = TermWindowBounds
 export type Tree<T> = {kind: 'pane'; pane: T} | {
   kind: 'split'; direction: 'row' | 'column'; ratio: number; first: Tree<T>; second: Tree<T>
 }
 export type SavedTab = {titleProfileId: string; title: string; workName?: string; tree: Tree<string>}
 export type SavedLayout = {tabs: SavedTab[]; selected: number; windows: {tab: SavedTab; bounds: Bounds}[]}
-export type Library = {profiles: Profile[]; layouts: {name: string; layout: unknown}[]}
+export type ServerGroup = {id: string; name: string; collapsed?: boolean}
+export type Library = {groups?: ServerGroup[]; profiles: Profile[]; layouts: {name: string; layout: unknown}[]}
 export type Session = {id: string; profile: Profile; restored?: boolean; temporary?: boolean}
 export type Tab = {id: string; workName: string; tree: Tree<Session>; focused: string}
 export const libraryKey = 'workrail.termrail.v1'
@@ -36,7 +37,18 @@ export function readLibrary(raw: string | null): Library {
     || new Set(value.profiles.map(p => p.id)).size !== value.profiles.length
     || !Array.isArray(value.layouts) || !value.layouts.every(s => record(s) && nonempty(s.name) && 'layout' in s))
     throw Error(tr("서버와 레이아웃 저장소를 읽을 수 없습니다."))
-  return {profiles: value.profiles, layouts: value.layouts}
+  const groups = value.groups ?? []
+  if (!Array.isArray(groups) || !groups.every(g => record(g) && nonempty(g.id) && nonempty(g.name)
+      && (g.collapsed === undefined || typeof g.collapsed === 'boolean'))
+    || new Set(groups.map(g => g.id)).size !== groups.length)
+    throw Error(tr("서버와 레이아웃 저장소를 읽을 수 없습니다."))
+  const ids = new Set(groups.map(g => g.id))
+  const profiles = value.profiles.map(p => {
+    if (p.groupId === undefined || ids.has(p.groupId)) return p
+    const {groupId, ...ungrouped} = p
+    return ungrouped
+  })
+  return {profiles, layouts: value.layouts, ...(groups.length ? {groups} : {})}
 }
 function validBounds(value: unknown): value is Bounds {
   return record(value) && integer(value.x) && integer(value.y)

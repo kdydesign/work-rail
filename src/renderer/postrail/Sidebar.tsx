@@ -2,7 +2,7 @@ import { tr } from '../../shared/locale'
 import {primaryShortcut} from '../shortcut'
 import {useId, useLayoutEffect, useRef, useState, type KeyboardEvent} from 'react'
 import {createPortal} from 'react-dom'
-import {GripVertical,Star} from 'lucide-react'
+import {Star} from 'lucide-react'
 import './group-order.css'
 import {postRailCopyName, type PrLibrary, type PrMethod, type PrMutation, type PrRequest} from '../../shared/postrail'
 import {Icon} from '../components/Icon'
@@ -38,10 +38,11 @@ export function Sidebar({postrail, selectedId, onSelect}: {
   const [dragged, setDragged] = useState<Dragged | null>(null)
   const [dropTarget, setDropTarget] = useState<string | null | undefined>(undefined)
   const [groupNotice, setGroupNotice] = useState('')
-  const keyboardGrip = useRef<HTMLButtonElement | null>(null)
+  const groupDragStarted = useRef(false)
+  const keyboardHeading = useRef<HTMLButtonElement | null>(null)
   useLayoutEffect(() => {
-    if (keyboardGrip.current && document.activeElement === document.body) keyboardGrip.current.focus()
-    keyboardGrip.current = null
+    if (keyboardHeading.current && document.activeElement === document.body) keyboardHeading.current.focus()
+    keyboardHeading.current = null
   }, [library.groups])
   const [focusId, setFocusId] = useState<string | null>(null)
   const [copyStatus, setCopyStatus] = useState('')
@@ -167,6 +168,7 @@ export function Sidebar({postrail, selectedId, onSelect}: {
         const requests = matches.filter(item => item.groupId === id)
         if (needle && !requests.length && !dragged) return null
         const group = id ? {id,name} : null
+        const movable = !!group && !needle && library.groups.length > 1
         const open = !!needle || !collapsed.has(id)
         const canDrop = dragged?.kind === 'group'
           ? draggedIndex >= 0 && !!group && dragged.id !== id
@@ -192,27 +194,33 @@ export function Sidebar({postrail, selectedId, onSelect}: {
             endDrag()
           }}>
           <div className="pr-group-heading">
-            <button type="button" aria-label={name} aria-description={requests.length + tr("개 요청")} aria-expanded={open} onClick={() => {if (!needle) toggle(id, !open)}}
+            <button type="button" aria-label={name} aria-expanded={open}
+              aria-description={requests.length + tr("개 요청") + (movable ? ' · ' + orderHelp : '')}
+              title={movable ? orderHelp : undefined} aria-keyshortcuts={movable ? 'ArrowUp ArrowDown' : undefined}
+              draggable={movable} onPointerDown={()=>{groupDragStarted.current = false}}
+              onClick={event=>{
+                if (!needle && (!groupDragStarted.current || event.detail === 0)) toggle(id, !open)
+              }}
               onContextMenu={e => {e.preventDefault(); showMenu(e.currentTarget,group,{x:e.clientX,y:e.clientY})}}
-              onKeyDown={event => shortcut(event, id)}>
-              <Icon name={open ? 'down' : 'right'}/><span>{name}</span><small>{requests.length}</small>
-            </button>
-            {group && !needle && library.groups.length > 1 && <button type="button" className="pr-group-grip"
-              aria-label={tr("{0} 순서 변경", name)} title={orderHelp} aria-description={orderHelp}
-              aria-keyshortcuts="ArrowUp ArrowDown" draggable onDragStart={event=>{
+              onDragStart={event=>{
+                if (!movable) return
+                groupDragStarted.current = true
                 event.dataTransfer.effectAllowed = 'move'
                 event.dataTransfer.setData('application/x-postrail-group',group.id)
                 setDragged({kind:'group',id:group.id})
               }} onDragEnd={endDrag} onKeyDown={event=>{
-                if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
+                shortcut(event, id)
+                if (!movable || (event.key !== 'ArrowUp' && event.key !== 'ArrowDown')) return
                 event.preventDefault()
                 const neighbor = library.groups[index + (event.key === 'ArrowUp' ? -1 : 1)]
                 if (!neighbor || pending.current) return
-                keyboardGrip.current = event.currentTarget
+                keyboardHeading.current = event.currentTarget
                 void save({type:'group.move',id:group.id,targetId:neighbor.id}).then(ok=>{
-                  if (!ok) keyboardGrip.current = null
+                  if (!ok) keyboardHeading.current = null
                 })
-              }}><GripVertical size={15} aria-hidden="true"/></button>}
+              }}>
+              <Icon name={open ? 'down' : 'right'}/><span>{name}</span><small>{requests.length}</small>
+            </button>
             {menuButton(name + tr(" 그룹 메뉴"), group)}
           </div>
           {open && requests.map(request => <div key={request.id} className="pr-request-row" data-selected={selectedId === request.id}

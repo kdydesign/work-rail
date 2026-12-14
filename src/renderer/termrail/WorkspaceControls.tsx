@@ -1,21 +1,23 @@
+import {serverNameLimit} from '../components/server-name'
 import { tr } from '../../shared/locale'
 import {useLayoutEffect, useRef, useState, type FormEvent} from 'react'
 import {hostError, portError} from '../../shared/termrail-endpoint'
 import { IconButton } from '../components/Icon'
 import { StartupFileField } from '../components/StartupFileField'
-import type {Profile} from './layout'
+import {Select} from '../components/Select'
+import type {Profile, ServerGroup} from './layout'
 import {useStartupFile} from './useStartupFile'
 import './workspace-dialog.css'
 
 export type Editor =
-  | {kind: 'add' | 'connect'; anchor: HTMLElement}
+  | {kind: 'add' | 'connect'; groupId?: string; anchor: HTMLElement}
   | {kind: 'edit' | 'delete'; profile: Profile; anchor: HTMLElement}
   | {kind: 'layout'; name: string; anchor: HTMLElement}
 
 type Field = 'name' | 'host' | 'port'
 
-export function WorkspaceDialog({editor, profiles, temporaryProfiles = [], close, saveProfile, saveLayout, removeProfile, report}: {
-  editor: Editor; profiles: Profile[]; temporaryProfiles?: Profile[]; close: () => void
+export function WorkspaceDialog({editor, groups = [], profiles, temporaryProfiles = [], close, saveProfile, saveLayout, removeProfile, report}: {
+  editor: Editor; groups?: ServerGroup[]; profiles: Profile[]; temporaryProfiles?: Profile[]; close: () => void
   saveProfile: (profile: Profile, connect: boolean) => void; saveLayout: (name: string, registrations: Profile[]) => void
   removeProfile: (profile: Profile) => void; report?: (message: string) => void
 }) {
@@ -23,6 +25,7 @@ export function WorkspaceDialog({editor, profiles, temporaryProfiles = [], close
   const layout = editor.kind === 'layout'
   const server = !layout && editor.kind !== 'delete'
   const [name, setName] = useState(layout ? editor.name : source?.name ?? '')
+  const [groupId, setGroupId] = useState(source?.groupId ?? ('groupId' in editor ? editor.groupId : undefined))
   const [host, setHost] = useState(source?.host ?? '')
   const [port, setPort] = useState(String(source?.port ?? 22))
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({})
@@ -33,7 +36,7 @@ export function WorkspaceDialog({editor, profiles, temporaryProfiles = [], close
     : editor.kind === 'delete' ? tr("서버 삭제") : editor.kind === 'connect' ? tr("새 터미널") : tr("서버 추가")
   const endpoint = {host: host.trim(), port: Number(port)}
   const startup = useStartupFile(source, endpoint, report ?? setError)
-  const registrationName = (profile: Profile) => registrationNames[profile.id] ?? profile.name.slice(0, 60)
+  const registrationName = (profile: Profile) => registrationNames[profile.id] ?? profile.name.slice(0, serverNameLimit)
 
   useLayoutEffect(() => {
     const dialog = ref.current!
@@ -94,7 +97,7 @@ export function WorkspaceDialog({editor, profiles, temporaryProfiles = [], close
         if (!validate(['name', 'host', 'port'])) return
         await startup.save(file => {
           saveProfile({id: source?.id ?? crypto.randomUUID(), name: name.trim(), ...endpoint,
-            ...(file ? {startup: file} : {})}, editor.kind === 'connect')
+            ...(groupId ? {groupId} : {}), ...(file ? {startup: file} : {})}, editor.kind === 'connect')
         }, dismiss)
         return
       }
@@ -111,18 +114,24 @@ export function WorkspaceDialog({editor, profiles, temporaryProfiles = [], close
     <form className="glass-popup-form" noValidate onSubmit={submit}>
       <div className="glass-popup-body">
         {editor.kind === 'delete' ? <p>{tr("‘{0}’ 서버를 삭제할까요? 이 서버를 사용하는 저장된 레이아웃은 열 수 없게 됩니다.", editor.profile.name)}</p>
-          : input('name', layout ? tr("레이아웃 이름") : tr("서버 이름"), name, setName, layout ? 40 : 60)}
+          : input('name', layout ? tr("레이아웃 이름") : tr("서버 이름"), name, setName, layout ? 40 : serverNameLimit)}
         {layout && <p className="termrail-layout-description">{tr("모든 작업 탭, 분할 비율, 별도 창 배치를 함께 저장합니다.")}</p>}
         {layout && temporaryProfiles.length > 0 && <fieldset className="termrail-registrations">
           <legend>{tr("레이아웃에 포함할 임시 서버 등록")}</legend>
           {temporaryProfiles.map(profile => <div className="termrail-field" key={profile.id}>
             <label htmlFor={'register-' + profile.id}>{tr("{0} 등록 이름", profile.name)}</label>
             <small>{profile.host} {tr("· 포트")} {profile.port}</small>
-            <input id={'register-' + profile.id} required maxLength={60} value={registrationName(profile)}
+            <input id={'register-' + profile.id} required maxLength={serverNameLimit} value={registrationName(profile)}
               onChange={e => setRegistrationNames({...registrationNames, [profile.id]:e.target.value})}/>
           </div>)}
         </fieldset>}
         {server && <>
+          {groups.length > 0 && <div className="termrail-field">
+            <label htmlFor="termrail-profile-group">{tr("그룹")}</label>
+            <Select id="termrail-profile-group" label={tr("그룹")} disabled={startup.busy}
+              value={groupId ? 'group:'+groupId : 'none'} onChange={value => setGroupId(value === 'none' ? undefined : value.slice(6))}
+              options={[{value:'none', label:tr("미분류")}, ...groups.map(g => ({value:'group:'+g.id,label:g.name}))]}/>
+          </div>}
           <div className="termrail-endpoint">
             {input('host', tr("호스트"), host, setHost)}
             {input('port', tr("포트"), port, setPort)}

@@ -20,14 +20,17 @@ const library:PrLibrary = {groups:[{id:'a',name:'원본'},{id:'b',name:'목적�
 const button = (name:string) => screen.getByRole('button',{name})
 
 it('temporarily expands matching request names and restores collapsed groups when the filter clears', () => {
-  const select = vi.fn()
-  render(<Sidebar postrail={{library,mutate:vi.fn()}} selectedId={request.id} onSelect={select}/>)
+  const select = vi.fn(), mutate = vi.fn()
+  render(<Sidebar postrail={{library,mutate}} selectedId={request.id} onSelect={select}/>)
   fireEvent.click(button('원본'))
   const search = screen.getByRole('searchbox',{name:'요청 이름 검색'})
   fireEvent.change(search,{target:{value:'tCh nO'}})
   expect(button('GET Fetch Notes')).toHaveAttribute('aria-current','true')
   expect(screen.queryByRole('button',{name:'목적지'})).toBeNull()
-  expect(screen.queryByRole('button',{name:'원본 순서 변경'})).toBeNull()
+  expect(button('원본')).not.toHaveAttribute('draggable','true')
+  expect(button('원본')).not.toHaveAttribute('aria-keyshortcuts')
+  fireEvent.keyDown(button('원본'),{key:'ArrowDown'})
+  expect(mutate).not.toHaveBeenCalled()
   for (const value of ['원본','hidden','GET']) {
     fireEvent.change(search,{target:{value}})
     expect(screen.queryByRole('button',{name:'GET Fetch Notes'})).toBeNull()
@@ -35,7 +38,7 @@ it('temporarily expands matching request names and restores collapsed groups whe
   }
   fireEvent.change(search,{target:{value:''}})
   expect(button('원본')).toHaveAttribute('aria-expanded','false')
-  expect(button('원본 순서 변경')).toBeVisible()
+  expect(button('원본')).toHaveAttribute('draggable','true')
   expect(select).not.toHaveBeenCalled()
 })
 
@@ -56,7 +59,7 @@ async function dropOnGroup(rowName:string, groupName:string) {
   await act(async ()=>{fireEvent.drop(button(groupName),{dataTransfer})})
 }
 
-it('reorders groups by grip or arrow keys after saving and keeps requests, disclosure and focus intact', async () => {
+it('reorders groups by dragging the name or using arrow keys after saving and keeps requests, disclosure and focus intact', async () => {
   const select = vi.fn()
   const mutate = vi.fn<(command:PrMutation)=>Promise<PrLibrary|null>>()
     .mockResolvedValueOnce(null)
@@ -71,32 +74,42 @@ it('reorders groups by grip or arrow keys after saving and keeps requests, discl
     }}} selectedId={request.id} onSelect={select}/>
   }
   render(<Workspace/>)
-  const grip = button('원본 순서 변경')
+  const heading = button('원본')
+  expect(heading).toHaveAttribute('draggable','true')
+  expect(heading).toHaveAttribute('aria-keyshortcuts','ArrowUp ArrowDown')
+  expect(heading).toHaveAccessibleDescription(/1개 요청.*드래그/)
+  expect(screen.queryByRole('button',{name:'원본 순서 변경'})).toBeNull()
   const ordered = () => screen.getAllByRole('button',{name:/^(원본|목적지|미분류)$/}).map(el=>el.getAttribute('aria-label'))
-  expect(screen.queryByRole('button',{name:'미분류 순서 변경'})).toBeNull()
+  expect(button('미분류')).not.toHaveAttribute('draggable','true')
   fireEvent.click(button('목적지'))
   const dataTransfer = {setData:vi.fn()}
-  fireEvent.dragStart(grip,{dataTransfer})
+  fireEvent.dragStart(heading,{dataTransfer})
   fireEvent.dragOver(button('목적지'),{dataTransfer})
   expect(button('목적지').closest('section')).toHaveAttribute('data-group-drop','after')
   expect(mutate).not.toHaveBeenCalled()
   await act(async()=>{fireEvent.drop(button('목적지'),{dataTransfer})})
   expect(ordered()).toEqual(['원본','목적지','미분류'])
   expect(button('목적지').closest('section')).not.toHaveAttribute('data-group-drop')
-  await dropOnGroup('원본 순서 변경','미분류')
+  await dropOnGroup('원본','미분류')
   expect(mutate).toHaveBeenCalledTimes(1)
-  await dropOnGroup('원본 순서 변경','목적지')
+  await dropOnGroup('원본','목적지')
   expect(mutate).toHaveBeenLastCalledWith({type:'group.move',id:'a',targetId:'b'})
   expect(ordered()).toEqual(['목적지','원본','미분류'])
   expect(button('목적지')).toHaveAttribute('aria-expanded','false')
   expect(button('GET Fetch Notes')).toHaveAttribute('aria-current','true')
   expect(screen.getByText('원본 그룹을 2번째로 옮겼습니다.')).toBeInTheDocument()
-  grip.focus()
+  fireEvent.dragEnd(heading)
+  fireEvent.click(heading,{detail:1})
+  expect(heading).toHaveAttribute('aria-expanded','true')
   const user = userEvent.setup()
+  await user.click(heading)
+  expect(heading).toHaveAttribute('aria-expanded','false')
+  await user.keyboard('{Enter}')
+  expect(heading).toHaveAttribute('aria-expanded','true')
   await user.keyboard('{ArrowDown}{ArrowUp}{ArrowUp}')
   expect(mutate).toHaveBeenCalledTimes(3)
   expect(ordered()).toEqual(['원본','목적지','미분류'])
-  expect(grip).toHaveFocus()
+  expect(heading).toHaveFocus()
   expect(select).not.toHaveBeenCalled()
 })
 

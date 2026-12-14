@@ -8,7 +8,7 @@ import { DeviceTools, DeviceTable, ServerIdentity, type ManageAction } from './D
 import { DeviceConsole } from './DeviceConsole'
 import { DeviceTransfer } from './DeviceTransfer'
 import { DeviceDialog } from './DeviceDialog'
-import { DeviceEditor, MacroEditor, copyDeviceDraft } from './DeviceEditors'
+import { DeviceEditor, MacroCopyDialog, MacroEditor, copyDeviceDraft } from './DeviceEditors'
 import { DeviceMacros, endpoint } from './DeviceMacros'
 import { DeviceStatus, DeviceTime, ServiceSummary, serviceObservation, useObservationClock } from './DeviceStatus'
 import { deviceError, type DeviceRailController } from './useDeviceRail'
@@ -16,7 +16,7 @@ import './devicerail.css'
 import './device-services.css'
 
 type DeviceAction = { kind: 'create'; draft?: RailDevice } | { kind: ManageAction; deviceId: string }
-type MacroAction = { kind: 'edit'; macro?: DeviceMacro } | { kind: 'delete'; macro: DeviceMacro }
+type MacroAction = { kind: 'edit'; macro?: DeviceMacro } | { kind: 'delete' | 'copy'; macro: DeviceMacro }
 
 function Observation({ label, target, observation, now }: {
   label: string; target?: string; observation?: DeviceObservation; now: number
@@ -47,6 +47,7 @@ function DeviceDetail({ device, rail, now, onOpenSsh, onManage }: {
   onOpenSsh?: (device: RailDevice) => void | Promise<void>; onManage: (kind: ManageAction) => void
 }) {
   const [action, setAction] = useState<MacroAction | null>(null)
+  const [copyNotice, setCopyNotice] = useState('')
   const [error, setError] = useState('')
   const [openingSsh, setOpeningSsh] = useState(false)
   const addMacroButton = useRef<HTMLButtonElement>(null)
@@ -103,10 +104,13 @@ function DeviceDetail({ device, rail, now, onOpenSsh, onManage }: {
       </div>
     </section>
     <div className="workrail-surface device-macro-surface">
-      <DeviceMacros device={device} rail={rail} addButtonRef={addMacroButton} edit={macro => setAction({ kind: 'edit', macro })}
+      <DeviceMacros device={device} rail={rail} addButtonRef={addMacroButton} copyNotice={copyNotice}
+        edit={macro => setAction({ kind: 'edit', macro })}
+        copy={macro => {setCopyNotice(''); setAction({ kind: 'copy', macro })}}
         remove={macro => setAction({ kind: 'delete', macro })}/>
     </div>
     {action?.kind === 'edit' && <MacroEditor device={device} macro={action.macro} save={rail.save} close={close}/>}
+    {action?.kind === 'copy' && <MacroCopyDialog device={device} macro={action.macro} rail={rail} report={setCopyNotice} close={close}/>}
     {action?.kind === 'delete' && <DeviceDialog title={tr("매크로 삭제")} confirm={tr("삭제")} danger onClose={close}
       focusAfterSubmit={() => addMacroButton.current?.focus()}
       onSubmit={() => rail.save({...device, macros: device.macros.filter(item => item.id !== action.macro.id)})}>

@@ -1,12 +1,15 @@
 import { tr } from '../../shared/locale'
 import {useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent} from 'react'
 import {createPortal} from 'react-dom'
-import {Plus, Save, Trash2} from 'lucide-react'
+import {PanelsTopLeft, Save, Trash2} from 'lucide-react'
+import {useSidebarResize} from '../components/useSidebarResize'
+import {serverCopyName} from '../components/server-name'
 import {libraryKey, readLibrary, type Library, type Profile, type Tab} from './layout'
 import {profileDragType, tabDragType, TerminalTree} from './TerminalTree'
 import {CommandMenu, type CommandMenuState} from '../components/CommandMenu'
 import {WorkspaceDialog, type Editor} from './WorkspaceControls'
 import {WorkTabDialog, type WorkTabAction} from './WorkTabDialog'
+import {ServerList} from './ServerList'
 import {LibrarySplit} from './LibrarySplit'
 import {useWorkspace} from './useWorkspace'
 import type {TermRailEndpoint} from '../../shared/termrail-ssh'
@@ -28,7 +31,10 @@ function sameEndpoint(left: TermRailEndpoint, right: TermRailEndpoint) {
 export function TermRail({active, deviceTarget, onDeviceOpened}: {
   active: boolean; deviceTarget?: DeviceTarget | null; onDeviceOpened?: () => void
 }) {
+  const {area, width, divider} = useSidebarResize<HTMLElement>(
+    tr("서버 목록과 터미널 너비"), 106, () => Math.min(154, window.innerWidth * 0.12), 'termrail-sidebar-divider')
   const [initial] = useState(load)
+  const focusCopy = useRef<string | null>(null)
   const [library, setLibrary] = useState(initial.library)
   const [notice, report] = useState(initial.error)
   const [menu, setMenu] = useState<CommandMenuState | null>(null)
@@ -105,18 +111,30 @@ export function TermRail({active, deviceTarget, onDeviceOpened}: {
   }
   function saveProfile(profile: Profile, connect: boolean) {
     const existing = library.profiles.some(p => p.id === profile.id)
-    persist({...library, profiles: existing ? library.profiles.map(p => p.id === profile.id ? profile : p) : [...library.profiles, profile]})
+    const groups = library.groups?.map(g => g.id === profile.groupId && g.collapsed ? {...g, collapsed:false} : g)
+    persist({...library, groups, profiles: existing ? library.profiles.map(p => p.id === profile.id ? profile : p) : [...library.profiles, profile]})
     if (!existing && !library.profiles.some(p => sameEndpoint(p, profile))) {
       const matches = desk.temporaryProfiles().filter(p => sameEndpoint(p, profile))
       desk.bindProfiles(new Map(matches.map(p => [p.id, profile])))
     }
     if (connect) desk.connect(profile)
   }
+  function duplicateProfile(profile: Profile, anchor: HTMLElement) {
+    try {
+      const id = crypto.randomUUID()
+      const name = serverCopyName(profile.name, library.profiles)
+      saveProfile({id, name, host:profile.host, port:profile.port, groupId:profile.groupId}, false)
+      focusCopy.current = id
+    } catch (error) {
+      report(error instanceof Error ? error.message : tr("저장할 수 없습니다."))
+      anchor.focus()
+    }
+  }
   function saveLayout(name: string, registrations: Profile[]) {
     const profiles = [...library.profiles, ...registrations]
     const saved = {name, layout: desk.snapshot(profiles)}
     const exists = library.layouts.some(l => l.name === name)
-    persist({profiles, layouts: exists ? library.layouts.map(l => l.name === name ? saved : l) : [...library.layouts, saved]})
+    persist({...library, profiles, layouts: exists ? library.layouts.map(l => l.name === name ? saved : l) : [...library.layouts, saved]})
     desk.bindProfiles(new Map(registrations.map(p => [p.id, p])))
   }
   function requestLayout(saved: Library['layouts'][number], anchor: HTMLElement) {
@@ -207,26 +225,37 @@ export function TermRail({active, deviceTarget, onDeviceOpened}: {
     </>
   }
   return <>
-    <section aria-label="TermRail" inert={!active} className="termrail">
-      <LibrarySplit servers={<>
-        <div className="termrail-side-head">{tr("서버")}<button type="button" aria-label={tr("서버 추가")} onClick={e => setEditor({kind: 'add', anchor: e.currentTarget})}><Plus size={13} aria-hidden="true"/><span>{tr("추가")}</span></button></div>
-        <div className="termrail-servers">{library.profiles.map(profile => {
+    <section ref={area} aria-label="TermRail" inert={!active} className="termrail"
+      style={{gridTemplateColumns:width + 'px 10px minmax(0, 1fr)'}}>
+      <LibrarySplit servers={<ServerList active={active} library={library} persist={persist} report={report} popup={popup}
+        add={(anchor, groupId) => setEditor({kind:'add', anchor, groupId})} renderProfile={profile => {
           const commands = context(anchor => [
             [tr("서버 수정…"), () => setEditor({kind: 'edit', profile, anchor})],
+            [tr("복제"), () => duplicateProfile(profile, anchor)],
             [tr("서버 삭제…"), () => setEditor({kind: 'delete', profile, anchor})],
           ])
           return <button key={profile.id} type="button" title={profile.name} draggable {...commands}
+            ref={element => {
+              if (element && focusCopy.current === profile.id) {
+                focusCopy.current = null
+                element.focus()
+              }
+            }}
             onDoubleClick={() => desk.connect(profile)} onKeyDown={e => {
               if (e.key === 'Enter') {e.preventDefault(); desk.connect(profile)}
               else commands.onKeyDown(e)
             }} onDragStart={e => {
               e.dataTransfer.setData(profileDragType, profile.id)
-              e.dataTransfer.effectAllowed = 'copy'
+              e.dataTransfer.effectAllowed = 'copyMove'
             }}>{profile.name}</button>
-        })}</div>
-      </>} layouts={<>
-        <div className="termrail-side-head termrail-layout-title">{tr("레이아웃")}<button ref={saveLayoutButton} aria-label={tr("레이아웃 저장")} type="button"
-          onClick={e => setEditor({kind: 'layout', name: current ? desk.title(current) : '', anchor: e.currentTarget})}><Save size={13} aria-hidden="true"/><span>{tr("저장")}</span></button></div>
+        }}/>} layouts={<>
+        <div className="termrail-side-head termrail-layout-title">
+          <h2><PanelsTopLeft size={14} aria-hidden="true"/>{tr("레이아웃")}</h2>
+          <button ref={saveLayoutButton} aria-label={tr("레이아웃 저장")} title={tr("레이아웃 저장")} type="button"
+            onClick={e => setEditor({kind: 'layout', name: current ? desk.title(current) : '', anchor: e.currentTarget})}>
+            <Save size={15} aria-hidden="true"/>
+          </button>
+        </div>
         <div className="termrail-layouts">{library.layouts.map(saved => {
           const remove = (anchor: HTMLElement) => setTabAction({kind:'deleteLayout', saved, anchor})
           const commands = context(anchor => [[tr("레이아웃 삭제…"), () => remove(anchor)]])
@@ -241,6 +270,7 @@ export function TermRail({active, deviceTarget, onDeviceOpened}: {
           </div>
         })}</div>
       </>}/>
+      {divider}
       <div className="termrail-work">
         <div className="termrail-tabs">
           <div role="tablist" aria-label={tr("작업 탭")}>{tabs.map((tab, index) => workTab(tab, index, tabs))}</div>
@@ -256,7 +286,7 @@ export function TermRail({active, deviceTarget, onDeviceOpened}: {
       </div>
       {notice && <div role="alert" className="termrail-notice">{notice}<button type="button" aria-label={tr("안내 닫기")} onClick={() => report('')}>×</button></div>}
       {active && tabOverlays(document)}
-      {editor && active && <WorkspaceDialog report={report} editor={editor} profiles={library.profiles} close={() => setEditor(null)}
+      {editor && active && <WorkspaceDialog report={report} editor={editor} groups={library.groups} profiles={library.profiles} close={() => setEditor(null)}
         saveProfile={saveProfile} saveLayout={saveLayout} temporaryProfiles={editor.kind === 'layout' ? desk.temporaryProfiles() : undefined}
         removeProfile={profile => persist({...library, profiles: library.profiles.filter(p => p.id !== profile.id)})}/>}
     </section>

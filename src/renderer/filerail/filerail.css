@@ -77,7 +77,7 @@
 .fr-saved-servers .workrail-control { flex: none; min-height: 25px; padding: 2px 8px; gap: 5px; font-size: 12px; }
 .fr-server-actions { display: flex; flex: none; align-items: center; gap: 4px; }
 .fr-server-actions button[aria-label] { width: 25px; padding: 0; color: var(--muted); }
-@container (max-width: 250px) {
+@container (max-width: 310px) {
   .fr-saved-servers li { flex-wrap: wrap; }
   .fr-server-details { min-width: min(90px, 60%); }
   .fr-server-actions { max-width: 100%; flex-wrap: wrap; margin-inline-start: auto; }

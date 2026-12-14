@@ -2,6 +2,7 @@ import {useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent} from '
 import {Plus, Server, X} from 'lucide-react'
 import {tr} from '../../shared/locale'
 import type {FileRailProfile, FileRailProfileInput} from '../../shared/filerail'
+import {serverCopyName} from '../components/server-name'
 import {TooltipProvider} from '../components/ui/tooltip'
 import {errorMessage, LoginDialog} from './Dialogs'
 import {FileWorkspace, type ServerTab} from './FileWorkspace'
@@ -16,6 +17,7 @@ export default function FileRail({active = true, sharedConflicts = false}: {acti
   const [footer, setFooter] = useState<HTMLElement | null>(null)
   const [transferTools, setTransferTools] = useState<HTMLDivElement | null>(null)
   const [profiles, setProfiles] = useState<FileRailProfile[]>()
+  const [duplicating, setDuplicating] = useState(false)
   const [tabs, setTabs] = useState<ServerTab[]>([])
   const [selected, setSelected] = useState('')
   const [dialog, setDialog] = useState<Dialog>()
@@ -37,10 +39,13 @@ export default function FileRail({active = true, sharedConflicts = false}: {acti
     }
   }, [active, selectedTab, dialog, tabs.length])
   useLayoutEffect(() => {
-    if (!active || dialog || !focusAfterMutation.current) return
-    document.getElementById(focusAfterMutation.current)?.focus()
+    const id = focusAfterMutation.current
     focusAfterMutation.current = ''
-  }, [active, dialog])
+    if (!id || !active || dialog || selectedTab !== 'servers') return
+    const button = document.getElementById(id)
+    button?.focus({preventScroll:true})
+    button?.closest('li')?.scrollIntoView?.({block:'nearest'})
+  }, [active, dialog, selectedTab, profiles, duplicating])
   useEffect(() => {
     if (!api) return
     let mounted = true
@@ -106,6 +111,28 @@ export default function FileRail({active = true, sharedConflicts = false}: {acti
       selectTab(ids[next])
     }
   }
+  async function appendProfile(input:FileRailProfileInput) {
+    const profile = await api!.saveProfile(input)
+    setProfiles(items => [...(items ?? []), profile])
+    return profile
+  }
+  async function duplicate({id, name, host, port, username, localStart, remoteStart}:FileRailProfile) {
+    if (duplicating || !profiles) return
+    setDuplicating(true)
+    setError('')
+    try {
+      const copy = await appendProfile({
+        name:serverCopyName(name, profiles), host, port, username,
+        ...(localStart && {localStart}), ...(remoteStart && {remoteStart}),
+      })
+      focusAfterMutation.current = 'fr-connect-' + copy.id
+    } catch (reason) {
+      setError(errorMessage(reason))
+      focusAfterMutation.current = 'fr-duplicate-' + id
+    } finally {
+      setDuplicating(false)
+    }
+  }
   async function save(input:FileRailProfileInput, password?:string) {
     if (typeof dialog === 'object' && 'edit' in dialog) {
       const profile = await api!.updateProfile(dialog.edit.id, input)
@@ -116,8 +143,7 @@ export default function FileRail({active = true, sharedConflicts = false}: {acti
       setDialog(undefined)
       return
     }
-    const profile = await api!.saveProfile(input)
-    setProfiles(items => [...(items ?? []), profile])
+    const profile = await appendProfile(input)
     if (password !== undefined) void connect(profile,password)
     else {
       focusAfterMutation.current = 'fr-connect-' + profile.id
@@ -144,6 +170,7 @@ export default function FileRail({active = true, sharedConflicts = false}: {acti
     } catch (reason) {setError(errorMessage(reason))}
   }
   const serverPane = <SavedServerPane profiles={profiles} connect={choose} add={() => setDialog('add')}
+    duplicate={duplicate} duplicating={duplicating}
     edit={profile => setDialog({edit:profile})} remove={profile => setDialog({remove:profile})}/>
   return <TooltipProvider><main className="filerail" aria-label="FileRail">
     <div className="fr-board">
