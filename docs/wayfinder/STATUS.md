@@ -1,5 +1,7 @@
 # 진행 상태
 
+2026-12-14 **WorkRail 2.3.0 · 설계만 갱신.** 이후 관련 화면을 수정할 때 [드롭다운·팝업 공통 기준](../design/shared-controls.md)을 따른다. [PostRail 편집 화면 개선안](../design/postrail-230-controls.md)은 반복 방식 선택, 포맷 정렬 버튼, 환경 패널 초기 너비, 그룹 추가 창을 다룬다. 제품에는 아직 반영하지 않았다.
+
 2026-12-14 **WorkRail 2.3.0 · PostRail 환경 관리와 반복 전송.** 환경별 복사·수정·삭제는 저장할 때 함께 적용된다. 변수 탭에서 TLS 설정을 바꾸고 로그인 설정 탭에서 본문에 변수를 자동완성할 수 있다. 요청 목록 너비와 그룹 순서를 조절하고 요청 본문의 JSON을 정렬한다. 반복 POST는 다음 번호부터 이어 보내거나 지정한 값 목록의 첫 줄부터 다시 보낸다. [요청·환경 사용 안내](../release/user-guide.md#postrail로-rest-요청-보내기) · [반복 예시](../release/user-guide.md#postrail에서-반복-post-보내기)
 
 Linux x64와 Node 24.22.1에서 `9606cc3`에 변경을 적용한 작업 트리로 검증했다. 타입·릴리즈 검사, 세 시간대의 단위 검사(각 1,171건 통과, 8건 제외), UI 593건, 빌드, 네이티브 106건이 통과했다. `verify:app`의 Electron 단계가 600초를 초과했다. 도움말의 두 예시와 날짜가 겹치는 공유 일정을 각각 구분하도록 테스트를 보완한 뒤 `npm run test:e2e` 전체를 별도로 실행해 173건이 통과했다. Windows 전용 녹화 1건은 제외됐다. [반복 설정 전환과 실제 전송](../../tests/e2e/postrail.spec.ts) · [그룹 순서 복원](../../tests/e2e/postrail-group-order.spec.ts) · [팝업과 패널](../../tests/e2e/postrail-controls.spec.ts)

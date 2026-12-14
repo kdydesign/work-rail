@@ -21,6 +21,7 @@ WorkRail — PlanRail 일정·사내 LAN 공유, NodeRail 버전 관리, TermRai
 - 설계·계획·구현 시 Superpowers, 스테이지 결정·인수인계 시 Wayfinder를 적용한다.
   플러그인을 사용할 수 없으면 그 사실을 밝히고 저장소의 절차로 이어간다.
 - 설계·문서만 요청받으면 제품 코드·의존성·배포 설정을 변경하지 않는다.
+- 모든 메뉴에서 드롭다운이나 팝업을 추가·수정할 때 [공통 UI 기준](docs/design/shared-controls.md)을 적용한다. 드롭다운은 크기를 제외한 선택 필드와 펼친 목록의 디자인을 통일하고, 팝업은 같은 종류의 공통 스타일을 유지한다.
 - TermRail·DeviceRail의 시작 파일·자격 정보는 메인 프로세스에서 다룬다. 장비 JSON에는 시작 파일이나 인증 자료를 넣지 않는다. 시작 파일은 프로필 저장 시 최종 호스트·포트에 결합한다. 테스트에는 일회성 SSH 서버와 테스트 전용 계정을 사용한다. [파일 선택·저장 경계](docs/design/workrail-log-home-termrail-help.md#termrail-서버와-레이아웃) · [대화형 입력·장비 이전 설계](docs/superpowers/specs/2026-11-30-device-workflows.md)
 - FileRail 연결·파일 작업은 main의 전용 API에서 처리한다. 비밀번호는 해당 연결에만 사용한다. 메뉴 숨김은 새 진입 경로에 적용하고, 열린 세션과 전송은 유지한다. [FileRail과 메뉴 경계](docs/design/architecture.md#filerail과-메뉴-설정-200)
 - 날짜는 시간대 없는 `YYYY-MM-DD`, 0001~9999년, 양 끝 포함이다. renderer에 Node·파일·DB 권한을 노출하지 않는다.
