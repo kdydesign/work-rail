@@ -1,3 +1,4 @@
+import {isIP} from 'node:net'
 import {mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
@@ -81,7 +82,7 @@ it('moves a group to the target position across restarts and preserves grouped r
 })
 
 it('preserves version 3 group order and rolls back interrupted reorders', () => {
-  withDatabase(db=>db.exec(`DROP INDEX groups_position; ALTER TABLE groups DROP COLUMN position;
+  withDatabase(db=>db.exec(`DROP TABLE request_counters; DROP INDEX groups_position; ALTER TABLE groups DROP COLUMN position;
     INSERT INTO groups VALUES ('z','Z'), ('a','A'), ('b','B');
     PRAGMA user_version=3`))
   reopen()
@@ -697,5 +698,84 @@ it('saves derived list counts and rejects inconsistent repeat sends before dispa
     expect(()=>store.mutate({type:'request.content',request:{...saved,repeatVariables:mismatch},
       baseUrl:saved.url,baseRepeatVariables:rows})).toThrow(/목록/)
     expect(store.read().requests[0]).toEqual(saved)
+  } finally {await runner.shutdown()}
+})
+
+it('keeps the next index per request and environment across sends, selection changes and restart',async()=>{
+  const a=store.mutate({type:'env.save',environment}).environmentId!
+  const b=store.mutate({type:'env.save',environment:{...environment,name:'QA'}}).environmentId!
+  const select=(id:string)=>store.mutate({type:'env.select',id}).requests[0]
+  select(a)
+  const saved=store.mutate({type:'request.save',request:{...request,method:'POST',useAuth:false,
+    body:'{"name":"QA_${index}"}',repeatVariables:[{name:'index',next:'1'}]}}).requests[0]
+  const sent:string[]=[]
+  const runner=new PostRailRunner(store,env=>async(_url,init)=>{
+    sent.push(env.name+' '+JSON.parse(await new Response(init.body).text()).name)
+    if(sent.length===1) select(b)
+    return new Response('ok')
+  })
+  try {
+    runner.start({request:saved,environmentId:a,count:'3'})
+    await vi.waitFor(()=>expect(runner.state().phase).toBe('completed'))
+    expect(store.read().requests[0]).toMatchObject({nextIndex:'1',repeatVariables:[{name:'index',next:'1'}]})
+    runner.start({request:saved,environmentId:b,count:'1'})
+    await vi.waitFor(()=>expect(runner.state().phase).toBe('completed'))
+    expect(sent).toEqual(['개발 QA_1','개발 QA_2','개발 QA_3','QA QA_1'])
+  } finally {await runner.shutdown()}
+  reopen()
+  expect(select(a).nextIndex).toBe('4')
+  expect(select(b).nextIndex).toBe('2')
+  store.mutate({type:'env.delete',id:b})
+  expect(store.read().requests[0].nextIndex).toBe('4')
+  expect(store.mutate({type:'env.save',environment:{...environment,name:'QA'}}).requests[0].nextIndex).toBe('1')
+})
+
+it('migrates the legacy index only to the active environment and keeps configured starts for new keys',()=>{
+  const a=store.mutate({type:'env.save',environment}).environmentId!
+  const b=store.mutate({type:'env.save',environment:{...environment,name:'QA'}}).environmentId!
+  const {id}=store.mutate({type:'request.save',request}).requests[0]
+  withDatabase(db=>db.exec("DROP TABLE request_counters; UPDATE requests SET next_index='77'; PRAGMA user_version=4"))
+  reopen()
+  expect(store.read(a).requests[0].nextIndex).toBe('1')
+  expect(store.read(b).requests[0].nextIndex).toBe('77')
+  const index={name:'index',next:'77'}
+  const rows=[index,{name:'custom',next:'10'}]
+  store.mutate({type:'request.repeat',id,baseRepeatVariables:[index],variables:rows})
+  expect(store.reserveVariables(id,['custom'],b)).toEqual({custom:'10'})
+  expect(store.reserveVariables(id,['custom'],a)).toEqual({custom:'10'})
+  const before=store.read().requests[0].repeatVariables!
+  store.mutate({type:'request.repeat',id,baseRepeatVariables:before,variables:[index,{name:'custom',next:'90'}]})
+  expect(store.read(a).requests[0].repeatVariables![1].next).toBe('11')
+  expect(store.read(b).requests[0].repeatVariables![1].next).toBe('90')
+  store.mutate({type:'request.repeat',id,baseRepeatVariables:store.read().requests[0].repeatVariables!,variables:[index]})
+  store.mutate({type:'request.repeat',id,baseRepeatVariables:[index],variables:rows})
+  expect(store.reserveVariables(id,['custom'],a)).toEqual({custom:'10'})
+})
+
+it('generates each IP once per POST round in JSON, raw and text forms without advancing index',async()=>{
+  const environmentId=store.mutate({type:'env.save',environment}).environmentId!
+  const value='${env_ipv4}|${env_ipv6}|${env_ipv4}'
+  const field={name:'ip',value,enabled:true}
+  const saved=store.mutate({type:'request.save',request:{...request,method:'POST',useAuth:false,
+    body:JSON.stringify({ip:value}),rawBody:value,formRows:[field],parts:[{...field,kind:'text',mime:''}]}}).requests[0]
+  const sent:string[]=[]
+  const runner=new PostRailRunner(store,()=>async(_url,init)=>{
+    sent.push(await new Response(init.body).text())
+    return new Response('ok')
+  })
+  try {
+    for(const bodyMode of ['json','raw','urlencoded','multipart'] as const) {
+      runner.start({request:{...saved,bodyMode},environmentId,count:bodyMode==='json'?'3':'1'})
+      await vi.waitFor(()=>expect(runner.state().phase).toBe('completed'))
+    }
+    const rows=[...sent.slice(0,3).map(text=>JSON.parse(text).ip),sent[3],new URLSearchParams(sent[4]).get('ip'),sent[5].split('\r\n\r\n')[1].split('\r\n')[0]]
+    for(const row of rows) {
+      const [v4,v6,again]=row.split('|')
+      expect(isIP(v4)).toBe(4)
+      expect(isIP(v6)).toBe(6)
+      expect(v4).toBe(again)
+    }
+    expect(new Set(rows.map(row=>row.split('|')[1])).size).toBe(rows.length)
+    expect(store.read().requests[0].nextIndex).toBe('1')
   } finally {await runner.shutdown()}
 })

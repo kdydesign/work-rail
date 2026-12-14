@@ -46,6 +46,11 @@ it('keeps the last run per macro in execution order until its target, command or
     service.moveDevice(dev.id, qa.id)
     expect(service.snapshot()).toEqual({...beforeMove, devices:[dev, qa]})
 
+    expect(() => service.moveMacro(qa.id, 'version', 'missing')).toThrow()
+    service.moveMacro(qa.id, 'version', 'health')
+    expect(service.snapshot().devices).toEqual([dev, {...qa, macros:[qa.macros[1],qa.macros[0]]}])
+    expect(service.snapshot().macroState).toEqual(beforeMove.macroState)
+
     service.setFavorite(qa.id, true)
     service.save({...qa, favorite:true, name:'QA 수정'})
     expect(runs(qa.id).map(run => [run.id, run.deviceName])).toEqual([[health, qa.name],[version, qa.name]])

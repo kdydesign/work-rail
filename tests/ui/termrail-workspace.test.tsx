@@ -683,3 +683,43 @@ it('groups legacy profiles without changing saved layouts, sessions or startup b
   expect(read().layouts).toEqual(layouts)
   expect(ssh.discardStartup).not.toHaveBeenCalled()
 })
+
+it('reorders flat server lists from grips without connecting, and persists keyboard moves', () => {
+  const app = render(<TermRail active/>)
+  const read = () => (JSON.parse(localStorage.getItem(libraryKey)!) as Library).profiles
+  drop('검증 순서 변경', button('개발'), 0, 0, button('개발'))
+  expect(read()).toEqual([profiles[1], profiles[0]])
+  app.unmount()
+  render(<TermRail active/>)
+  expect(button('검증').compareDocumentPosition(button('개발')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  const grip = button('개발 순서 변경')
+  grip.focus()
+  fireEvent.keyDown(grip, {key:'ArrowUp'})
+  expect(grip).toHaveFocus()
+  expect(read()).toEqual(profiles)
+  expect(screen.queryByRole('tab')).toBeNull()
+})
+
+it('moves groups and their servers separately with the shared grip, even with interleaved storage', () => {
+  const groups = [{id:'g',name:'QA'}, {id:'h',name:'DevOps',collapsed:true}]
+  const a = {...profiles[0],groupId:'g',startup:{id:'test',name:'file'}}
+  const b = {...profiles[1],groupId:'g'}
+  const c = {...profiles[1],id:'c',groupId:'h',name:'배포'}
+  localStorage.setItem(libraryKey,JSON.stringify({groups,profiles:[a,c,b],layouts:[]}))
+  const read = () => JSON.parse(localStorage.getItem(libraryKey)!) as Library
+  render(<TermRail active/>)
+  drop('QA 순서 변경',button('DevOps'),0,0,button('DevOps'))
+  expect(read().groups).toEqual([groups[1],groups[0]])
+  drop('개발 순서 변경',button('검증'),0,0,button('검증'))
+  expect(read().profiles.filter(p=>p.groupId==='g')).toEqual([b,a])
+  drop('개발 순서 변경',button('DevOps'),0,0,button('DevOps'))
+  expect(read().profiles.filter(p=>p.groupId==='h')).toEqual([c,{...a,groupId:'h'}])
+  expect(button('DevOps')).toHaveAttribute('aria-expanded','true')
+  drop('검증 순서 변경',button('개발'),0,0,button('개발'))
+  expect(read().profiles.filter(p=>p.groupId==='h').map(p=>p.id)).toEqual(['c','b','a'])
+  drop('검증 순서 변경',screen.getByRole('group',{name:'미분류'}),0,0)
+  expect(read().profiles.find(p=>p.id==='b')?.groupId).toBeUndefined()
+  expect(screen.queryByRole('button',{name:'미분류 순서 변경'})).toBeNull()
+  expect(ssh.discardStartup).not.toHaveBeenCalled()
+  expect(screen.queryByRole('tab')).toBeNull()
+})

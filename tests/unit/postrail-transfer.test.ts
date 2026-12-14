@@ -273,3 +273,31 @@ it('rejects invalid repeat lists before applying an import',()=>{
     expect(plan.incoming).toBeUndefined()
   }
 })
+
+it('round-trips counters for other environments and retains original starting values',()=>{
+  const data=source()
+  data.environments.push({...data.environments[0],id:'dev',name:'Dev'})
+  store.importLibrary(()=>data)
+  expect(store.reserveVariables('check',['index','sampleName'],'dev')).toEqual({index:'1',sampleName:'-2'})
+  store.reserveVariables('check',['index','sampleName'],'qa')
+  const json=encodeLibrary(store.readTransfer(),{mode:'backup'})
+  store.mutate({type:'request.delete',id:'check'})
+  const plan=previewLibrary(json,store.readTransfer())
+  expect(plan.preview.errors).toEqual([])
+  store.importLibrary(current=>selectLibrary(plan,[],current))
+  expect(store.reserveVariables('check',['index','sampleName'],'qa')).toEqual({index:'14',sampleName:'-1'})
+  expect(store.reserveVariables('check',['index','sampleName'],'dev')).toEqual({index:'2',sampleName:'-1'})
+  const third=store.mutate({type:'env.save',environment:{...data.environments[0],id:'',name:'More'}}).environmentId!
+  expect(store.reserveVariables('check',['index','sampleName'],third)).toEqual({index:'1',sampleName:'-2'})
+})
+
+it('rejects invalid, duplicate and unrelated counter overrides before import',()=>{
+  const extra={environmentId:'dev',name:'index',next:'20'}
+  for (const counters of [[extra,extra],[{...extra,environmentId:'qa'}],[{...extra,environmentId:'missing'}],
+    [{...extra,name:'missing'}],[{...extra,next:'0.3'}],[{...extra,environmentId:null}]]) {
+    const data=source()
+    data.environments.push({...data.environments[0],id:'dev',name:'Dev'})
+    data.requests[0].counters=counters
+    expect(previewLibrary(encodeLibrary(data,{mode:'backup'}),store.readTransfer()).preview.errors).not.toHaveLength(0)
+  }
+})

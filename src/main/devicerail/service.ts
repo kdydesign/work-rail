@@ -179,6 +179,16 @@ export function createDeviceService(profile: string, onChange: ()=>void, notific
       changed()
       return entry(device)
     },
+    moveMacro(id: string, macroId: string, targetId: string) {
+      const device = registered(id)
+      const ordered = [...device.macros]
+      const from = ordered.findIndex(item => item.id === macroId)
+      const to = ordered.findIndex(item => item.id === targetId)
+      if (from < 0 || to < 0) throw new DeviceInputError(tr("등록된 매크로를 찾을 수 없습니다."))
+      if (from === to) return
+      ordered.splice(to, 0, ...ordered.splice(from, 1))
+      commit({...device, macros:ordered})
+    },
     moveDevice(id: string, targetId: string) {
       ensureOpen()
       const order = store.moveDevice(id, targetId)

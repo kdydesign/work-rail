@@ -5,8 +5,8 @@ import {methodOptions} from './methods'
 import type {PrField,PrMethod,PrRepeatVariable,PrRequest} from '../../shared/postrail'
 import {environmentLoginErrors, missingLoginSettings, requestAuthMode, usesEnvironmentLogin} from '../../shared/postrail-environment'
 import {pathNames,queryFromUrl,urlWithQuery} from '../../shared/postrail-parameters'
-import {postRailBusy,postRailRepeatVariables,repeatListSize,repeatVariablesError,usesPostRailIndex,validPostRailCount} from '../../shared/postrail-run'
-import {Save} from 'lucide-react'
+import {generatedBodyKeys,postRailBusy,postRailRepeatVariables,repeatListSize,repeatVariablesError,usesPostRailBodyKey,validPostRailCount} from '../../shared/postrail-run'
+import {CircleHelp,Save} from 'lucide-react'
 import {Select} from '../components/Select'
 import {Tooltip,TooltipContent,TooltipProvider,TooltipTrigger} from '../components/ui/tooltip'
 import {EnvironmentVariables,TemplateField} from './TemplateField'
@@ -31,6 +31,21 @@ function equivalent(a:unknown,b:unknown) {
   return a===b || (a!=null && b!=null && typeof a==='object' && typeof b==='object' && JSON.stringify(a)===JSON.stringify(b))
 }
 
+function BuiltinHelp() {
+  const title=tr('POST 본문 내장 변수')
+  return <TooltipProvider delayDuration={150}><Tooltip>
+    <TooltipTrigger asChild>
+      <button className="pr-builtin-help" type="button" aria-label={title}><CircleHelp size={15} aria-hidden="true"/></button>
+    </TooltipTrigger>
+    <TooltipContent className="pr-builtin-tip" side="top" align="start" collisionPadding={10}>
+      <strong>{title}</strong>
+      <span><code>{'${index}'}</code>{tr('환경별 자동 증가 번호')}</span>
+      {generatedBodyKeys.map(key=><span key={key}><code>{'${'+key+'}'}</code>
+        {tr('매회 무작위 {0} 주소', key==='env_ipv4' ? 'IPv4' : 'IPv6')}</span>)}
+    </TooltipContent>
+  </Tooltip></TooltipProvider>
+}
+
 export function RequestEditor({postrail,request,onDirtyChange,onOpenEnvironment,onOpenConsole}:{
   postrail:PostRailController,request:PrRequest|null,onDirtyChange?:(dirty:boolean)=>void,onOpenEnvironment?:()=>void,onOpenConsole?:()=>void
 }) {
@@ -50,9 +65,10 @@ export function RequestEditor({postrail,request,onDirtyChange,onOpenEnvironment,
   },[focusField,id])
   const base=request ?? empty
   const draft=drafts[base.id]
-  const view=views[base.id] ?? {}
+  const viewKey=JSON.stringify([base.id,library.environmentId])
+  const view=views[viewKey] ?? {}
   function viewAs(patch:typeof view) {
-    setViews(prev=>({...prev,[base.id]:{...prev[base.id],...patch}}))
+    setViews(prev=>({...prev,[viewKey]:{...prev[viewKey],...patch}}))
   }
   function edit(patch:Draft) {
     if (!request) return
@@ -67,6 +83,28 @@ export function RequestEditor({postrail,request,onDirtyChange,onOpenEnvironment,
       return {...previous,[request.id]:next}
     })
   }
+  // Request text is shared. Keep unfinished repeat edits with the environment they were made in.
+  const priorEnvironment=useRef(library.environmentId)
+  const repeatDrafts=useRef(new Map<string|null,Map<string,NonNullable<View['pausedRepeat']>>>())
+  useLayoutEffect(()=>{
+    const previous=priorEnvironment.current
+    if (previous===library.environmentId) return
+    priorEnvironment.current=library.environmentId
+    const saved=new Map<string,NonNullable<View['pausedRepeat']>>()
+    const next:Record<string,Draft>={}
+    for (const [id,{repeatVariables,repeatBase,savedRepeatCount,...rest}] of Object.entries(drafts)) {
+      if (repeatVariables || savedRepeatCount!==undefined) saved.set(id,{
+        ...(repeatVariables && {repeatVariables,repeatBase}),...(savedRepeatCount!==undefined && {savedRepeatCount}),
+      })
+      if (Object.keys(rest).length) next[id]=rest
+    }
+    if (saved.size && library.environments.some(env=>env.id===previous)) repeatDrafts.current.set(previous,saved)
+    for (const [id,repeat] of repeatDrafts.current.get(library.environmentId) ?? []) {
+      next[id]={...next[id],...repeat}
+    }
+    repeatDrafts.current.delete(library.environmentId)
+    setDrafts(next)
+  },[library.environmentId])
   const priorRequests=useRef(library.requests)
   useEffect(()=>{
     const prior=priorRequests.current
@@ -90,8 +128,12 @@ export function RequestEditor({postrail,request,onDirtyChange,onOpenEnvironment,
   },[library.requests])
   const dirty=!!draft && Object.keys(draft).length>0
   useEffect(()=>{
-    onDirtyChange?.(library.requests.some(r=>drafts[r.id] && Object.keys(drafts[r.id]).length>0))
-  },[drafts,library.requests,onDirtyChange])
+    for (const [env,byRequest] of repeatDrafts.current) {
+      for (const id of byRequest.keys()) if (!library.requests.some(r=>r.id===id)) byRequest.delete(id)
+      if (!byRequest.size || !library.environments.some(item=>item.id===env)) repeatDrafts.current.delete(env)
+    }
+    onDirtyChange?.(repeatDrafts.current.size>0 || library.requests.some(r=>drafts[r.id] && Object.keys(drafts[r.id]).length>0))
+  },[drafts,library.requests,library.environments,onDirtyChange])
   useEffect(()=>()=>onDirtyChange?.(false),[onDirtyChange])
 
   const rawText=draft?.rawText
@@ -121,7 +163,7 @@ export function RequestEditor({postrail,request,onDirtyChange,onOpenEnvironment,
   const count=validPostRailCount(rawCount) ? BigInt(rawCount) : 0n
   const snapshot:PrRequest={...input,headers,timeoutMs,...(input.headerRows || parsed ? {headerRows} : {}),
     ...(repeating ? {savedRepeatCount:rawCount} : {})}
-  const indexed=useMemo(()=>usesPostRailIndex(input),[input])
+  const indexed=useMemo(()=>usesPostRailBodyKey(input),[input])
   const rowIssue=repeatVariablesError(repeatRows)
   const repeatIssue=listSize==='mismatch'
     ? repeatRows.filter(row=>row.values).map(row=>row.name+' '+tr('{0}개',row.values!.length)).join(' · ')+' — '+tr('목록마다 값의 개수를 맞춰 주세요.')
@@ -142,7 +184,10 @@ export function RequestEditor({postrail,request,onDirtyChange,onOpenEnvironment,
   let range=''
   if (!count && listSize===null) range=tr("횟수는 양의 정수로 입력하세요.")
   else if (indexed && !repeatIssue && nextIndex) range=tr("인덱스 ")+nextIndex+(count>1n ? ' – '+(BigInt(nextIndex)+count-1n) : '')
-  else if (repeating && count>1n && repeatRows.length===1) range=tr("같은 요청을 반복합니다.")
+  else if (repeating && count>1n && repeatRows.length===1) {
+    const generated=generatedBodyKeys.some(key=>!Object.hasOwn(environment?.variables ?? {},key) && usesPostRailBodyKey(input,key))
+    range=generated ? tr("전송할 때마다 새 주소 생성") : tr("같은 요청을 반복합니다.")
+  }
 
   const tab=view.tab && !(view.tab==='body' && input.method==='GET') ? view.tab : input.method==='GET'?'headers':'body'
   const queryRows=useMemo(()=>input.queryRows ?? queryFromUrl(input.url),[input.queryRows,input.url])
@@ -173,7 +218,7 @@ export function RequestEditor({postrail,request,onDirtyChange,onOpenEnvironment,
     if (!fileCheck.current || fileCheck.current.requestId!==base.id || fileCheck.current.environmentId!==library.environmentId) return
     if (sendError && postRailFileSelectionError(sendError.message)) {
       fileCheck.current=null
-      setViews(previous=>({...previous,[base.id]:{...previous[base.id],tab:'body'}}))
+      setViews(previous=>({...previous,[viewKey]:{...previous[viewKey],tab:'body'}}))
       setFocusField('body')
     }
   },[sendError,base.id,library.environmentId])
@@ -270,15 +315,15 @@ export function RequestEditor({postrail,request,onDirtyChange,onOpenEnvironment,
       {fieldError('url')}
       <div className="pr-options">
         {!environment && postrail.available && <span>{tr("오른쪽 아래 환경 관리에서 전송할 환경을 추가하세요.")}</span>}
-        {request && input.method==='POST' && <label><input type="checkbox" checked={repeating}
-          onChange={e=>e.target.checked ? edit(view.pausedRepeat ?? {savedRepeatCount:'1'}) : pauseRepeat()}/>{tr("반복 보내기")}</label>}
+        {request && input.method==='POST' && <span className="pr-repeat-toggle"><label><input type="checkbox" checked={repeating}
+          onChange={e=>e.target.checked ? edit(view.pausedRepeat ?? {savedRepeatCount:'1'}) : pauseRepeat()}/>{tr("반복 보내기")}</label><BuiltinHelp/></span>}
         {listSize!==null ? <RepeatCount size={listSize}/> : repeating && <label>{tr("횟수")} <input inputMode="numeric" value={rawCount} aria-invalid={!count}
           aria-describedby={!count?id+'count-error':undefined} onChange={e=>edit({savedRepeatCount:e.target.value})}/></label>}
         {range && <span id={!count?id+'count-error':undefined}>{range}</span>}
         {busy && <span>{tr("{0} / {1}회 완료", run?.completed, run?.total)}</span>}
         {address.plaintext && <span className="pr-http">{tr("HTTP 평문 연결")}</span>}
       </div>
-      {repeating && <RepeatFields key={base.id} rows={repeatRows} disabled={busy || saving} issue={repeatIssue} onChange={editCounters}
+      {repeating && <RepeatFields key={viewKey} rows={repeatRows} disabled={busy || saving} issue={repeatIssue} onChange={editCounters}
         onReload={draft?.repeatBase && !equivalent(draft.repeatBase,postRailRepeatVariables(base)) ?
           ()=>edit({repeatVariables:undefined}) : undefined}/>}
     </div>

@@ -136,6 +136,14 @@ function readRequest(row: Row): PrRequest {
   return {...definition,id:text(row.id),groupId:row.group_id===null ? null : text(row.group_id),nextIndex}
 }
 
+function applyCounter(request:PrRequest,row:Row) {
+  const name=text(row.name)
+  const next=decimal(row.next_value)
+  if (name==='index') request.nextIndex=next
+  const variable=request.repeatVariables?.find(item=>item.name===name)
+  if (variable && !variable.values) variable.next=next
+}
+
 function decimal(value: unknown): string {
   if (!validPostRailNumber(value)) throw new PostRailStoreError('저장된 다음 번호를 읽을 수 없습니다.')
   return value
@@ -156,12 +164,12 @@ export class PostRailStore {
     try {
       this.db.exec('PRAGMA foreign_keys = ON; PRAGMA synchronous = FULL; PRAGMA busy_timeout = 3000')
       const versionQuery = this.db.prepare('PRAGMA user_version')
-      if (versionQuery.get()!.user_version === 4) return
+      if (versionQuery.get()!.user_version === 5) return
       this.transaction('BEGIN IMMEDIATE', () => {
         const version = versionQuery.get()!.user_version
-        if (version === 4) return
-        if (version !== 0 && version !== 1 && version !== 2 && version !== 3) throw new PostRailStoreError('지원하지 않는 PostRail 저장 형식입니다.')
-        if (version !== 3) {
+        if (version === 5) return
+        if (version !== 0 && version !== 1 && version !== 2 && version !== 3 && version !== 4) throw new PostRailStoreError('지원하지 않는 PostRail 저장 형식입니다.')
+        if (version !== 3 && version !== 4) {
           if (version === 0) this.db.exec(schema)
           if (version === 2) this.db.exec('ALTER TABLE request_files RENAME TO previous_request_files')
           this.db.exec(`CREATE TABLE request_files (
@@ -182,10 +190,23 @@ export class PostRailStore {
             scope TEXT NOT NULL, PRIMARY KEY (request_id,environment_id)
           ) STRICT; PRAGMA user_version = 3;`)
         }
-        this.db.exec(`ALTER TABLE groups ADD COLUMN position INTEGER NOT NULL DEFAULT 0;
+        if (version !== 4) this.db.exec(`ALTER TABLE groups ADD COLUMN position INTEGER NOT NULL DEFAULT 0;
           UPDATE groups SET position = rowid;
           CREATE INDEX groups_position ON groups(position);
           PRAGMA user_version = 4;`)
+        // Legacy requests have one cursor. Attribute it only to the selected environment.
+        this.db.exec(`CREATE TABLE request_counters (
+          request_id TEXT NOT NULL REFERENCES requests(id) ON DELETE CASCADE,
+          environment_id TEXT NOT NULL REFERENCES environments(id) ON DELETE CASCADE,
+          name TEXT NOT NULL, next_value TEXT NOT NULL,
+          PRIMARY KEY (environment_id, request_id, name)
+        ) STRICT;
+        INSERT INTO request_counters
+          SELECT r.id,s.environment_id,'index',r.next_index FROM requests r CROSS JOIN selection s
+          WHERE s.environment_id IS NOT NULL AND r.next_index <> '1';
+        UPDATE requests SET next_index='1' WHERE next_index <> '1' AND EXISTS
+          (SELECT 1 FROM selection WHERE environment_id IS NOT NULL);
+        PRAGMA user_version = 5;`)
       })
     } catch (error) {
       this.db.close()
@@ -223,12 +244,17 @@ export class PostRailStore {
     }
   }
 
-  read(): PrLibrary {
+  read(environmentId?:string): PrLibrary {
     this.migratePasswords()
-    return this.transaction('BEGIN', () => this.readSnapshot())
+    return this.transaction('BEGIN', () => this.readSnapshot(environmentId))
   }
 
-  private readSnapshot(): PrLibrary {
+  private selectedEnvironment() {
+    const id = this.db.prepare('SELECT environment_id FROM selection WHERE singleton = 1').get()!.environment_id
+    return id === null ? null : text(id)
+  }
+
+  private readSnapshot(environmentId:string|null=this.selectedEnvironment()): PrLibrary {
     const groups = this.db.prepare('SELECT id, name FROM groups ORDER BY position').all()
       .map(row => ({id:text(row.id),name:text(row.name)}))
     const requests = this.db.prepare('SELECT * FROM requests ORDER BY rowid').all().map(readRequest)
@@ -237,8 +263,13 @@ export class PostRailStore {
         ...envDefinition(JSON.parse(text(row.definition))), id:text(row.id),
         passwordMigrationPending:row.pending === 1,
       }))
-    const selected = this.db.prepare('SELECT environment_id FROM selection WHERE singleton = 1').get()!.environment_id
-    return {groups, requests, environments, environmentId:selected === null ? null : text(selected)}
+    if (environmentId !== null) {
+      const byId = new Map(requests.map(request=>[request.id,request]))
+      for (const row of this.db.prepare('SELECT * FROM request_counters WHERE environment_id=?').all(environmentId)) {
+        applyCounter(byId.get(text(row.request_id))!,row)
+      }
+    }
+    return {groups, requests, environments, environmentId}
   }
 
   mutate(cmd: PrMutation): PrLibrary {
@@ -252,13 +283,34 @@ export class PostRailStore {
   }
 
   private transferSnapshot():PortableLibrary {
-    const library = this.readSnapshot()
+    const library = this.readSnapshot(null)
+    library.environmentId=this.selectedEnvironment()
+    const byId=new Map(library.requests.map(request=>[request.id,request]))
     const paths = new Map<string,Map<string,string|null>>()
     for (const row of this.db.prepare('SELECT request_id, id, path FROM request_files').all()) {
       const requestId = text(row.request_id)
       const files = paths.get(requestId) ?? new Map<string,string|null>()
       files.set(text(row.id),row.path === null ? null : text(row.path))
       paths.set(requestId,files)
+    }
+    // The active environment stays in the original fields for older JSON readers.
+    const counters=new Map<string,NonNullable<PortableRequest['counters']>>()
+    for (const row of this.db.prepare('SELECT * FROM request_counters ORDER BY environment_id,name').all()) {
+      const requestId=text(row.request_id)
+      const environmentId=text(row.environment_id)
+      const name=text(row.name)
+      const entries=counters.get(requestId) ?? []
+      if (environmentId===library.environmentId) {
+        const request=byId.get(requestId)!
+        const start=request.repeatVariables?.find(item=>item.name===name)
+        if (start && name!=='index' && start.next!==row.next_value) {
+          entries.push({environmentId:null,name,next:start.next})
+        }
+        applyCounter(request,row)
+      } else {
+        entries.push({environmentId,name,next:decimal(row.next_value)})
+      }
+      if (entries.length) counters.set(requestId,entries)
     }
     const requests:PortableRequest[] = library.requests.map(request => {
       const files = [request.binaryFile,...(request.parts ?? []).map(part=>part.file)].filter((f):f is PrFile=>!!f)
@@ -267,7 +319,8 @@ export class PostRailStore {
         const path = paths.get(request.id)?.get(file.id)
         return path === null ? {...file} : {...file,path:text(path)}
       })
-      return {...request,attachments}
+      const entries=counters.get(request.id) ?? []
+      return {...request,attachments,...(entries.length && {counters:entries})}
     })
     return {...library,requests}
   }
@@ -294,7 +347,20 @@ export class PostRailStore {
       const clearFiles = this.db.prepare('DELETE FROM request_files WHERE request_id=?')
       const saveFile = this.db.prepare('INSERT INTO request_files (request_id,id,path,imported_name) VALUES (?,?,?,?)')
       for (const item of changes.requests) {
-        request.run(item.id,item.groupId,JSON.stringify(requestDefinition(item)),item.nextIndex)
+        const active=changes.environmentId
+        const starts=new Map((item.counters ?? []).filter(row=>row.environmentId===null).map(row=>[row.name,row.next]))
+        if (active) starts.set('index','1')
+        const repeatVariables=item.repeatVariables?.map(row=>({...row,next:starts.get(row.name) ?? row.next}))
+        request.run(item.id,item.groupId,JSON.stringify(requestDefinition({...item,repeatVariables})),active ? '1' : item.nextIndex)
+        this.db.prepare('DELETE FROM request_counters WHERE request_id=?').run(item.id)
+        if (active) {
+          for (const row of postRailRepeatVariables(item)) {
+            if (!row.values && starts.has(row.name)) this.setCounter(item.id,active,row.name,row.next)
+          }
+        }
+        for (const row of item.counters ?? []) {
+          if (row.environmentId) this.setCounter(item.id,row.environmentId,row.name,row.next)
+        }
         this.db.prepare('INSERT OR IGNORE INTO imported_requests VALUES (?)').run(item.id)
         this.db.prepare('DELETE FROM import_approvals WHERE request_id=?').run(item.id)
         clearFiles.run(item.id)
@@ -391,7 +457,7 @@ export class PostRailStore {
         requireRow(this.db.prepare('DELETE FROM requests WHERE id = ? RETURNING id').get(text(cmd.id)))
         return () => {this.pickedFiles.delete(cmd.id)}
       case 'request.duplicate': {
-        const original = this.storedRequest(cmd.id)
+        const original = this.storedRequest(cmd.id,this.selectedEnvironment())
         const names = this.db.prepare("SELECT json_extract(definition, '$.name') AS name FROM requests WHERE group_id IS ?")
           .all(cmd.groupId).map(row => text(row.name))
         this.saveRequest({...original, groupId:cmd.groupId, name:postRailCopyName(original.name, names), id:'', favorite:false},original.id)
@@ -423,8 +489,19 @@ export class PostRailStore {
     return undefined
   }
 
-  private storedRequest(id:string):PrRequest {
-    return readRequest(requireRow(this.db.prepare('SELECT * FROM requests WHERE id = ?').get(text(id))))
+  private storedRequest(id:string,environmentId?:string|null):PrRequest {
+    const request=readRequest(requireRow(this.db.prepare('SELECT * FROM requests WHERE id = ?').get(text(id))))
+    if (environmentId) {
+      const rows=this.db.prepare('SELECT name,next_value FROM request_counters WHERE environment_id=? AND request_id=?')
+      for (const row of rows.all(environmentId,id)) applyCounter(request,row)
+    }
+    return request
+  }
+
+  private setCounter(id:string,environmentId:string,name:string,next:string) {
+    this.db.prepare(`INSERT INTO request_counters(request_id,environment_id,name,next_value) VALUES (?,?,?,?)
+      ON CONFLICT(environment_id,request_id,name) DO UPDATE SET next_value=excluded.next_value`)
+      .run(id,environmentId,name,next)
   }
 
   private saveRequest(request: PrRequest, copyFrom?:string) {
@@ -444,7 +521,9 @@ export class PostRailStore {
     const destination = id || randomUUID()
     if (id === '') {
       const nextIndex=repeatVariables?.find(row=>row.name==='index')?.next ?? '1'
-      this.db.prepare('INSERT INTO requests (id, group_id, definition, next_index) VALUES (?, ?, ?, ?)').run(destination, groupId, definition, nextIndex)
+      const environmentId=this.selectedEnvironment()
+      this.db.prepare('INSERT INTO requests (id, group_id, definition, next_index) VALUES (?, ?, ?, ?)').run(destination, groupId, definition, environmentId ? '1' : nextIndex)
+      if (environmentId && nextIndex!=='1') this.setCounter(destination,environmentId,'index',nextIndex)
       if (copyFrom) {
         // A clipboard snapshot may outlive its source. Only an existing local source can skip review.
         this.db.prepare(`INSERT INTO imported_requests SELECT ? WHERE
@@ -542,7 +621,8 @@ export class PostRailStore {
   private editRepeatVariables(id:string,rows:PrRepeatVariable[],base:PrRepeatVariable[]) {
     const error=repeatVariablesError(rows) || repeatVariablesError(base)
     if (error) throw new PostRailStoreError(error)
-    const current=postRailRepeatVariables(this.storedRequest(id))
+    const environmentId=this.selectedEnvironment()
+    const current=postRailRepeatVariables(this.storedRequest(id,environmentId))
     const before=new Map(base.map(row=>[row.name,repeatVariable(row)]))
     const after=new Map(rows.map(row=>[row.name,repeatVariable(row)]))
     const latest=new Map(current.map(row=>[row.name,row]))
@@ -551,6 +631,19 @@ export class PostRailStore {
       if (!isDeepStrictEqual(before.get(key),latest.get(key))) throw new PostRailStoreError('다음 번호가 변경되었습니다. 최신 값을 확인한 뒤 다시 편집하세요.')
       if (after.has(key)) latest.set(key,after.get(key)!)
       else latest.delete(key)
+    }
+    if (environmentId) {
+      const defaults=postRailRepeatVariables(this.storedRequest(id))
+      for (const start of defaults) {
+        const edited=latest.get(start.name)
+        if (!edited || edited.values) {
+          this.db.prepare('DELETE FROM request_counters WHERE request_id=? AND name=?').run(id,start.name)
+        } else if (!start.values) {
+          // Changing a next number only affects this environment. New keys define a shared start.
+          this.setCounter(id,environmentId,start.name,edited.next)
+          latest.set(start.name,start)
+        }
+      }
     }
     this.writeRepeatVariables(id,[...latest.values()])
   }
@@ -561,16 +654,22 @@ export class PostRailStore {
       .run(nextIndex,JSON.stringify(rows),id)
   }
 
-  reserveVariables(id:string,names:string[]):Record<string,string> {
+  reserveVariables(id:string,names:string[],runEnvironmentId?:string):Record<string,string> {
     return this.transaction('BEGIN IMMEDIATE', () => {
-      const request=this.storedRequest(id)
+      const environmentId=runEnvironmentId ?? this.selectedEnvironment()
+      const request=this.storedRequest(id,environmentId)
       const rows=postRailRepeatVariables(request)
       const wanted=new Set(names)
       const reserved=rows.filter(row=>!row.values && wanted.has(row.name))
       if (reserved.length!==wanted.size) throw new PostRailStoreError('요청의 반복 키가 변경되었습니다.')
-      const next=rows.map(row=>wanted.has(row.name) ? {...row,next:String(BigInt(row.next)+1n)} : row)
-      if (request.repeatVariables) this.writeRepeatVariables(id,next)
-      else this.db.prepare('UPDATE requests SET next_index=? WHERE id=?').run(next[0].next,id)
+      const advance=(row:PrRepeatVariable)=>String(BigInt(row.next)+1n)
+      if (environmentId) {
+        for (const row of reserved) this.setCounter(id,environmentId,row.name,advance(row))
+      } else if (request.repeatVariables) {
+        this.writeRepeatVariables(id,rows.map(row=>wanted.has(row.name) ? {...row,next:advance(row)} : row))
+      } else if (reserved.length) {
+        this.db.prepare('UPDATE requests SET next_index=? WHERE id=?').run(advance(reserved[0]),id)
+      }
       return Object.fromEntries(reserved.map(row=>[row.name,row.next]))
     })
   }

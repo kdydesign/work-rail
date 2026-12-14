@@ -22,7 +22,7 @@ const device: RailDevice = {id:'d1', name:'실험 장비', host:'127.0.0.1', por
   service:{kind:'none'}, description:'', location:'', favorite:true,
   macros:[{id:'m1',name:'작업 위치',commands:'pwd\ndate'}]}
 const service = {
-  moveDevice:vi.fn(),
+  moveDevice:vi.fn(), moveMacro:vi.fn(),
   snapshot:vi.fn(), refresh:vi.fn(), suspend:vi.fn(), resume:vi.fn(), save:vi.fn(), remove:vi.fn(), runMacro:vi.fn(),
   macroInput:vi.fn(), consoleSince:vi.fn(), clearConsole:vi.fn(), setFavorite:vi.fn(), trust:vi.fn(), login:vi.fn(), disconnect:vi.fn(), close:vi.fn(), clearStartupDrafts:vi.fn(),
 }
@@ -77,6 +77,18 @@ describe('DeviceRail IPC', () => {
     blocked = false
     await invoke('clearConsole')
     expect(service.clearConsole).toHaveBeenCalledExactlyOnceWith()
+  })
+
+  it('requires the server and both macro IDs to change the order', async () => {
+    for (const args of [[device.id, 'm1'], [device.id, '', 'm2'], [device.id, 'm1', 'm2', 'extra']]) {
+      await expect(invoke('moveMacro', ...args)).rejects.toThrow()
+    }
+    blocked = true
+    await expect(invoke('moveMacro', device.id, 'm1', 'm2')).rejects.toThrow()
+    expect(service.moveMacro).not.toHaveBeenCalled()
+    blocked = false
+    await invoke('moveMacro', device.id, 'm1', 'm2')
+    expect(service.moveMacro).toHaveBeenCalledExactlyOnceWith(device.id, 'm1', 'm2')
   })
 
   it('allows moving a server only as a write with two IDs', async () => {

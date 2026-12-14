@@ -61,6 +61,7 @@ export interface DeviceRailApi extends DeviceTransferApi {
   finishStartup(editorId:string):Promise<void>
   save(device:RailDevice, selection?:DeviceStartupSelection):Promise<DeviceSnapshotEntry>
   setFavorite(deviceId:string, favorite:boolean):Promise<DeviceSnapshotEntry>
+  moveMacro(deviceId:string, macroId:string, targetId:string):Promise<void>
   moveDevice(deviceId:string, targetId:string):Promise<void>
   remove(deviceId:string):Promise<void>
   refresh(deviceId?:string):Promise<void>

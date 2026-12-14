@@ -3,7 +3,7 @@ import {missingLoginSettings, requestAuthMode, usesEnvironmentLogin, validPostRa
 import {PostRailRunError, requestOptions} from './request-options'
 import {extendedBody, type BodyTemplate, type RenderText, type OpenFile} from './body'
 import { isPostRailMethod, supportsPostRailBodyModes, type PrEnv, type PrLibrary, type PrRequest } from '../../shared/postrail'
-import { postRailRepeatVariables, repeatListSize, validPostRailCount, type PrStart } from '../../shared/postrail-run'
+import { generatedBodyKeys, postRailRepeatVariables, repeatListSize, validPostRailCount, type PrStart } from '../../shared/postrail-run'
 
 export {PostRailRunError} from './request-options'
 
@@ -111,6 +111,9 @@ export function prepareRun(input: PrStart, library: PrLibrary, defaultTimeoutMs:
     invalid('반복 값 목록의 항목 수를 반복 횟수와 맞춰 주세요.')
   }
   const available=new Map(rows.map(row=>[row.name,row.values?.[0] ?? row.next]))
+  // Keep explicit user-defined keys from older libraries working.
+  const generated=request.method==='POST' ? generatedBodyKeys.filter(key=>!available.has(key) && !Object.hasOwn(variables,key)) : []
+  for (const key of generated) available.set(key,'')
   const used=new Set<string>()
   function compileBody(template:string):RenderText {
     const references=[...template.matchAll(/\$\{([^{}]*)\}/g)]
@@ -159,7 +162,8 @@ export function prepareRun(input: PrStart, library: PrLibrary, defaultTimeoutMs:
     withJsonHeader(headers,initial)
     body={render:used.size ? render : ()=>initial}
   } else body=extendedBody(request,headers,expandRequest,compileBody,openFile)
-  if ((used.size || input.count!=='1') && !saved) invalid('인덱스 또는 반복을 사용하려면 요청을 먼저 저장하세요.')
+  const generatedKeys=generated.filter(key=>used.has(key))
+  if ((used.size>generatedKeys.length || input.count!=='1') && !saved) invalid('인덱스 또는 반복을 사용하려면 요청을 먼저 저장하세요.')
   const repeatLists:{name:string,values:string[]}[]=[]
   const counterNames:string[]=[]
   for (const {name,values} of rows) {
@@ -200,7 +204,7 @@ export function prepareRun(input: PrStart, library: PrLibrary, defaultTimeoutMs:
       login = { url:loginUrl.href, headers:loginHeaders, body:loginBody }
     }
   }
-  return { request, env, timeoutMs, counterNames, repeatLists, url:url.href, headers, body, login, httpTargets, httpDisplay, destinations, total:BigInt(input.count) }
+  return { request, env, timeoutMs, counterNames, repeatLists, generatedKeys, url:url.href, headers, body, login, httpTargets, httpDisplay, destinations, total:BigInt(input.count) }
 }
 
 export type PreparedRun = ReturnType<typeof prepareRun>

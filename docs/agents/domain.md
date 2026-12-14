@@ -7,7 +7,7 @@
 | --- | --- |
 | TermRail 서버 그룹·패널, PostRail 그룹·본문 도구, TermRail·FileRail 서버 복제와 DeviceRail 매크로 복제 (2.4.0) | [선택한 시안·복제 기준·검증 경로](../superpowers/plans/2026-12-14-workrail-240.md) |
 | PostRail 반복 횟수와 DeviceRail 서버 순서·복사 (2.3.0) | [저장과 실행 경계](../design/architecture.md#postrail-반복-요청과-devicerail-서버-목록-230) · [반복 POST 예시](../release/user-guide.md#postrail에서-반복-post-보내기) · [서버 설정 복사](../release/user-guide.md#서버-순서-바꾸기와-등록-설정-복사하기) |
-| 모든 메뉴의 드롭다운·팝업과 PostRail 편집 화면 | [공통 UI 기준](../design/shared-controls.md) · [PostRail 2.3.0 편집 화면](../design/postrail-230-controls.md) |
+| 모든 메뉴의 드롭다운·팝업·순서 변경 손잡이와 PostRail 편집 화면 | [공통 UI 기준](../design/shared-controls.md) · [PostRail 2.3.0 편집 화면](../design/postrail-230-controls.md) |
 | WorkRail 2.0.0 FileRail 및 메뉴 개인화 | [FileRail 승인 설계](../superpowers/specs/2026-12-08-filerail.md) · [메뉴 동작 합의 및 화면 선택](../design/workrail-menu-preferences-200.md) · [구현 경계와 구조도](../design/architecture.md#filerail과-메뉴-설정-200) · [사용 안내](../release/user-guide.md#filerail로-파일-전송하기) |
 | 네 언어 표시와 Apple Silicon Mac 지원 (1.9.0) | [구현 계획](../superpowers/plans/2026-12-08-locales-macos.md) · [소스 위치와 검증 범위](../implementation/2026-12-08-locales-macos.md) |
 | 메뉴별 도움말 탐색·상세 글·과거 릴리즈 노트 분류 | [1.6.1 승인 설계](../superpowers/specs/2026-12-01-help-release-1.6.1-design.md) · [화면 시안](../design/mockups/help-release-1.6.1.html) · [구현 및 검증](../implementation/2026-12-01-help-release-1.6.1.md) |

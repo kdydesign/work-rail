@@ -77,8 +77,8 @@ export function registerPostRailIpc(window: BrowserWindow, rendererUrl: string, 
 
   function getRunner() {
     return runner ??= new PostRailRunner({
-      read: () => getStore().read(),
-      reserveVariables: (id,names) => getStore().reserveVariables(id,names),
+      read: environmentId => getStore().read(environmentId),
+      reserveVariables: (id,names,env) => getStore().reserveVariables(id,names,env),
       openFile: (id,file) => getStore().openFile(id,file),
     }, transportFor, 30_000, changed)
   }

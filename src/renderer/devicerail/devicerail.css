@@ -121,9 +121,6 @@
   border-radius: 6px;
   background: transparent;
 }
-.device-icon-button.device-grip { width: 22px; cursor: grab; }
-.device-icon-button.device-grip:active { cursor: grabbing; }
-.device-icon-button.device-grip[aria-disabled="true"] { cursor: default; opacity: .5; }
 .device-icon-button:hover:enabled { background: var(--hover); color: var(--text); }
 .device-icon-button.workrail-favorite[aria-pressed="true"] { background: transparent; border-color: transparent; }
 .device-icon-button.workrail-favorite[aria-pressed="true"]:hover:enabled { background: var(--hover); }
@@ -172,25 +169,26 @@
 .device-action-bar { margin-top: 6px; }
 .device-action-bar .workrail-control, .device-toolbar .workrail-control, .device-macro-row .workrail-control { min-height: 30px; }
 .device-section-head { margin: 0 0 4px; }
-.device-section-head h4, .device-run-history h4 { margin: 0 0 4px; font-size: 13px; }
+.device-section-head h4 { margin: 0; font-size: 14px; }
 .device-macro-list { padding: 0; margin: 0; list-style: none; }
 .device-macro-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) repeat(4, auto);
+  grid-template-columns: auto minmax(0, 1fr) repeat(4, auto);
   align-items: center;
-  gap: 3px;
-  padding-block: 3px;
+  gap: 1px 3px;
+  padding-block: 8px;
 }
-.device-macro-name { font-size: 13px; }
+.device-macro-row + .device-macro-row { border-top: 1px solid var(--border); }
+.device-macro-row:last-child { padding-bottom: 2px; }
+.device-macro-name { padding-inline-start: 4px; font-size: 13px; font-weight: 500; }
 .device-macro-row .workrail-primary { gap: 4px; margin-inline-start: 4px; }
-.device-run-history { margin-top: 8px; }
-.device-macro-result { border-top: 1px solid var(--border); font-size: 12px; }
+.device-macro-result { grid-column: 2 / -1; min-width: 0; margin-top: 3px; font-size: 12px; }
 .device-macro-result summary {
   display: flex;
   align-items: center;
   gap: 6px;
-  min-height: 34px;
-  padding: 4px;
+  min-height: 24px;
+  padding: 1px 5px 1px 1px;
   border-radius: 4px;
   cursor: pointer;
   list-style: none;
@@ -200,10 +198,10 @@
 .device-macro-result summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .device-macro-result summary > svg { flex: none; color: var(--muted); }
 .device-macro-result[open] summary > svg { transform: rotate(90deg); }
-.device-result-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.device-result-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; color: var(--muted); }
 .device-macro-result time { font-variant-numeric: tabular-nums; }
 .device-macro-result summary time { margin-inline-start: auto; flex: none; color: var(--muted); font-size: 11px; }
-.device-run-history .device-result-badge {
+.device-macro-result .device-result-badge {
   --result-color: var(--muted);
   color: var(--result-color);
   border-color: color-mix(in srgb, var(--result-color) 48%, transparent);
@@ -213,7 +211,7 @@
 .device-result-badge[data-phase="succeeded"] { --result-color: var(--workrail-status-green); }
 .device-result-badge[data-phase="failed"] { --result-color: var(--workrail-status-error); }
 .device-result-badge[data-phase="uncertain"] { --result-color: var(--warning-text); }
-.device-result-body { padding: 0 4px 10px 24px; }
+.device-result-body { margin: 6px 0 3px 7px; border-inline-start: 1px solid var(--control-border); padding: 0 3px 0 14px; }
 .device-result-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; }
 .device-result-meta > div { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
 .device-result-meta dt { flex: none; color: var(--muted); }
@@ -235,7 +233,7 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.device-result-body .device-code { max-height: 32em; }
+.device-result-body .device-code { max-height: 32em; background: color-mix(in srgb, var(--page) 80%, transparent); }
 .device-code[data-empty="true"] { color: var(--muted); }
 .device-favorites-list { list-style: none; padding: 0; margin: 0; }
 .device-favorites-list > li {

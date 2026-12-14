@@ -116,3 +116,35 @@ it('creates an independent editable registration with service alerts and macros,
   expect(value.devices[2].id).not.toBe(source.id)
   expect(api.pickStartup).not.toHaveBeenCalled()
 })
+
+it('moves a macro with its open result and does not run it or move a server', async () => {
+  const value=snapshot()
+  value.devices[0]={...device,macros:[...device.macros,{id:'ver',name:'버전',commands:'node -v'}]}
+  value.macroState.qa={runs:[{id:'done',deviceId:'qa',deviceName:device.name,macroId:'ver',macroName:'버전',
+    host:device.host,port:22,phase:'succeeded',startedAt:1,finishedAt:2,stdout:'v24',stderr:'',truncated:false}]}
+  const {api}=setup(value)
+  const grip=await screen.findByRole('button',{name:'버전 순서 변경'})
+  const other=screen.getByRole('button',{name:'작업 경로 수정'}).closest('li')!
+  const row=grip.closest('li')!
+  expect(other.querySelector('summary')).toBeNull()
+  fireEvent.click(within(row).getByText('결과'))
+  const dataTransfer={setData:vi.fn()}
+  fireEvent.dragStart(grip,{dataTransfer})
+  fireEvent.dragOver(other,{dataTransfer})
+  expect(other).toHaveAttribute('data-drop','before')
+  fireEvent.drop(other,{dataTransfer})
+  await waitFor(()=>expect(row.nextElementSibling).toBe(other))
+  expect(within(row).getByText('v24')).toBeVisible()
+  expect(api.moveMacro).toHaveBeenCalledWith('qa','ver','info')
+  grip.focus()
+  fireEvent.keyDown(grip,{key:'ArrowDown'})
+  await waitFor(()=>expect(other.nextElementSibling).toBe(row))
+  expect(grip).toHaveFocus()
+  api.moveMacro.mockRejectedValueOnce(new Error('저장 실패'))
+  fireEvent.keyDown(grip,{key:'ArrowUp'})
+  expect(await screen.findByRole('alert')).toHaveTextContent('저장 실패')
+  expect(other.nextElementSibling).toBe(row)
+  expect(within(row).getByText('v24')).toBeVisible()
+  expect(api.moveDevice).not.toHaveBeenCalled()
+  expect(api.runMacro).not.toHaveBeenCalled()
+})

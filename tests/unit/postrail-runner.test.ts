@@ -4,7 +4,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { PostRailRunner } from '../../src/main/postrail/runner'
 import type { PrEnv, PrRequest } from '../../src/shared/postrail'
 import {environmentLoginErrors} from '../../src/shared/postrail-environment'
-import { postRailBusy, usesPostRailIndex } from '../../src/shared/postrail-run'
+import { postRailBusy, usesPostRailBodyKey } from '../../src/shared/postrail-run'
 
 const cleanup: (() => Promise<void>)[] = []
 afterEach(async () => { for (const close of cleanup.splice(0).reverse()) await close() })
@@ -189,9 +189,9 @@ it('times out a stalled response body, records an uncertain attempt and does not
 })
 
 it('counts only POST body string values as index references', () => {
-  expect(usesPostRailIndex({method:'POST',body:'{"${index}":"value"}'})).toBe(false)
-  expect(usesPostRailIndex({method:'POST',body:'{"item":[{"name":"a${index}"}]}'})).toBe(true)
-  expect(usesPostRailIndex({method:'GET',body:'{"name":"${index}"}'})).toBe(false)
+  expect(usesPostRailBodyKey({method:'POST',body:'{"${index}":"value"}'})).toBe(false)
+  expect(usesPostRailBodyKey({method:'POST',body:'{"item":[{"name":"a${index}"}]}'})).toBe(true)
+  expect(usesPostRailBodyKey({method:'GET',body:'{"name":"${index}"}'})).toBe(false)
 })
 
 it('fences a pending login on logout and discards an expired server token before sending', async () => {

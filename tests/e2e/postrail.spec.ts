@@ -1,7 +1,7 @@
 import {once} from 'node:events'
 import {writeFile, rm} from 'node:fs/promises'
 import {createServer, type ServerResponse} from 'node:http'
-import type {AddressInfo} from 'node:net'
+import {isIP,type AddressInfo} from 'node:net'
 import type {ElectronApplication, Locator, Page} from 'playwright'
 import {expect, test} from './fixture'
 
@@ -685,5 +685,63 @@ test('scrolls long requests and responses independently after resizing and openi
   } finally {
     server.closeAllConnections()
     await new Promise<void>((resolve,reject) => server.close(error => error ? reject(error) : resolve()))
+  }
+})
+
+test('completes POST address variables and resumes numbers for the selected environment',async({desktop:{app,page}},testInfo)=>{
+  const received:{id:string,v4:string,v6:string}[]=[]
+  const server=createServer(async(req,res)=>{
+    const chunks:Buffer[]=[]
+    for await(const chunk of req) chunks.push(Buffer.from(chunk))
+    received.push(JSON.parse(Buffer.concat(chunks).toString()))
+    res.end('ok')
+  })
+  server.listen(0,'127.0.0.1')
+  await once(server,'listening')
+  const url='http://127.0.0.1:'+(server.address() as AddressInfo).port+'/samples'
+  const consent=await observeConsent(app,[url])
+  try {
+    await page.evaluate(async url=>{
+      const api=window.postRail!
+      for(const name of ['QA B','QA A']) await api.mutate({type:'env.save',environment:{
+        id:'',name,variables:{},apiOrigin:'',loginUrl:'',loginHeaders:{},loginBody:'',tokenPath:'token',
+        tokenHeader:'Authorization',tokenPrefix:'Bearer ',
+      }})
+      await api.mutate({type:'request.save',request:{id:'',groupId:null,name:'주소 테스트',method:'POST',url,
+        headers:{},body:'',useAuth:false,timeoutMs:null,nextIndex:'1',favorite:false}})
+    },url)
+    await page.getByRole('navigation',{name:'WorkRail 도구'}).getByRole('button',{name:'PostRail',exact:true}).click()
+    const body=page.getByLabel('JSON 요청 본문')
+    await body.fill('{"id":"${index}","v4":"${env_ipv4}","v6":"${env_ip')
+    await page.getByRole('option',{name:'env_ipv6'}).click()
+    await body.pressSequentially('"}')
+    await expect(body).toHaveValue('{"id":"${index}","v4":"${env_ipv4}","v6":"${env_ipv6}"}')
+    await page.getByRole('button',{name:'POST 본문 내장 변수'}).hover()
+    await expect(page.getByRole('tooltip')).toContainText('${env_ipv4}')
+    await page.screenshot({path:testInfo.outputPath('postrail-builtins.png')})
+    await page.getByLabel('반복 보내기',{exact:true}).check()
+    await page.getByLabel('횟수',{exact:true}).fill('3')
+    await page.getByRole('button',{name:'3회 보내기'}).click()
+    await expect(page.getByText('인덱스 4 – 6',{exact:true})).toBeVisible()
+    const select=async(name:string)=>{
+      await page.getByRole('combobox',{name:'실행 환경 선택'}).click()
+      await page.getByRole('option',{name,exact:true}).click()
+    }
+    await select('QA B')
+    await expect(page.getByText('인덱스 1',{exact:true})).toBeVisible()
+    await page.getByRole('button',{name:'보내기',exact:true}).click()
+    await expect(page.getByText('인덱스 2',{exact:true})).toBeVisible()
+    await select('QA A')
+    await expect(page.getByLabel('1행 다음 번호')).toHaveValue('4')
+    expect(received.map(row=>row.id)).toEqual(['1','2','3','1'])
+    for (const {v4,v6} of received) {
+      expect(isIP(v4)).toBe(4)
+      expect(isIP(v6)).toBe(6)
+    }
+  } finally {
+    await consent.evaluate(value=>value.restore())
+    await consent.dispose()
+    server.closeAllConnections()
+    server.close()
   }
 })

@@ -763,3 +763,42 @@ it('sends the edited list with a derived count from the popup',async()=>{
   await waitFor(()=>expect(c.start).toHaveBeenCalledWith(expect.objectContaining({savedRepeatCount:'2',repeatVariables:rows,body:'{"name":"${name}"}'}),'dev','2'))
   expect(c.mutate).toHaveBeenCalledWith({type:'request.repeat',id:first.id,variables:rows,baseRepeatVariables:[rows[0]]})
 })
+
+it('explains built-ins beside repeat and completes them in single POST body text only',async()=>{
+  const c=controller()
+  render(<RequestEditor postrail={c} request={first}/>)
+  const help=screen.getByRole('button',{name:'POST 본문 내장 변수'})
+  fireEvent.focus(help)
+  const tip=await screen.findByRole('tooltip')
+  for(const key of ['index','env_ipv4','env_ipv6']) expect(tip).toHaveTextContent('${'+key+'}')
+  fireEvent.blur(help)
+  const field=screen.getByLabelText('JSON 요청 본문')
+  const prefix='{"ip":"${env_ip'
+  fireEvent.change(field,{target:{value:prefix+'"}',selectionStart:prefix.length,selectionEnd:prefix.length}})
+  expect(screen.getByRole('option',{name:'env_ipv4'})).toBeVisible()
+  fireEvent.keyDown(field,{key:'ArrowDown'})
+  fireEvent.keyDown(field,{key:'Enter'})
+  expect(field).toHaveValue('{"ip":"${env_ipv6}"}')
+  ;(field as HTMLTextAreaElement).setSelectionRange(prefix.length,prefix.length)
+  fireEvent.click(field)
+  expect(screen.queryByRole('listbox',{name:'본문 변수 자동완성'})).toBeNull()
+  fireEvent.click(screen.getByRole('button',{name:'보내기'}))
+  await waitFor(()=>expect(c.start).toHaveBeenCalledOnce())
+  fireEvent.change(screen.getByLabelText('요청 URL'),{target:{value:'https://example.test/${env_ip'}})
+  expect(screen.queryByRole('option',{name:'env_ipv4'})).toBeNull()
+})
+
+it('isolates unsaved next numbers while sharing request text when switching environments',()=>{
+  const c=controller()
+  const a={...first,savedRepeatCount:'1'}
+  const b={...a,nextIndex:'1'}
+  const other={...c,library:{...library,environmentId:'test',environments:[...library.environments,{...library.environments[0],id:'test'}],requests:[b]}}
+  const app=render(<RequestEditor postrail={c} request={a}/>)
+  fireEvent.change(screen.getByLabelText('1행 다음 번호'),{target:{value:'99'}})
+  fireEvent.change(screen.getByLabelText('JSON 요청 본문'),{target:{value:'{"id":"${index}"}'}})
+  app.rerender(<RequestEditor postrail={other} request={b}/>)
+  expect(screen.getByLabelText('1행 다음 번호')).toHaveValue('1')
+  expect(screen.getByLabelText('JSON 요청 본문')).toHaveValue('{"id":"${index}"}')
+  app.rerender(<RequestEditor postrail={c} request={a}/>)
+  expect(screen.getByLabelText('1행 다음 번호')).toHaveValue('99')
+})

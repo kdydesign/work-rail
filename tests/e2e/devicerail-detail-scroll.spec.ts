@@ -111,3 +111,27 @@ test('live stdout follows the newest line until the user reads another result or
   await expect(panel.locator('details')).toHaveCount(0)
   expect(await panel.evaluate(el=>el.scrollTop)).toBe(0)
 })
+
+test('keeps the active output in view when another macro is below it', async ({desktop:{app,page}}, info) => {
+  const state = snapshot()
+  await publish(app,state)
+  await page.setViewportSize({width:1400,height:920})
+  await page.getByRole('navigation',{name:'WorkRail 도구'}).getByRole('button',{name:'DeviceRail'}).click()
+  const panel = page.getByRole('region',{name:'장비 매크로'})
+  const rows = panel.locator('.device-macro-row')
+  await expect(rows).toHaveCount(3)
+  const runs = state.macroState.local.runs
+  const current = runs.splice(1,1)[0]
+  runs.push(current)
+  Object.assign(current,{id:'active',phase:'running',finishedAt:undefined,stdout:'Filesystem     Size   Used   Avail   Use%\n/dev/root      120G    46G     74G    38%'})
+  await publish(app,state)
+  const output = rows.nth(1).locator('pre')
+  await expect(output).toBeVisible()
+  await panel.screenshot({path:info.outputPath('macro-results.png')})
+  current.stdout = '진행 중\n'.repeat(100) + '최신 출력'
+  await publish(app,state)
+  await expect(output).toContainText('최신 출력')
+  expect((await output.boundingBox())!.y + (await output.boundingBox())!.height)
+    .toBeLessThanOrEqual((await panel.boundingBox())!.y + (await panel.boundingBox())!.height + 1)
+  expect(await panel.evaluate(el=>el.scrollHeight-el.clientHeight-el.scrollTop)).toBeGreaterThan(10)
+})

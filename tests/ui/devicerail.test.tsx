@@ -280,7 +280,7 @@ it('binds changed host-key approval to the pending fingerprint and shows uncerta
   value.macroState.qa = { runs:[{...run, phase:'uncertain', finishedAt:Date.now(), stdout:'일부 출력', stderr:'연결 종료', truncated:true}] }
   changed()
   await waitFor(() => expect(screen.queryByRole('form', {name:'호스트 키 확인'})).toBeNull())
-  const history = within(screen.getByRole('region', {name:'매크로 실행 기록'}))
+  const history = within(screen.getByRole('button', {name:'작업 경로 수정'}).closest('li')!)
   expect(history.getByText('결과 확인 필요', { selector: 'summary *' })).toBeVisible()
   expect(await screen.findByText('일부 출력')).toBeVisible()
   expect(screen.getByText('출력이 길어 일부만 표시합니다.')).toBeVisible()

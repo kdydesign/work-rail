@@ -181,7 +181,7 @@ it('keeps newer server settings when toggling a favorite from a stale list, even
   expect(list.getByRole('button', { name: 'QA-04 즐겨찾기 추가' })).toBeVisible()
   expect(page.getByRole('button', { name: 'QA-04 날짜 실행' })).toBeVisible()
   expect(within(page.getByRole('region', {name:'SSH 검사 결과'})).getByText('미확인')).toBeVisible()
-  expect(page.queryByRole('region', {name:'매크로 실행 기록'})).toBeNull()
+  expect(page.queryByText('결과', {selector:'summary span'})).toBeNull()
 })
 
 it('edits and deletes the clicked row without selecting it and returns focus after cancelling', async () => {

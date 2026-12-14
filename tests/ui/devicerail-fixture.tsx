@@ -43,6 +43,12 @@ export function deviceBridge(value = snapshot()) {
       value.devices = next.id ? value.devices.map(item => item.id === next.id ? committed : item) : [...value.devices, committed]
       return entry(committed)
     }),
+    moveMacro: vi.fn(async (id:string, macroId:string, targetId:string) => {
+      const macros = value.devices.find(device => device.id === id)!.macros
+      const from = macros.findIndex(item => item.id === macroId)
+      const to = macros.findIndex(item => item.id === targetId)
+      macros.splice(to, 0, ...macros.splice(from, 1))
+    }),
     moveDevice: vi.fn(async (id: string, targetId: string) => {
       const from = value.devices.findIndex(device => device.id === id)
       const to = value.devices.findIndex(device => device.id === targetId)

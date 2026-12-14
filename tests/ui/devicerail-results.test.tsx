@@ -32,8 +32,8 @@ function Panel({ qaRuns, devRuns = [], device = qa }: { qaRuns: DeviceMacroRun[]
 }
 
 function summary(macro: string) {
-  const history = within(screen.getByRole('region', { name: '매크로 실행 기록' }))
-  return history.getByText(macro, { exact: false, selector: 'summary, summary *' }).closest('summary')!
+  const row = screen.getByRole('button', {name:macro + ' 수정'}).closest('li')!
+  return row.querySelector('summary')!
 }
 
 function output(label: string, result: HTMLElement) {
@@ -47,7 +47,7 @@ it('keeps all results collapsed when the system clock moves backwards', () => {
   expect(summary('버전 확인').closest('details')).not.toHaveAttribute('open')
 })
 
-it('shows the captured endpoint, finish time, exit code and standard output under the results heading when opened', async () => {
+it('shows the captured endpoint, finish time, exit code and standard output inside the corresponding macro when opened', async () => {
   render(<Panel qaRuns={[health, version]}/>)
   const line = summary('버전 확인')
   const result = line.closest('details')!
@@ -66,7 +66,7 @@ it('shows the captured endpoint, finish time, exit code and standard output unde
   expect(body.getByText('종료').nextElementSibling?.querySelector('time')).toHaveAttribute('datetime', '2026-11-28T06:42:10.000Z')
   expect(body.getByText('실행 결과').nextElementSibling).toHaveTextContent(/^성공 · 종료 코드 0$/)
   expect(output('표준 출력', result)).toBe('v24.22.3\nsecond line\n')
-  expect(screen.getByRole('heading', { name: '결과' })).toBeVisible()
+  expect(within(line).getByText('결과')).toBeVisible()
   expect(within(result).queryByRole('heading', {name:'표준 오류'})).toBeNull()
 })
 
@@ -140,13 +140,11 @@ it('keeps keyboard focus on the same summary when the command finishes', async (
   const { rerender } = render(<Panel qaRuns={[health, running]}/>)
   screen.getByRole('button', { name: '버전 확인 삭제' }).focus()
   await user.tab()
-  expect(summary('상태 확인')).toHaveFocus()
-  await user.tab()
   expect(summary('버전 확인')).toHaveFocus()
   rerender(<Panel qaRuns={[health, version]}/>)
   expect(summary('버전 확인')).toHaveFocus()
   await user.tab({shift:true})
-  expect(summary('상태 확인')).toHaveFocus()
+  expect(screen.getByRole('button',{name:'QA-03 버전 확인 실행'})).toHaveFocus()
 })
 
 it('starts with collapsed results when the selected server changes', async () => {

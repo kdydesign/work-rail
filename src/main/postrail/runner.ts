@@ -1,14 +1,19 @@
-import { randomUUID } from 'node:crypto'
+import { randomBytes, randomUUID } from 'node:crypto'
 import {PostRailConsole} from './console'
 import {loginCredentialNames, requestCredentials, sensitiveName} from './diagnostics'
 import {safeDraftMessage, type PrDraftProblem} from '../../shared/postrail-console'
 import { isPostRailMethod, type PrEnv, type PrFile, type PrLibrary, type PrMethod } from '../../shared/postrail'
-import { postRailBusy, validPostRailCount, type PrDetail, type PrRow, type PrRunState, type PrStart } from '../../shared/postrail-run'
+import { type GeneratedBodyKey, postRailBusy, validPostRailCount, type PrDetail, type PrRow, type PrRunState, type PrStart } from '../../shared/postrail-run'
 import { PostRailRunError, prepareRun, setHeader, type ConsentDestination, type HttpTarget, type PreparedRun } from './prepare'
 import { PostRailResults } from './results'
 import { login, LoginFailure, sendRequest, type PostRailFetch } from './transport'
 
 export { PostRailRunError } from './prepare'
+
+const generate:Record<GeneratedBodyKey,()=>string>={
+  env_ipv4:()=>randomBytes(4).join('.'),
+  env_ipv6:()=>randomBytes(16).toString('hex').match(/.{4}/g)!.join(':'),
+}
 
 interface AuthorizedStart extends PrStart {
   allowPlaintext?:boolean
@@ -16,8 +21,8 @@ interface AuthorizedStart extends PrStart {
 }
 
 interface RunStore {
-  read(): PrLibrary
-  reserveVariables(id:string,names:string[]):Record<string,string>
+  read(environmentId?:string): PrLibrary
+  reserveVariables(id:string,names:string[],environmentId:string):Record<string,string>
   openFile?(id:string,file:PrFile):()=>Promise<Blob>
 }
 
@@ -110,7 +115,7 @@ export class PostRailRunner {
     if (this.closing) throw new PostRailRunError('PostRail을 종료하는 중입니다.')
     if (postRailBusy(this.current.phase)) throw new PostRailRunError('현재 실행이 끝난 뒤 다시 보내세요.')
     if (!input || typeof input !== 'object') throw new PostRailRunError('요청 입력을 확인하세요.')
-    return prepareRun(input, this.store.read(), this.defaultTimeoutMs, !!this.token(input.environmentId), this.store.openFile?.bind(this.store))
+    return prepareRun(input, this.store.read(input.environmentId), this.defaultTimeoutMs, !!this.token(input.environmentId), this.store.openFile?.bind(this.store))
   }
 
   preview(input:PrStart) {
@@ -194,7 +199,7 @@ export class PostRailRunner {
         }
         let values:Record<string,string>={}
         if (run.counterNames.length) {
-          try { values=this.store.reserveVariables(run.request.id,run.counterNames) }
+          try { values=this.store.reserveVariables(run.request.id,run.counterNames,run.env.id) }
           catch { throw new PostRailRunError('다음 번호를 저장할 수 없어 발송을 중지했습니다.') }
         }
         if (run.repeatLists.length) {
@@ -202,6 +207,7 @@ export class PostRailRunner {
           const offset=Number(number-1n)
           values={...values,...Object.fromEntries(run.repeatLists.map(row=>[row.name,row.values[offset]]))}
         }
+        for (const key of run.generatedKeys) values[key]=generate[key]()
         const body=run.body.render(values,files)
         this.console.write(context, '요청 전송', {iteration:String(number)})
         const requestSecrets=protectedLists.length ? [...secrets,...protectedLists.map(row=>values[row.name])] : secrets

@@ -2,11 +2,13 @@ import {useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type M
 import {ChevronRight, Ellipsis, FolderPlus, Plus, Server} from 'lucide-react'
 import {tr} from '../../shared/locale'
 import type {CommandMenuState} from '../components/CommandMenu'
+import {OrderGrip} from '../components/OrderGrip'
 import {IconButton} from '../components/Icon'
 import {profileDragType} from './TerminalTree'
 import type {Library, Profile, ServerGroup} from './layout'
 
 type GroupEdit = {anchor: HTMLElement; group?: ServerGroup; remove?: boolean}
+const serverOrderType = 'application/x-termrail-server-order'
 const groupDragType = 'application/x-termrail-group'
 
 function GroupDialog({edit, library, persist, close}: {
@@ -78,21 +80,23 @@ export function ServerList({active, library, renderProfile, persist, popup, repo
 }) {
   const [edit, setEdit] = useState<GroupEdit | null>(null)
   const [target, setTarget] = useState<string | null>(null)
-  useEffect(() => {if (!active) {setEdit(null); setTarget(null)}}, [active])
+  const [drag, setDrag] = useState<{type: 'group' | 'server'; id: string} | null>(null)
+  function stopDrag() {setDrag(null); setTarget(null)}
+  useEffect(() => {if (!active) {setEdit(null); stopDrag()}}, [active])
   const {groups = [], profiles} = library
   const members = new Map<string | undefined, Profile[]>()
-  if (groups.length) for (const profile of profiles) {
+  for (const profile of profiles) {
     const list = members.get(profile.groupId)
     if (list) list.push(profile)
     else members.set(profile.groupId, [profile])
   }
-  const movedHeading = useRef<HTMLButtonElement | null>(null)
+  const movedButton = useRef<HTMLButtonElement | null>(null)
   useLayoutEffect(() => {
-    if (movedHeading.current && document.activeElement === document.body) movedHeading.current.focus()
-    movedHeading.current = null
-  }, [library.groups])
+    if (movedButton.current && document.activeElement === document.body) movedButton.current.focus()
+    movedButton.current = null
+  }, [library])
   function update(next: Library) {
-    try {persist(next)} catch (cause) {movedHeading.current = null; report(cause instanceof Error ? cause.message : tr('저장할 수 없습니다.'))}
+    try {persist(next)} catch (cause) {movedButton.current = null; report(cause instanceof Error ? cause.message : tr('저장할 수 없습니다.'))}
   }
   function move(id: string, to: number) {
     const from = groups.findIndex(g => g.id === id)
@@ -101,9 +105,61 @@ export function ServerList({active, library, renderProfile, persist, popup, repo
     ordered.splice(to, 0, ...ordered.splice(from, 1))
     update({...library, groups:ordered})
   }
+  function moveServer(id: string, groupId: string | undefined, neighbor?: Profile, grip?: HTMLButtonElement) {
+    const from = profiles.findIndex(p => p.id === id)
+    const profile = profiles[from]
+    if (!profile || neighbor?.id === id || (!neighbor && profile.groupId === groupId)) return
+    const ordered = [...profiles]
+    ordered.splice(from, 1)
+    const moved = {...profile, groupId}
+    if (neighbor) {
+      const to = ordered.indexOf(neighbor)
+      if (to < 0) return
+      const after = profile.groupId === groupId && from < to
+      ordered.splice(to + Number(after), 0, moved)
+    } else {
+      const last = members.get(groupId)?.at(-1)
+      ordered.splice(last ? ordered.indexOf(last) + 1 : from, 0, moved)
+    }
+    movedButton.current = grip ?? null
+    update({...library, profiles:ordered, groups:groups.map(g => g.id === groupId && g.collapsed ? {...g,collapsed:false} : g)})
+  }
+  const source = drag?.type === 'server' ? profiles.find(p => p.id === drag.id) : undefined
+  function serverRow(profile: Profile, index: number, siblings: Profile[]) {
+    const show = source && source.id !== profile.id && target === profile.id
+    return <div className="termrail-server-row workrail-order-row" key={profile.id}
+      data-drop={show ? (source.groupId === profile.groupId && siblings.indexOf(source) < index ? 'after' : 'before') : undefined}
+      onDragOver={event => {
+        if (!source) return
+        event.preventDefault()
+        event.stopPropagation()
+        event.dataTransfer.dropEffect = 'move'
+        setTarget(profile.id)
+      }}
+      onDrop={event => {
+        if (!source) return
+        event.preventDefault()
+        event.stopPropagation()
+        stopDrag()
+        moveServer(source.id, profile.groupId, profile)
+      }}>
+      <OrderGrip name={profile.name} id={profile.id} dragType={serverOrderType} enabled={siblings.length > 1 || groups.length > 0}
+        onStart={() => setDrag({type:'server',id:profile.id})} onEnd={stopDrag}
+        onStep={(direction,button) => {
+          const neighbor = siblings[index + direction]
+          if (neighbor) moveServer(profile.id, profile.groupId, neighbor, button)
+        }}/>
+      {renderProfile(profile)}
+    </div>
+  }
   function section(group: ServerGroup | undefined, index: number) {
     const name = group?.name ?? tr('미분류')
     const key = group?.id ?? ''
+    function step(direction: number, button: HTMLButtonElement) {
+      if (!group || !groups[index + direction]) return
+      movedButton.current = button
+      move(group.id, index + direction)
+    }
     function menu(event: MouseEvent<HTMLElement> | KeyboardEvent<HTMLElement>) {
       if (!group) return
       const anchor = event.currentTarget
@@ -113,42 +169,38 @@ export function ServerList({active, library, renderProfile, persist, popup, repo
         [tr('그룹 삭제'), () => setEdit({anchor,group,remove:true})],
       ])
     }
-    return <div key={key} className="termrail-server-group" role="group" aria-label={name}
-      data-target={key === target || undefined}
+    const groupDrag = drag?.type === 'group'
+    const over = key === target
+    return <div key={key} className="termrail-server-group workrail-order-row" role="group" aria-label={name}
+      data-drop={group && groupDrag && over && drag.id !== key
+        ? (groups.findIndex(g => g.id === drag.id) < index ? 'after' : 'before') : undefined}
+      data-target={over && !groupDrag || undefined}
       onDragOver={event => {
-        const types = event.dataTransfer.types
-        if (!types.includes(profileDragType) && !(group && types.includes(groupDragType))) return
+        if (groupDrag ? !group : !drag && !event.dataTransfer.types.includes(profileDragType)) return
         event.preventDefault()
         event.dataTransfer.dropEffect = 'move'
         setTarget(key)
       }}
-      onDragLeave={event => {if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) setTarget(null)}}
       onDrop={event => {
         event.preventDefault()
-        setTarget(null)
-        const server = event.dataTransfer.getData(profileDragType)
-        if (!server) {
-          if (group) move(event.dataTransfer.getData(groupDragType), index)
-          return
+        stopDrag()
+        if (groupDrag) {
+          if (group) move(drag.id, index)
+        } else {
+          moveServer(drag?.id ?? event.dataTransfer.getData(profileDragType), group?.id)
         }
-        if (!profiles.some(p => p.id === server && p.groupId !== group?.id)) return
-        update({...library, profiles:profiles.map(p => p.id === server ? {...p,groupId:group?.id} : p),
-          groups:groups.map(g => g.id === group?.id ? {...g,collapsed:false} : g)})
       }}>
       <div className="termrail-group-title">
         {group ? <>
-          <button type="button" draggable aria-expanded={!group.collapsed} title={name}
-            aria-description={tr('드래그하거나 위쪽·아래쪽 화살표 키로 순서를 변경하세요.')}
+          <OrderGrip name={name} id={group.id} dragType={groupDragType} enabled={groups.length > 1}
+            onStart={() => setDrag({type:'group',id:group.id})} onEnd={stopDrag} onStep={step}/>
+          <button type="button" aria-expanded={!group.collapsed} title={name}
             onClick={() => update({...library,groups:groups.map(g => g.id === group.id ? {...g,collapsed:!g.collapsed} : g)})}
-            onDragStart={event => {event.dataTransfer.setData(groupDragType, group.id); event.dataTransfer.effectAllowed = 'move'}}
             onContextMenu={menu} onKeyDown={event => {
               if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) menu(event)
               if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
               event.preventDefault()
-              const to = index + (event.key === 'ArrowUp' ? -1 : 1)
-              if (!groups[to]) return
-              movedHeading.current = event.currentTarget
-              move(group.id, to)
+              step(event.key === 'ArrowUp' ? -1 : 1, event.currentTarget)
             }}>
             <ChevronRight size={12} aria-hidden="true"/><span>{name}</span>
           </button>
@@ -157,7 +209,7 @@ export function ServerList({active, library, renderProfile, persist, popup, repo
           </button>
         </> : <span>{name}</span>}
       </div>
-      {!group?.collapsed && members.get(group?.id)?.map(renderProfile)}
+      {!group?.collapsed && members.get(group?.id)?.map(serverRow)}
     </div>
   }
   return <>
@@ -168,8 +220,11 @@ export function ServerList({active, library, renderProfile, persist, popup, repo
       <button type="button" aria-label={tr('서버 추가')} title={tr('서버 추가')}
         onClick={event => add(event.currentTarget)}><Plus size={16} aria-hidden="true"/></button>
     </div>
-    <div className="termrail-servers" onDragEnd={() => setTarget(null)}>
-      {groups.length ? <>{groups.map(section)}{section(undefined,-1)}</> : profiles.map(renderProfile)}
+    <div className="termrail-servers" onDragEnd={stopDrag}
+      onDragLeave={event => {
+        if (!(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))) setTarget(null)
+      }}>
+      {groups.length ? <>{groups.map(section)}{section(undefined,-1)}</> : profiles.map(serverRow)}
     </div>
     {active && edit && <GroupDialog edit={edit} library={library} persist={persist} close={() => setEdit(null)}/>}
   </>

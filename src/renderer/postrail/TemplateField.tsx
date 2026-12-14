@@ -1,5 +1,6 @@
 import { tr } from '../../shared/locale'
 import {createContext,useContext,useId,useLayoutEffect,useRef,useState,type AriaAttributes,type KeyboardEvent,type MouseEvent} from 'react'
+import {generatedBodyKeys} from '../../shared/postrail-run'
 import type {PrRepeatVariable} from '../../shared/postrail'
 import {Popover,PopoverAnchor,PopoverContent} from '../components/ui/popover'
 import {JsonText,templateText} from './JsonBody'
@@ -31,7 +32,8 @@ function completionRange(value:string,caret:number) {
   const prefix=value.slice(start+2,caret)
   if (/[{}\n]/.test(prefix)) return null
   // Replace the remainder of a closed reference, preserving any path or query after it.
-  const tail=/^[^{}\n]*\}/.exec(value.slice(caret))
+  // A JSON object's closing brace doesn't close an unfinished token inside a string.
+  const tail=/^[^{}"\n]*\}/.exec(value.slice(caret))
   return {start,end:caret+(tail?.[0].length ?? 0),prefix}
 }
 
@@ -45,13 +47,20 @@ export function TemplateField({value,onValueChange,completeVariables,repeatVaria
   const [caret,setCaret]=useState<number|null>(null)
   const [selected,setSelected]=useState(0)
   const [hover,setHover]=useState<HTMLElement|null>(null)
-  const range=completeVariables && caret!==null ? completionRange(value,caret) : null
-  const choices=range && environment ? Object.keys(environment).filter(key=>key && key.toLowerCase().startsWith(range.prefix.toLowerCase())) : []
+  const canComplete=completeVariables || !!repeatVariables
+  const range=canComplete && caret!==null ? completionRange(value,caret) : null
+  const names=new Set(range && environment ? Object.keys(environment) : [])
+  if (range && repeatVariables) {
+    for (const row of repeatVariables) names.add(row.name)
+    for (const key of generatedBodyKeys) names.add(key)
+  }
+  const choices=range ? [...names].filter(key=>key && key.toLowerCase().startsWith(range.prefix.toLowerCase())) : []
   const current=Math.min(selected,choices.length-1)
   const hoverKey=hover?.dataset.variable
   const repeat=repeatVariables?.find(row=>row.name===hoverKey)
   const tip=repeat ? tr("요청 반복 변수 · 다음 값 ")+(repeat.values?.[0] ?? repeat.next) :
-    environment && hoverKey!==undefined && Object.hasOwn(environment,hoverKey) ? tr("환경 변수 · ")+environment[hoverKey] : ''
+    environment && hoverKey!==undefined && Object.hasOwn(environment,hoverKey) ? tr("환경 변수 · ")+environment[hoverKey] :
+    repeatVariables && generatedBodyKeys.some(key=>key===hoverKey) ? tr("전송할 때마다 새 주소 생성") : ''
 
   function sync() {
     if (ink.current && field.current) {
@@ -69,8 +78,16 @@ export function TemplateField({value,onValueChange,completeVariables,repeatVaria
   useLayoutEffect(()=>{
     if (current>=0) document.getElementById(listId+current)?.scrollIntoView?.({block:'nearest'})
   },[current,listId])
-  function track(control:Control) {
-    if (!completeVariables) return
+  function track(control:Control,navigation=false) {
+    if (!canComplete) return
+    // Moving through an existing body token must leave neighbouring hover tips available.
+    if (navigation && repeatVariables) {
+      const range=completionRange(control.value,control.selectionStart ?? 0)
+      if (range && control.value[range.end-1]==='}') {
+        setCaret(null)
+        return
+      }
+    }
     setCaret(control.selectionStart===control.selectionEnd ? control.selectionStart : null)
     setSelected(0)
   }
@@ -114,12 +131,12 @@ export function TemplateField({value,onValueChange,completeVariables,repeatVaria
     ref:(element:Control|null)=>{field.current=element},
     onMouseMove:point,onMouseLeave:()=>setHover(null),
     onScroll:()=>{sync();setHover(null)},onBlur:()=>{setCaret(null);setHover(null)},
-    onClick:(e:MouseEvent<Control>)=>track(e.currentTarget),
+    onClick:(e:MouseEvent<Control>)=>track(e.currentTarget,true),
     onKeyDown:keyDown,onKeyUp:(e:KeyboardEvent<Control>)=>{
-      if (['ArrowLeft','ArrowRight','Home','End'].includes(e.key)) track(e.currentTarget)
+      if (['ArrowLeft','ArrowRight','Home','End'].includes(e.key)) track(e.currentTarget,true)
     },
     'aria-controls':choices.length ? listId : undefined,'aria-activedescendant':choices.length ? listId+current : undefined,
-    'aria-autocomplete':completeVariables ? 'list' as const : undefined,
+    'aria-autocomplete':canComplete ? 'list' as const : undefined,
     onChange:(e:React.ChangeEvent<Control>)=>{setHover(null);track(e.currentTarget);onValueChange(e.currentTarget.value)}}
   return <span className={'pr-template '+(multiline?'pr-template-area ':'')+className} data-painted={painted}>
     {multiline ? <textarea {...shared} rows={rows ?? 3} wrap="off"/> : <input {...shared}/>}
@@ -130,7 +147,7 @@ export function TemplateField({value,onValueChange,completeVariables,repeatVaria
       <PopoverAnchor virtualRef={{current:choices.length ? field.current! : hover!}}/>
       <PopoverContent container={dialog} collisionBoundary={dialog ?? undefined} align="start" sideOffset={3} hideWhenDetached
         role={choices.length ? 'listbox' : 'tooltip'} id={choices.length ? listId : undefined}
-        aria-label={choices.length ? tr("환경 변수 자동완성") : undefined}
+        aria-label={choices.length ? (repeatVariables ? tr("본문 변수 자동완성") : tr("환경 변수 자동완성")) : undefined}
         className={choices.length ? 'pr-variable-options' : 'pr-variable-tip'}
         onOpenAutoFocus={e=>e.preventDefault()} onCloseAutoFocus={e=>e.preventDefault()}>
         {choices.length ? choices.map((name,i)=><div key={name} id={listId+i} role="option" aria-selected={i===current}

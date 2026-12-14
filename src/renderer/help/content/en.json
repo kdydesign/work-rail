@@ -281,7 +281,7 @@
       },
       {
         "title": "Follow a running macro",
-        "text": "The result expands when you run a macro and scrolls to the latest line of standard output. For long output, the result keeps the most recent text. Check the status and exit code in the result. Read detailed standard error in the console below."
+        "text": "Reorder macros for each server by dragging the handle beside a name or using the Up and Down arrow keys on the handle. Results move with the macro. The result opens beneath the macro when you run it and scrolls to the latest line of standard output. For long output, the result keeps the most recent text. Check the status and exit code in the result. Read detailed standard error in the console below."
       },
       {
         "title": "Reopen recent output",
@@ -444,7 +444,7 @@
       },
       {
         "title": "Check the sequence",
-        "text": "Send three times. Review each iteration. After QA_10 through QA_12, the next number is 13. The request retains the counter across environments and restarts. A single send also advances keys used in its body.",
+        "text": "Send three requests and review each result. After QA_10 through QA_12, sampleName resumes at 13 in this environment. In a new environment, index starts at 1 and sampleName at 10. Each request remembers its counters per environment, including single sends.",
         "table": {
           "headers": [
             "Iteration",
@@ -465,6 +465,10 @@
             ]
           ]
         }
+      },
+      {
+        "title": "Send random IP addresses",
+        "text": "Hover over the question mark beside Repeat request to see the built-ins. Type ${env_ in the POST body and choose env_ipv4 or env_ipv6. Each send generates a new address for each key, even for a single POST. Repeated uses of one key in a single body share that address. A repeat key or environment variable with the same name takes precedence."
       },
       {
         "title": "Handle an uncertain result",
@@ -569,7 +573,7 @@
       },
       {
         "title": "Reorder groups and move servers",
-        "text": "Drag a group name or focus it and press the Up or Down arrow key to change the order. Drag a server name onto another group name or Ungrouped to move it. You can also choose a group when adding or editing a server. To remove a group, right-click it, choose Delete group and confirm. Its servers move to Ungrouped."
+        "text": "Drag the handle to the left of a server or group name, or focus the handle and use the Up and Down arrow keys to reorder items. Drag a server name onto another group name or Ungrouped to move it. You can also choose a group when adding or editing a server. To remove a group, right-click it, choose Delete group and confirm. Its servers move to Ungrouped."
       },
       {
         "title": "Duplicate a server",

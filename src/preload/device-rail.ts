@@ -13,6 +13,7 @@ const deviceRail: DeviceRailApi = {
     ? ipcRenderer.invoke(deviceRailChannel,'saveWithStartup',device,selection.macroId,selection.editorId)
     : ipcRenderer.invoke(deviceRailChannel,'save',device),
   setFavorite: (id,favorite) => ipcRenderer.invoke(deviceRailChannel,'setFavorite',id,favorite),
+  moveMacro: (id,macroId,targetId) => ipcRenderer.invoke(deviceRailChannel,'moveMacro',id,macroId,targetId),
   moveDevice: (id,targetId) => ipcRenderer.invoke(deviceRailChannel,'moveDevice',id,targetId),
   remove: id => ipcRenderer.invoke(deviceRailChannel,'remove',id),
   refresh: id => id === undefined ? ipcRenderer.invoke(deviceRailChannel,'refresh') : ipcRenderer.invoke(deviceRailChannel,'refresh',id),

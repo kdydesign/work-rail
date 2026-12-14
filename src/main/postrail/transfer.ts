@@ -10,7 +10,11 @@ import {envDefinition, portableFileName, PostRailStoreError, requestDefinition} 
 export const maxTransferBytes = 8 * 1024 * 1024
 const maxRows = 4096
 
-export interface PortableRequest extends PrRequest { attachments:(PrFile & {path?:string})[] }
+export interface PortableRequest extends PrRequest {
+  attachments:(PrFile & {path?:string})[]
+  // Null denotes a named key's configured start. Current values use the legacy request fields.
+  counters?:{environmentId:string|null,name:string,next:string}[]
+}
 interface PortableEnvironment extends PrEnv { omittedVariables?:string[] }
 export interface PortableLibrary extends Omit<PrLibrary,'requests'|'environments'> {
   requests:PortableRequest[]
@@ -61,7 +65,22 @@ function portableRequest(input:unknown):PortableRequest {
   if (refs.some(file=>files.get(file.id)?.name !== file.name) || new Set(refs.map(file=>file.id)).size !== files.size) {
     invalid('요청과 첨부 파일의 연결을 확인하세요.')
   }
-  return {...definition,id:id(item.id),groupId:item.groupId===null ? null : id(item.groupId),nextIndex:request.nextIndex,attachments}
+  const counters:PortableRequest['counters']=[]
+  if (item.counters!==undefined) {
+    if (!Array.isArray(item.counters)) invalid('요청의 다음 번호를 확인하세요.')
+    const allowed=new Set(postRailRepeatVariables(request).filter(row=>!row.values).map(row=>row.name))
+    const seen=new Set<string>()
+    for (const value of item.counters) {
+      const {environmentId,name,next}=object(value)
+      const env=environmentId===null ? null : id(environmentId)
+      const key=JSON.stringify([env,name])
+      if (typeof name!=='string' || !allowed.has(name) || (env===null && name==='index') ||
+          !validPostRailNumber(next) || seen.has(key)) invalid('요청의 다음 번호를 확인하세요.')
+      seen.add(key)
+      counters.push({environmentId:env,name,next})
+    }
+  }
+  return {...definition,...(counters.length && {counters}),id:id(item.id),groupId:item.groupId===null ? null : id(item.groupId),nextIndex:request.nextIndex,attachments}
 }
 
 function portableEnv(input:unknown):PortableEnvironment {
@@ -114,7 +133,9 @@ function decodeLibrary(json:string):PortableLibrary {
   unique(requests)
   const envIds = unique(environments)
   const environmentId = doc.environmentId === null ? null : id(doc.environmentId)
-  if (requests.some(r=>r.groupId!==null && !groupIds.has(r.groupId)) || (environmentId!==null && !envIds.has(environmentId))) {
+  if (requests.some(r=>r.groupId!==null && !groupIds.has(r.groupId)) || (environmentId!==null && !envIds.has(environmentId)) ||
+      requests.some(r=>r.counters?.some(row=>row.environmentId!==null &&
+        (row.environmentId===environmentId || !envIds.has(row.environmentId))))) {
     invalid('JSON의 그룹 또는 환경 참조를 확인하세요.')
   }
   return {groups,requests,environments,environmentId}

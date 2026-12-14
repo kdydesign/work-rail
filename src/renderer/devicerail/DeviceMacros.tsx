@@ -2,6 +2,7 @@ import { tr } from '../../shared/locale'
 import { ChevronRight, Copy, KeyRound, Pencil, Play, Plus, Trash2, Unplug } from 'lucide-react'
 import { useLayoutEffect, useRef, useState, type FormEvent, type Ref } from 'react'
 import type { DeviceMacro, DeviceMacroRun, RailDevice } from '../../shared/device-rail'
+import {useDeviceOrder} from './useDeviceOrder'
 import { DeviceTime } from './DeviceStatus'
 import { deviceError, type DeviceRailController } from './useDeviceRail'
 
@@ -115,7 +116,15 @@ function RunResult({ run, initiallyExpanded, follow, inspect }: {
     // Keep authentication and interactive input controls reachable while they await a response.
     if (running && run.phase !== 'running' && run.phase !== 'connecting') return
     const panel = output.closest<HTMLElement>('.device-macros')
-    if (panel) panel.scrollTop = panel.scrollHeight
+    if (!panel) return
+    const row = output.closest('li')
+    if (!row?.nextElementSibling) {
+      panel.scrollTop = panel.scrollHeight
+    } else {
+      const bounds = panel.getBoundingClientRect()
+      const end = output.getBoundingClientRect().bottom
+      if (end > bounds.bottom || end < bounds.top) panel.scrollTop += end - bounds.bottom + 8
+    }
   }, [expanded, follow, initiallyExpanded, running, run.phase, run.stdout, run.truncated, run.message])
   const phase = phaseLabels[run.phase]
   const code = run.exitCode != null ? tr("종료 코드 ") + run.exitCode : undefined
@@ -126,7 +135,8 @@ function RunResult({ run, initiallyExpanded, follow, inspect }: {
     onFocusCapture={inspect} onPointerDown={inspect} onWheel={inspect}>
     <summary onClick={event => { event.preventDefault(); setExpanded(open => !open) }}>
       <ChevronRight size={14} aria-hidden="true"/>
-      <span className="device-result-name" title={run.macroName}>{run.macroName}</span>
+      <span className="sr-only">{run.macroName}</span>
+      <span className="device-result-name">{tr("결과")}</span>
       <span className="sharing-badge device-result-badge" data-phase={run.phase}>{phase}</span>
       <DeviceTime at={run.finishedAt ?? run.startedAt}/>
     </summary>
@@ -147,31 +157,29 @@ function RunResult({ run, initiallyExpanded, follow, inspect }: {
   </details>
 }
 
-function RunHistory({ runs }: { runs: DeviceMacroRun[] }) {
-  const [previousResults] = useState(() => new Set(runs.filter(run => !active(run)).map(run => run.id)))
-  const [pausedRunId, setPausedRunId] = useState<string>()
-  const latest = runs.at(-1)
-  if (!latest) return null
-  return <section className="device-run-history" aria-label={tr("매크로 실행 기록")}>
-    <h4>{tr("결과")}</h4>
-    {runs.map(run => <RunResult key={run.id} run={run} initiallyExpanded={!previousResults.has(run.id)}
-      follow={run.id === latest.id && pausedRunId !== latest.id}
-      inspect={() => setPausedRunId(run.id === latest.id ? undefined : latest.id)}/>)}
-  </section>
-}
-
-export function DeviceMacros({ device, rail, addButtonRef, edit, copy, copyNotice, remove }: {
+type MacroProps = {
   device: RailDevice; rail: DeviceRailController; addButtonRef?: Ref<HTMLButtonElement>
   copy: (macro: DeviceMacro) => void; copyNotice?: string
   edit: (macro?: DeviceMacro) => void; remove: (macro: DeviceMacro) => void
-}) {
+}
+
+export function DeviceMacros(props: MacroProps) {
+  return <MacroPanel key={props.device.id} {...props}/>
+}
+
+function MacroPanel({ device, rail, addButtonRef, edit, copy, copyNotice, remove }: MacroProps) {
   const state = rail.snapshot.macroState[device.id]
   const runs = state?.runs ?? []
+  const [previousResults] = useState(() => new Set(runs.filter(run => !active(run)).map(run => run.id)))
+  const [pausedRunId, setPausedRunId] = useState<string>()
+  const latest = runs.at(-1)
+  const byMacro = new Map(runs.map(run => [run.macroId, run]))
   const pending = runs.find(active)
   const savingFavorite = rail.pendingFavorites.has(device.id)
   const hasTarget = rail.snapshot.devices.some(item => item.id !== device.id)
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
+  const order = useDeviceOrder(device.macros, rail, setError, device.id)
   async function start(macro: DeviceMacro) {
     if (sending || pending) return
     setSending(true)
@@ -195,8 +203,11 @@ export function DeviceMacros({ device, rail, addButtonRef, edit, copy, copyNotic
       <span>{state?.account ? state.account + tr(" · 연결됨") : tr("연결 중")}</span>
       <button type="button" className="workrail-link" onClick={() => void disconnect()}><Unplug size={12} aria-hidden="true"/>{tr("연결 해제")}</button>
     </div>}
-    {device.macros.length ? <ul className="device-macro-list">{device.macros.map(macro =>
-      <li key={macro.id} className="device-macro-row">
+    <span className="sr-only" role="status">{order.notice}</span>
+    {device.macros.length ? <ul className="device-macro-list" onDragLeave={order.leave}>{device.macros.map((macro,index) => {
+      const run = byMacro.get(macro.id)
+      return <li key={macro.id} className="device-macro-row workrail-order-row" {...order.row(index)}>
+        {order.grip(index)}
         <span className="device-macro-name">{macro.name}{macro.requiresStartup && <small className="device-sub">{tr("시작 파일 다시 선택")}</small>}</span>
         <button type="button" aria-label={tr("{0} 수정", macro.name)} title={tr("{0} 수정", macro.name)} className="device-icon-button"
           disabled={savingFavorite} onClick={() => edit(macro)}><Pencil size={14} aria-hidden="true"/></button>
@@ -213,8 +224,11 @@ export function DeviceMacros({ device, rail, addButtonRef, edit, copy, copyNotic
           <RunAuth key={pending.id + pending.phase} rail={rail} run={pending}/>}
         {pending?.macroId === macro.id && (pending.phase === 'input' || pending.phase === 'debug-password') &&
           <ShellInput key={pending.id + pending.phase + pending.inputToken} rail={rail} run={pending}/>}
-      </li>)}</ul> : <p className="device-sub">{tr("저장한 매크로가 없습니다.")}</p>}
+        {run && <RunResult key={run.id} run={run} initiallyExpanded={!previousResults.has(run.id)}
+          follow={run.id === latest?.id && pausedRunId !== run.id}
+          inspect={() => setPausedRunId(run.id === latest?.id ? undefined : latest?.id)}/>}
+      </li>
+    })}</ul> : <p className="device-sub">{tr("저장한 매크로가 없습니다.")}</p>}
     {error && <p className="device-error" role="alert">{error}</p>}
-    <RunHistory key={device.id} runs={runs}/>
   </section>
 }

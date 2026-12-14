@@ -123,6 +123,9 @@ export function registerDeviceRailIpc(window:BrowserWindow, rendererUrl:string, 
         case 'setFavorite':
           if (args.length === 2 && isId(deviceId) && typeof args[1] === 'boolean') return service.setFavorite(deviceId, args[1])
           break
+        case 'moveMacro':
+          if (args.length === 3 && isId(deviceId) && isId(args[1]) && isId(args[2])) return service.moveMacro(deviceId, args[1], args[2])
+          break
         case 'moveDevice':
           if (args.length === 2 && isId(deviceId) && isId(args[1])) return service.moveDevice(deviceId, args[1])
           break

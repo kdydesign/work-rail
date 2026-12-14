@@ -4,7 +4,7 @@ import {useState} from 'react'
 import {FormatBodyButton} from './FormatBodyButton'
 import {formatResponseJson} from './response-format'
 import {supportsPostRailBodyModes, type PrBodyMode, type PrEnv, type PrField, type PrRequest} from '../../shared/postrail'
-import {postRailRepeatVariables} from '../../shared/postrail-run'
+import {generatedBodyKeys,postRailRepeatVariables} from '../../shared/postrail-run'
 import {FileButton, ParameterTable} from './ParameterTable'
 import {TemplateField} from './TemplateField'
 import {checkBody, variableIssue} from './request-fields'
@@ -28,7 +28,7 @@ export function activeMode(request:PrRequest):PrBodyMode {
 export function bodyError(request:PrRequest,env:PrEnv|undefined,mime:string) {
   const mode=activeMode(request)
   if (mode==='none') return ''
-  const repeatNames=request.method==='POST' ? new Set(postRailRepeatVariables(request).map(row=>row.name)) : undefined
+  const repeatNames=request.method==='POST' ? new Set([...generatedBodyKeys,...postRailRepeatVariables(request).map(row=>row.name)]) : undefined
   if (mode==='json') return checkBody(request.body,request.method,env,repeatNames)
   if (mode==='raw') return variableIssue(request.rawBody ?? '',env,'본문',repeatNames)
   if (mode==='binary') return request.binaryFile ? '' : 'binary: 파일을 다시 선택하세요.'

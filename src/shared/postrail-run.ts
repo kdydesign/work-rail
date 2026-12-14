@@ -1,6 +1,9 @@
 import type {PrSendError} from './postrail-console'
 import type { PrRequest, PrRepeatVariable } from './postrail'
 
+export const generatedBodyKeys=['env_ipv4','env_ipv6'] as const
+export type GeneratedBodyKey=typeof generatedBodyKeys[number]
+
 export interface PrStart {
   attemptId?: string
   request: PrRequest
@@ -84,19 +87,19 @@ export function repeatListSize(rows:readonly PrRepeatVariable[]):number | 'empty
   return mismatch ? 'mismatch' : size
 }
 
-export function usesPostRailIndex(request:Pick<PrRequest,'method'|'body'|'bodyMode'|'rawBody'|'parts'|'formRows'>) {
+export function usesPostRailBodyKey(request:Pick<PrRequest,'method'|'body'|'bodyMode'|'rawBody'|'parts'|'formRows'>,key='index') {
   if (request.method!=='POST') return false
-  const hasIndex=(text:string)=>text.includes('${index}')
+  const hasKey=(text:string)=>text.includes('${'+key+'}')
   switch (request.bodyMode ?? 'json') {
-    case 'raw': return hasIndex(request.rawBody ?? '')
-    case 'urlencoded': return !!request.formRows?.some(row=>row.enabled && hasIndex(row.value))
-    case 'multipart': return !!request.parts?.some(row=>row.enabled && row.kind==='text' && hasIndex(row.value))
+    case 'raw': return hasKey(request.rawBody ?? '')
+    case 'urlencoded': return !!request.formRows?.some(row=>row.enabled && hasKey(row.value))
+    case 'multipart': return !!request.parts?.some(row=>row.enabled && row.kind==='text' && hasKey(row.value))
     case 'json': {
-      if (!hasIndex(request.body) && !request.body.includes('\\')) return false
+      if (!hasKey(request.body) && !request.body.includes('\\')) return false
       let found=false
       try {
         JSON.parse(request.body, (_key,value)=>{
-          if (typeof value==='string' && hasIndex(value)) found=true
+          if (typeof value==='string' && hasKey(value)) found=true
           return value
         })
       } catch { /* The editor also calls this while JSON is incomplete. */ }
