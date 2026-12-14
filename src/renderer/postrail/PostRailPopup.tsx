@@ -4,12 +4,13 @@ import {createPortal} from 'react-dom'
 import {IconButton} from '../components/Icon'
 import './library.css'
 
-export function PostRailPopup({title, anchor, onClose, children, busy = false, layout = 'anchored'}: {
+export function PostRailPopup({title, titleDetail, anchor, onClose, children, busy = false, layout = 'anchored'}: {
   title: string
+  titleDetail?: string
   anchor: HTMLElement
   onClose: () => void
   children: ReactNode
-  layout?: 'anchored' | 'environment' | 'confirmation' | 'request'
+  layout?: 'anchored' | 'environment' | 'confirmation' | 'request' | 'values'
   busy?: boolean
 }) {
   const ref = useRef<HTMLDialogElement>(null)
@@ -36,8 +37,9 @@ export function PostRailPopup({title, anchor, onClose, children, busy = false, l
       if (anchor.isConnected) anchor.focus()
     }
   }, [anchor, layout])
+  const label = titleDetail ? title + ' · ' + titleDetail : title
   const className = layout === 'anchored' ? '' : ' pr-' + layout + '-dialog'
-  return createPortal(<dialog ref={ref} className={'quick-reminder-popup postrail-popup' + className} aria-label={title}
+  return createPortal(<dialog ref={ref} className={'quick-reminder-popup postrail-popup' + className} aria-label={label}
     onCancel={event => {event.preventDefault(); if (!busy) onClose()}}
     onKeyDown={event => {
       if (event.key === 'Escape') {event.preventDefault(); event.stopPropagation(); if (!busy) onClose()}
@@ -47,8 +49,8 @@ export function PostRailPopup({title, anchor, onClose, children, busy = false, l
       const box = event.currentTarget.getBoundingClientRect()
       if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) onClose()
     }}>
-    <div className="quick-reminder-heading"><h2>{title}</h2>
-      <IconButton icon="close" label={title + tr(" 닫기")} disabled={busy} onClick={onClose}/>
+    <div className="quick-reminder-heading"><h2>{title}{titleDetail && <> · <code>{titleDetail}</code></>}</h2>
+      <IconButton icon="close" label={label + tr(" 닫기")} disabled={busy} onClick={onClose}/>
     </div>
     {children}
   </dialog>, document.body)

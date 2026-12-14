@@ -1,5 +1,6 @@
 import type {AppLocale} from './locale-preference'
 import postRailGroups from './locales/postrail-groups'
+import postRailCount from './locales/postrail-count'
 import postRailRepeat from './locales/postrail-repeat'
 import areaCapture from './locales/area-capture'
 import workspaceTools from './locales/workspace-tools'
@@ -16,7 +17,7 @@ import fileRailAddress from './locales/filerail-address'
 import fileRailService from './locales/filerail-service'
 
 type Catalog = Readonly<Record<string, readonly [string, string, string]>>
-const catalogs: Catalog[] = [language, secondary, nodeMac, notices, layout, forms, common, fileRail, fileRailService, fileRailAddress, postRailSecurity, workspaceTools, areaCapture, postRailGroups, postRailRepeat]
+const catalogs: Catalog[] = [language, secondary, nodeMac, notices, layout, forms, common, fileRail, fileRailService, fileRailAddress, postRailSecurity, workspaceTools, areaCapture, postRailGroups, postRailRepeat, postRailCount]
 const positions = {en: 0, ja: 1, 'zh-CN': 2} as const
 let locale: AppLocale = 'ko'
 

@@ -26,6 +26,10 @@ describe.each(['ko','en','ja','zh-CN'] as AppLocale[])('offline content in %s',l
       const repeat=articles.find(article=>article.id==='postrail-repeat')!
       expect(JSON.parse(repeat.steps[1].code!)).toEqual({name:'QA_${sampleName}'})
       expect(repeat.steps[2].table!.rows.map(row=>row[1])).toEqual(['QA_10','QA_11','QA_12'])
+      const listExample=repeat.steps.find(step=>step.code?.includes('${name}'))
+      expect(JSON.parse(listExample!.code!)).toEqual({name:'${name}'})
+      const editList={ko:'값 목록 편집',en:'Edit value list',ja:'値リストを編集','zh-CN':'编辑值列表'}[locale]
+      expect(searchHelp(editList,articles).map(result=>result.article.id)).toContain('postrail-repeat')
     }
   })
   it('finds the area capture instructions by shortcut and connects them to Home',()=>{

@@ -4,13 +4,14 @@ import {useEffect,useId,useLayoutEffect,useMemo,useRef,useState} from 'react'
 import type {PrField,PrMethod,PrRepeatVariable,PrRequest} from '../../shared/postrail'
 import {environmentLoginErrors, missingLoginSettings, requestAuthMode, usesEnvironmentLogin} from '../../shared/postrail-environment'
 import {pathNames,queryFromUrl,urlWithQuery} from '../../shared/postrail-parameters'
-import {postRailBusy,postRailRepeatVariables,repeatListCountError,repeatVariablesError,usesPostRailIndex,validPostRailCount} from '../../shared/postrail-run'
+import {postRailBusy,postRailRepeatVariables,repeatListSize,repeatVariablesError,usesPostRailIndex,validPostRailCount} from '../../shared/postrail-run'
 import {Save} from 'lucide-react'
 import {Select} from '../components/Select'
 import {Tooltip,TooltipContent,TooltipProvider,TooltipTrigger} from '../components/ui/tooltip'
 import {EnvironmentVariables,TemplateField} from './TemplateField'
 import {ParameterTable} from './ParameterTable'
 import {bodyError,emptyField,RequestBody} from './RequestBody'
+import {RepeatCount} from './RepeatCount'
 import {RepeatFields} from './RepeatFields'
 import {activeHeaders,headerIssue,mergeEnabled,parseRawHeaders,rawHeaders} from './header-fields'
 import {checkAddress,checkHeaderVariables,variableIssue} from './request-fields'
@@ -21,7 +22,7 @@ import './request-editor.css'
 type Tab='params'|'body'|'headers'|'auth'
 type Field=Tab|'url'|'timeout'
 type Draft=Partial<PrRequest> & {rawText?:string,timeoutText?:string,repeatBase?:PrRepeatVariable[]}
-type View={tab?:Tab,raw?:boolean,path?:boolean,pausedRepeat?:Pick<Draft,'savedRepeatCount'|'repeatVariables'|'repeatBase'>}
+type View={manualCount?:string,tab?:Tab,raw?:boolean,path?:boolean,pausedRepeat?:Pick<Draft,'savedRepeatCount'|'repeatVariables'|'repeatBase'>}
 const tabs:Record<Tab,string>={get params() { return tr("파라미터") },get body() { return tr("본문") },get headers() { return tr("헤더") },get auth() { return tr("인증") }}
 const methods=[
   {value:'GET',label:'GET',textColor:'var(--workrail-status-green)'},
@@ -117,26 +118,33 @@ export function RequestEditor({postrail,request,onDirtyChange,onOpenEnvironment,
   const seconds=draft?.timeoutText ?? timeoutText(base)
   const timeoutMs=seconds.trim() ? Math.round(Number(seconds)*1000) : null
   const invalidTimeout=timeoutMs!==null && (!/^\d+(?:\.\d{1,3})?$/.test(seconds.trim()) || timeoutMs<1 || timeoutMs>2147483647)
-  const snapshot:PrRequest={...input,headers,timeoutMs,...(input.headerRows || parsed ? {headerRows} : {})}
   const repeating=input.method==='POST' && input.savedRepeatCount!=null
-  const rawCount=repeating ? input.savedRepeatCount! : '1'
-  const count=validPostRailCount(rawCount) ? BigInt(rawCount) : 0n
-  const indexed=useMemo(()=>usesPostRailIndex(input),[input])
   const repeatRows=postRailRepeatVariables(input)
+  const listSize=repeating ? repeatListSize(repeatRows) : null
+  const rawCount=!repeating ? '1' : listSize===null ? input.savedRepeatCount! : typeof listSize==='number' ? String(listSize) : ''
+  const count=validPostRailCount(rawCount) ? BigInt(rawCount) : 0n
+  const snapshot:PrRequest={...input,headers,timeoutMs,...(input.headerRows || parsed ? {headerRows} : {}),
+    ...(repeating ? {savedRepeatCount:rawCount} : {})}
+  const indexed=useMemo(()=>usesPostRailIndex(input),[input])
   const rowIssue=repeatVariablesError(repeatRows)
-  const repeatIssue=rowIssue || (count ? repeatListCountError(repeatRows,rawCount) : '')
+  const repeatIssue=listSize==='mismatch'
+    ? repeatRows.filter(row=>row.values).map(row=>row.name+' '+tr('{0}개',row.values!.length)).join(' · ')+' — '+tr('목록마다 값의 개수를 맞춰 주세요.')
+    : rowIssue
   const nextIndex=repeatRows.find(row=>row.name==='index')?.next
   function editCounters(repeatVariables:PrRepeatVariable[]) {
-    edit({repeatVariables,repeatBase:draft?.repeatBase ?? postRailRepeatVariables(base)})
+    const hasList=repeatVariables.some(row=>row.values)
+    if (listSize===null && hasList) viewAs({manualCount:rawCount})
+    edit({repeatVariables,repeatBase:draft?.repeatBase ?? postRailRepeatVariables(base),
+      ...(!hasList && listSize!==null ? {savedRepeatCount:view.manualCount ?? '1'} : {})})
   }
   function pauseRepeat() {
-    // Keep incomplete edits out of single sends and saves until the user reopens the fields.
-    const incomplete=rowIssue ? {repeatVariables:draft?.repeatVariables,repeatBase:draft?.repeatBase} : {}
-    viewAs({pausedRepeat:{savedRepeatCount:rawCount,...incomplete}})
-    edit({savedRepeatCount:null,...(rowIssue ? {repeatVariables:undefined} : {})})
+    // Stash unfinished lists and the manual count separately from the derived run size.
+    const incomplete=repeatIssue ? {repeatVariables:draft?.repeatVariables,repeatBase:draft?.repeatBase} : {}
+    viewAs({pausedRepeat:{savedRepeatCount:input.savedRepeatCount,...incomplete}})
+    edit({savedRepeatCount:null,...(repeatIssue ? {repeatVariables:undefined} : {})})
   }
   let range=''
-  if (!count) range=tr("횟수는 양의 정수로 입력하세요.")
+  if (!count && listSize===null) range=tr("횟수는 양의 정수로 입력하세요.")
   else if (indexed && !repeatIssue && nextIndex) range=tr("인덱스 ")+nextIndex+(count>1n ? ' – '+(BigInt(nextIndex)+count-1n) : '')
   else if (repeating && count>1n && repeatRows.length===1) range=tr("같은 요청을 반복합니다.")
 
@@ -268,13 +276,13 @@ export function RequestEditor({postrail,request,onDirtyChange,onOpenEnvironment,
         {!environment && postrail.available && <span>{tr("오른쪽 아래 환경 관리에서 전송할 환경을 추가하세요.")}</span>}
         {request && input.method==='POST' && <label><input type="checkbox" checked={repeating}
           onChange={e=>e.target.checked ? edit(view.pausedRepeat ?? {savedRepeatCount:'1'}) : pauseRepeat()}/>{tr("반복 보내기")}</label>}
-        {repeating && <label>{tr("횟수")} <input inputMode="numeric" value={rawCount} aria-invalid={!count}
+        {listSize!==null ? <RepeatCount size={listSize}/> : repeating && <label>{tr("횟수")} <input inputMode="numeric" value={rawCount} aria-invalid={!count}
           aria-describedby={!count?id+'count-error':undefined} onChange={e=>edit({savedRepeatCount:e.target.value})}/></label>}
         {range && <span id={!count?id+'count-error':undefined}>{range}</span>}
         {busy && <span>{tr("{0} / {1}회 완료", run?.completed, run?.total)}</span>}
         {address.plaintext && <span className="pr-http">{tr("HTTP 평문 연결")}</span>}
       </div>
-      {repeating && <RepeatFields rows={repeatRows} disabled={busy || saving} issue={repeatIssue} onChange={editCounters}
+      {repeating && <RepeatFields key={base.id} rows={repeatRows} disabled={busy || saving} issue={repeatIssue} onChange={editCounters}
         onReload={draft?.repeatBase && !equivalent(draft.repeatBase,postRailRepeatVariables(base)) ?
           ()=>edit({repeatVariables:undefined}) : undefined}/>}
     </div>

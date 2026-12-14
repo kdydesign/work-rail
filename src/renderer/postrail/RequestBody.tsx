@@ -1,7 +1,7 @@
 import {postRailDiagnostic} from '../../shared/postrail-display'
 import { tr } from '../../shared/locale'
 import {useState} from 'react'
-import {Braces} from 'lucide-react'
+import {FormatBodyButton} from './FormatBodyButton'
 import {formatResponseJson} from './response-format'
 import type {PrBodyMode, PrEnv, PrField, PrRequest} from '../../shared/postrail'
 import {postRailRepeatVariables} from '../../shared/postrail-run'
@@ -96,9 +96,8 @@ export function RequestBody({request,change,mime,explicitMime,changeMime,headers
       {mode!=='none' && <label>Content-Type <TemplateField value={mime} aria-label="Content-Type" disabled={headersInvalid}
         placeholder={modes[mode].mime+tr(" (자동)")} onValueChange={changeMime}/></label>}
       {mode!=='none' && explicitMime && <button disabled={headersInvalid} onClick={()=>changeMime('')}>{tr("자동값 복원")}</button>}
-      {(mode==='json' || mode==='raw') && <button type="button" className="workrail-control pr-format-body"
-        onClick={formatBody} disabled={!source.trim()} aria-label={tr("요청 본문 포맷 정렬")}>
-        <Braces size={14} aria-hidden="true"/>{tr("포맷 정렬")}</button>}
+      {(mode==='json' || mode==='raw') && <FormatBodyButton label={tr("요청 본문 포맷 정렬")}
+        onClick={formatBody} disabled={!source.trim()}/>}
     </div>
     {formatError && <p className="pr-error" role="alert">{formatError}</p>}
     {mode==='json' && <TemplateField multiline json="values" className="pr-code-editor pr-raw-editor pr-scroll" repeatVariables={repeatVariables}

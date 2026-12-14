@@ -1,5 +1,5 @@
 import type {PortableLibrary, PortableRequest} from './transfer'
-import {postRailRepeatVariables, repeatVariablesError, validPostRailNumber} from '../../shared/postrail-run'
+import {postRailRepeatVariables, repeatListSize, repeatVariablesError, validPostRailNumber} from '../../shared/postrail-run'
 import type {PrRepeatVariable} from '../../shared/postrail'
 import {repeatVariable, requestOptions} from './request-options'
 import {isDeepStrictEqual} from 'node:util'
@@ -432,7 +432,13 @@ export class PostRailStore {
     // The runner owns committed counters. Only explicit counter edits can replace them.
     let repeatVariables=id ? this.storedRequest(id).repeatVariables : request.repeatVariables
     if (copyFrom) repeatVariables=repeatVariables?.map(row=>row.name==='index' ? {...row,next:'1'} : row)
-    const definition = JSON.stringify(requestDefinition({...request,repeatVariables}))
+    const data=requestDefinition({...request,repeatVariables})
+    if (data.savedRepeatCount!=null && data.repeatVariables) {
+      const size=repeatListSize(data.repeatVariables)
+      if (typeof size==='string') throw new PostRailStoreError('목록 개수 불일치')
+      if (size!==null) data.savedRepeatCount=String(size)
+    }
+    const definition = JSON.stringify(data)
     const groupId = request.groupId === null ? null : text(request.groupId)
     if (groupId !== null) requireRow(this.db.prepare('SELECT id FROM groups WHERE id = ?').get(groupId))
     const destination = id || randomUUID()

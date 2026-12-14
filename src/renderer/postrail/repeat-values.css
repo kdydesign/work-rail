@@ -1,0 +1,35 @@
+dialog.postrail-popup.pr-values-dialog {
+  width:min(460px,calc(100vw - 24px));max-height:min(620px,calc(100dvh - 24px));padding:0;overflow:hidden
+}
+dialog.pr-values-dialog[open],.pr-values-dialog form {display:flex;flex-direction:column;min-height:0}
+.pr-values-dialog .quick-reminder-heading {flex:none;margin:0;padding:12px 18px;border-bottom:1px solid var(--rim)}
+.pr-values-dialog h2 {min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.pr-values-dialog h2 code {color:var(--accent);font:14px Consolas,"Liberation Mono",monospace}
+.pr-values-dialog .quick-reminder-heading button {flex:none}
+.pr-value-row {
+  display:grid;grid-template-columns:40px minmax(0,1fr) 30px;gap:3px 8px;align-items:center;
+  color:var(--muted);font-size:12px
+}
+.pr-value-row > span:first-child {text-align:center;font-variant-numeric:tabular-nums}
+.pr-value-head,.pr-value-rows {padding-inline:18px;scrollbar-gutter:stable}
+.pr-value-head {flex:none;padding-top:12px;overflow:hidden}
+.pr-value-rows {overflow-y:auto;padding-block:8px 12px;scroll-padding-block:6px}
+.pr-value-row + .pr-value-row {margin-top:6px}
+.pr-values-dialog .pr-value-row input:not([type="checkbox"]) {
+  min-height:34px;border-radius:6px;font:14px/1.4 Consolas,"Liberation Mono",monospace
+}
+.pr-value-row input:focus {outline:2px solid var(--accent);outline-offset:2px}
+.pr-value-row input[aria-invalid="true"]:focus {outline-color:var(--workrail-status-error)}
+.pr-value-row .pr-error {grid-column:2;font-size:12px}
+.pr-value-row button {
+  display:grid;place-items:center;height:26px;padding:0;border:0;border-radius:4px;
+  background:transparent;color:var(--muted);box-shadow:none
+}
+.pr-value-head button {color:var(--accent);background:var(--selected-control)}
+.pr-value-row button:hover:enabled {color:var(--text);background:var(--hover)}
+.pr-values-dialog .editor-actions {
+  flex:none;align-items:center;gap:8px;margin:0;padding:12px 18px;border-top:1px solid var(--rim)
+}
+.pr-values-dialog .editor-actions button {min-width:52px}
+.pr-values-dialog output {color:var(--muted);font-size:12px;overflow-wrap:anywhere}
+.pr-values-dialog output strong {color:var(--accent);font-size:14px}

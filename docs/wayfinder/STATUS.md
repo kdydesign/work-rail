@@ -1,6 +1,8 @@
 # 진행 상태
 
-2026-12-14 **WorkRail 2.3.0 · 설계만 갱신.** 이후 관련 화면을 수정할 때 [드롭다운·팝업 공통 기준](../design/shared-controls.md)을 따른다. [PostRail 편집 화면 개선안](../design/postrail-230-controls.md)은 반복 방식 선택, [값 목록 팝업과 반복 횟수 자동 계산](../design/postrail-230-controls.md#값-목록에-따른-반복-횟수), 포맷 정렬 버튼, 환경 패널 초기 너비, 그룹 추가 창을 다룬다. 제품에는 아직 반영하지 않았다.
+2026-12-14 **WorkRail 2.3.0 · PostRail 편집 화면.** [값 목록 편집](../design/postrail-230-controls.md#값-목록-편집)에서 회차별 값을 적용하면 반복 횟수가 자동으로 결정된다. Home은 단건 실행으로 시작하고 반복을 켜면 같은 규칙을 쓴다. [공통 UI 기준](../design/shared-controls.md)에 맞춰 반복 방식 드롭다운과 중앙 팝업을 적용했다. 요청·응답의 포맷 정렬 버튼을 통일하고 환경 패널 기본 너비를 268px로 늘렸다. [구현 기준과 예외 처리](../design/postrail-230-controls.md) · [실제 전송 검사](../../tests/e2e/postrail.spec.ts) · [화면 검사](../../tests/e2e/postrail-controls.spec.ts)
+
+Linux x64와 Node 24.22.1에서 `8ad94b3`에 변경을 적용한 작업 트리로 `npm run verify:app` 전 단계를 통과했다. 타입·릴리즈 검사, 세 시간대의 단위 검사(각 1,172건 통과, 8건 제외), UI 606건, 빌드, 네이티브 106건, Electron 175건이 통과했다. Windows 전용 녹화 1건은 제외됐다. 로컬 HTTP 서버에서 PostRail과 Home의 목록 전송 순서와 Home의 첫 값 단건 전송을 확인했다.
 
 2026-12-14 **WorkRail 2.3.0 · PostRail 환경 관리와 반복 전송.** 환경별 복사·수정·삭제는 저장할 때 함께 적용된다. 변수 탭에서 TLS 설정을 바꾸고 로그인 설정 탭에서 본문에 변수를 자동완성할 수 있다. 요청 목록 너비와 그룹 순서를 조절하고 요청 본문의 JSON을 정렬한다. 반복 POST는 다음 번호부터 이어 보내거나 지정한 값 목록의 첫 줄부터 다시 보낸다. [요청·환경 사용 안내](../release/user-guide.md#postrail로-rest-요청-보내기) · [반복 예시](../release/user-guide.md#postrail에서-반복-post-보내기)
 

@@ -183,3 +183,21 @@ it('keeps the Home result when a request finishes while its widget is removed in
   fireEvent.click(widget().getByRole('button', {name:'결과 보기'}))
   expect(openResult).toHaveBeenCalledWith({requestId:post.id, runId:'run1', iteration:'3'})
 })
+
+it('keeps Home single by default and derives repeated sends from the applied list even for older counts', async () => {
+  const start = vi.fn(async () => 'run1')
+  const item = {...post, savedRepeatCount:'1',repeatVariables:[
+    {name:'index',next:'10'},{name:'name',next:'1',values:['test','service']}]}
+  const view = render(<Dashboard start={start} saved={{...library,requests:[item]}}/>)
+  await act(async()=>{fireEvent.click(widget().getByRole('button',{name:'등록 즉시 실행'}))})
+  expect(start).toHaveBeenCalledWith(expect.objectContaining({id:item.id}), 'qa', '1')
+  fireEvent.click(widget().getByLabelText('등록 반복 보내기'))
+  expect(widget().queryByRole('textbox',{name:'등록 반복 횟수'})).toBeNull()
+  expect(widget().getByText('2회')).toBeVisible()
+  await act(async()=>{fireEvent.click(widget().getByRole('button',{name:'등록 반복 실행'}))})
+  expect(start).toHaveBeenLastCalledWith(item, 'qa', '2')
+  const mismatch={...item,repeatVariables:[...item.repeatVariables,{name:'site',next:'1',values:['one']}]}
+  view.rerender(<Dashboard start={start} saved={{...library,requests:[mismatch]}}/>)
+  expect(widget().getByRole('button',{name:'등록 반복 실행'})).toBeDisabled()
+  expect(widget().getByText('목록 개수 불일치')).toBeVisible()
+})

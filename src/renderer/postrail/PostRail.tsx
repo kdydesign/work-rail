@@ -35,7 +35,7 @@ export function PostRail({postrail, active, onDirtyChange, resultTarget, onResul
   }, [])
   const maxSidebar = Math.floor(available * 0.45)
   const minSidebar = Math.min(160, maxSidebar)
-  const defaultSidebar = available < 780 ? 174 : 206
+  const defaultSidebar = available < 780 ? 226 : 268
   const clampSidebar = (width:number) => Math.min(maxSidebar, Math.max(minSidebar, Math.round(width)))
   const sidebarWidth = clampSidebar(sidebar ?? defaultSidebar)
   useEffect(()=>{

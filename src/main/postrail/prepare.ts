@@ -3,7 +3,7 @@ import {missingLoginSettings, requestAuthMode, usesEnvironmentLogin, validPostRa
 import {PostRailRunError, requestOptions} from './request-options'
 import {extendedBody, type BodyTemplate, type RenderText, type OpenFile} from './body'
 import type { PrEnv, PrLibrary, PrRequest } from '../../shared/postrail'
-import { postRailRepeatVariables, repeatListCountError, validPostRailCount, type PrStart } from '../../shared/postrail-run'
+import { postRailRepeatVariables, repeatListSize, validPostRailCount, type PrStart } from '../../shared/postrail-run'
 
 export {PostRailRunError} from './request-options'
 
@@ -105,8 +105,11 @@ export function prepareRun(input: PrStart, library: PrLibrary, defaultTimeoutMs:
   const expandRequest = (template:string) => substitute(template,variables,requestVariables)
   const saved=library.requests.find(item=>item.id===request.id)
   const rows=request.method==='POST' ? postRailRepeatVariables(saved ?? request) : []
-  const countError=repeatListCountError(rows,input.count)
-  if (countError) invalid(countError)
+  // Reject stale totals before authentication. Only an explicit single send may take the first value.
+  const listSize=repeatListSize(rows)
+  if (listSize!==null && (request.savedRepeatCount!=null || input.count!=='1') && String(listSize)!==input.count) {
+    invalid('반복 값 목록의 항목 수를 반복 횟수와 맞춰 주세요.')
+  }
   const available=new Map(rows.map(row=>[row.name,row.values?.[0] ?? row.next]))
   const used=new Set<string>()
   function compileBody(template:string):RenderText {

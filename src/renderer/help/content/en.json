@@ -97,7 +97,7 @@
       },
       {
         "title": "Run once or repeat",
-        "text": "Run sends the saved request once. For a saved repeating POST, turn on repeat, enter a positive count and run. The checkbox resets afterward."
+        "text": "Run sends the saved request once. If you saved a repeating POST, turn on Repeat request in Home. A saved list sets the count. To change it, edit the list in PostRail, choose Apply, then Save changes. With counters only, enter a count in Home. Choose Repeat. The checkbox clears when the run ends."
       },
       {
         "title": "Inspect the response",
@@ -321,7 +321,7 @@
     "steps": [
       {
         "title": "Work with groups",
-        "text": "Use + to create a group or the group menu to add a request. Removing a group moves its requests to Ungrouped."
+        "text": "Choose + → Add group. Enter a name in the dialog that opens in the center of the window and save. Use the group menu to add a request. Removing a group moves its requests to Ungrouped."
       },
       {
         "title": "Duplicate a request",
@@ -333,7 +333,7 @@
       },
       {
         "title": "Adjust the list and reorder groups",
-        "text": "Drag the right edge of the request list to see longer names. Clear the search to see the handles when you have two or more groups. Drag a handle or focus it and press the Up or Down arrow key to move the group."
+        "text": "Drag the right edge of the left pane to see long environment and request names. Double-click the divider to restore the default width. Clear the search to see the handles when you have two or more groups. Drag a handle or focus it and press the Up or Down arrow key to move the group."
       }
     ]
   },
@@ -467,13 +467,21 @@
         "text": "A failed login leaves the number unchanged if the API request never went out. If the response was lost after sending, the number is consumed. Check the server before retrying."
       },
       {
-        "title": "Send a different value each time",
-        "text": "Set the count to 2 and add the repeat key name. Choose Value list. Enter test on the first line and service on the second. Send the body below to use those values in order. For multiple sends, enter one value for each request.",
+        "title": "Edit a value list",
+        "text": "Add a repeat key called name and choose Value list under Mode. Choose Edit value list, enter test in the first field, then select + and enter service in the new field. Use the trash icon to remove extra rows. Keep at least one row and fill in every field."
+      },
+      {
+        "title": "Check the count and send",
+        "text": "Check that the preview shows two requests, then choose Apply. The editor now shows a count of two. No requests have been sent yet. Enter the body below and choose Send ×2 to send test followed by service. Choose Save changes to keep this setup.",
         "code": "{\"name\":\"${name}\"}"
       },
       {
+        "title": "Change the count",
+        "text": "Add or remove values and choose Apply. Close or Esc keeps the previous list and count. If you use several lists, each request takes values from the same row in every list. Fill in each list and match their lengths before saving or repeating the request."
+      },
+      {
         "title": "Run again or send once",
-        "text": "Each run starts at the first line. Turning off Repeat request hides the repeat key editor. A single request uses the first value, test."
+        "text": "Each run starts at the first value. Turning off Repeat request hides the repeat keys. A single send uses the first value, test."
       }
     ]
   },
@@ -487,7 +495,7 @@
       },
       {
         "title": "Compare edited and original text",
-        "text": "Edit, format and copy the JSON response. Switch to Original to read what was received. Enter and Shift+Enter move between search matches."
+        "text": "Use Format on the Edited copy to indent the JSON, just as in the request body. Format is disabled in Original, which shows the response as received. Switch back to resume editing. Choose Copy to copy the entire body in the current view. Enter and Shift+Enter move between search matches."
       },
       {
         "title": "Read long content",

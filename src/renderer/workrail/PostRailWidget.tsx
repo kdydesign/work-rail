@@ -3,7 +3,8 @@ import { tr } from '../../shared/locale'
 import { ChevronRight, LoaderCircle, Play } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import type { PrEnv, PrRequest } from '../../shared/postrail'
-import { postRailBusy, validPostRailCount } from '../../shared/postrail-run'
+import { postRailBusy, repeatListSize, validPostRailCount } from '../../shared/postrail-run'
+import {RepeatCount} from '../postrail/RepeatCount'
 import { formatPostRailStatus } from '../postrail/status'
 import type { PostRailController } from '../postrail/usePostRail'
 import { HomeWidgetFooter, HomeWidgetHeading } from './HomeWidget'
@@ -23,23 +24,27 @@ function FavoriteRow({request, environment, disabled, loading, completedRunId, s
     if(completedRunId){setRepeat(false);setCount(request.savedRepeatCount || '1')}
   },[completedRunId,request.savedRepeatCount])
   const repeatable = request.method === 'POST' && validPostRailCount(request.savedRepeatCount ?? '')
-  const invalid = repeat && !validPostRailCount(count)
+  const listSize=repeatListSize(request.repeatVariables ?? [])
+  const total=!repeat ? '1' : typeof listSize==='number' ? String(listSize) : count
+  const invalid=repeat && (typeof listSize==='string' || !validPostRailCount(total))
   const action = loading ? tr("실행 중") : repeat ? tr("반복 실행") : tr("실행")
   return <li>
     <b className="postrail-home-method" data-method={request.method}>{request.method}</b>
     <span className="postrail-home-name">{request.name}</span>
     <button type="button" className="workrail-control" disabled={disabled || invalid} aria-busy={loading}
       aria-label={request.name+' '+(!repeat && !loading?tr("즉시 실행"):action)}
-      onClick={()=>environment && void start(request,environment.id,repeat ? count : '1',repeat)}>
+      onClick={()=>environment && void start(!repeat && listSize!==null ? {...request,savedRepeatCount:null} : request,environment.id,total,repeat)}>
       {loading ? <LoaderCircle className="postrail-home-spin" aria-hidden="true" size={12}/> : <Play aria-hidden="true" size={12}/>}
       {action}
     </button>
     {repeatable && <div className="postrail-home-repeat">
       <label><input type="checkbox" aria-label={request.name+tr(" 반복 보내기")} checked={repeat} disabled={disabled}
         onChange={event=>setRepeat(event.target.checked)}/>{tr("반복 보내기")}</label>
+      {listSize!==null ? (repeat && <RepeatCount size={listSize}/>) : <>
       <input aria-label={request.name+tr(" 반복 횟수")} inputMode="numeric" value={count} aria-invalid={invalid}
         disabled={disabled || !repeat} onChange={event=>setCount(event.target.value)}/><span>{tr("회")}</span>
       {invalid && <small role="alert">{tr("횟수는 양의 정수로 입력하세요.")}</small>}
+      </>}
     </div>}
   </li>
 }

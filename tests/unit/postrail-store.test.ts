@@ -682,3 +682,20 @@ it('resolves a stale request snapshot against the currently saved repeat keys',a
     expect(store.read().requests[0].repeatVariables).toEqual([...baseline,{name:'sampleName',next:'11'}])
   } finally {await runner.shutdown()}
 })
+
+it('saves derived list counts and rejects inconsistent repeat sends before dispatch, including a stale count of one',async()=>{
+  const env=store.mutate({type:'env.save',environment}).environments[0]
+  const rows=[{name:'index',next:'8'},{name:'name',next:'1',values:['test','service']}]
+  const saved=store.mutate({type:'request.save',request:{...request,method:'POST',useAuth:false,savedRepeatCount:'1',
+    body:'{"name":"${name}"}',repeatVariables:rows}}).requests[0]
+  expect(saved.savedRepeatCount).toBe('2')
+  const runner=new PostRailRunner(store,()=>vi.fn())
+  try {
+    expect(()=>runner.preview({request:saved,environmentId:env.id,count:'1'})).toThrow(/목록/)
+    expect(()=>runner.preview({request:{...saved,savedRepeatCount:null},environmentId:env.id,count:'1'})).not.toThrow()
+    const mismatch=[...rows,{name:'region',next:'1',values:['a']}]
+    expect(()=>store.mutate({type:'request.content',request:{...saved,repeatVariables:mismatch},
+      baseUrl:saved.url,baseRepeatVariables:rows})).toThrow(/목록/)
+    expect(store.read().requests[0]).toEqual(saved)
+  } finally {await runner.shutdown()}
+})

@@ -60,7 +60,7 @@ export function repeatVariablesError(rows:PrRepeatVariable[]) {
     if (!validPostRailNumber(row.next)) return '다음 번호에 정수를 입력하세요.'
     if (row.values!==undefined) {
       if (row.name==='index' || row.next!=='1') return '다음 번호에 정수를 입력하세요.'
-      const issue='반복 값 목록에는 한 줄에 하나씩 빈 값 없이 입력하세요.'
+      const issue='값 목록 편집에서 전송할 값을 입력하세요.'
       if (!Array.isArray(row.values) || !row.values.length) return issue
       for (const value of row.values) {
         if (typeof value!=='string' || !value.trim() || /[\r\n]/.test(value)) return issue
@@ -71,11 +71,17 @@ export function repeatVariablesError(rows:PrRepeatVariable[]) {
   return ''
 }
 
-export function repeatListCountError(rows:PrRepeatVariable[], count:string) {
-  if (count!=='1' && rows.some(row=>row.values && String(row.values.length)!==count)) {
-    return '반복 값 목록의 항목 수를 반복 횟수와 맞춰 주세요.'
+// A single pass over the keys keeps counters independent and pairs list values by position.
+export function repeatListSize(rows:readonly PrRepeatVariable[]):number | 'empty' | 'mismatch' | null {
+  let size:number|null=null
+  let mismatch=false
+  for (const {values} of rows) {
+    if (!values) continue
+    if (!values.length || values.some(value=>!value.trim())) return 'empty'
+    if (size!==null && values.length!==size) mismatch=true
+    size=values.length
   }
-  return ''
+  return mismatch ? 'mismatch' : size
 }
 
 export function usesPostRailIndex(request:Pick<PrRequest,'method'|'body'|'bodyMode'|'rawBody'|'parts'|'formRows'>) {

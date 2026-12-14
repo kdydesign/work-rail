@@ -1,6 +1,7 @@
 import { tr } from '../../shared/locale'
 import {useRef, useState} from 'react'
 import {Copy} from 'lucide-react'
+import {FormatBodyButton} from './FormatBodyButton'
 import {JsonText} from './JsonBody'
 import {formatResponseJson} from './response-format'
 import {useResponseSearch} from './response-search'
@@ -45,7 +46,7 @@ export function ResponseBody({received, jsonType, hidden}: {received:string, jso
   }
   return <div className="pr-response-body" hidden={hidden}>
     <div className="pr-response-tools" role="group" aria-label={tr("응답 본문 도구")}>
-      <button disabled={!received || original} onClick={formatted}>{tr("포맷 정렬")}</button>
+      <FormatBodyButton label={tr("응답 본문 포맷 정렬")} disabled={!received || original} onClick={formatted}/>
       <div className="pr-response-modes" role="group" aria-label={tr("응답 본문 보기")}>
         <button aria-pressed={!original} disabled={!received} title={tr("수정할 수 있는 편집본")}
           onClick={()=>selectMode('draft')}>{tr("편집본")}</button>

@@ -1,0 +1,7 @@
+.pr-list-count {
+  display:inline-flex;gap:5px;align-items:center;white-space:nowrap;color:var(--muted);
+  border-inline-start:1px solid var(--rim);padding-inline-start:9px;
+}
+.pr-list-count :is(svg,strong) {color:var(--accent)}
+.pr-list-count strong {font-size:1.1em;font-variant-numeric:tabular-nums}
+.pr-list-problem {color:var(--workrail-status-error)}

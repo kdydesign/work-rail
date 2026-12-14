@@ -295,7 +295,8 @@ function LibraryDialog({editor, library, onClose, onDelete, save}: {
     if (ok) onClose()
     else setError(tr("변경을 적용하지 못했습니다."))
   }
-  return <PostRailPopup layout={editor.kind === 'request' ? 'request' : 'anchored'} title={title} anchor={editor.anchor} onClose={onClose} busy={busy}>
+  const centered = editor.kind === 'request' || (editor.kind === 'group' && !group)
+  return <PostRailPopup layout={centered ? 'request' : 'anchored'} title={title} anchor={editor.anchor} onClose={onClose} busy={busy}>
     <form onSubmit={event => {event.preventDefault(); void submit()}}>
       <fieldset disabled={busy}>
         {removing ? <p>{tr("‘{0}’ {1}을 삭제할까요?", name, noun)}{group && tr(" 소속 요청은 미분류로 이동합니다.")}</p> : <>
