@@ -16,6 +16,7 @@
         "Click the Duplicate icon on a macro, choose another server and select Save. Only the name and commands are copied. The copy excludes credentials, startup files and results. Reselect any required startup file on the target server."
       ],
       "filerail": [
+        "Drop files from Windows File Explorer or Mac Finder onto the remote file list or a folder to upload them immediately.",
         "In the server list, choose Duplicate between Edit and Delete to immediately save a new entry under a different name. It includes the host, port, username and both starting folders. The copy has no password or active connection."
       ]
     }

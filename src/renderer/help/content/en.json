@@ -1452,6 +1452,10 @@
     "intro": "Icon shapes and colors distinguish folders and file types. Enter a folder path and press Enter to open it, or use the arrow keys to select a path from the list. Press Enter to open the selection or Esc to dismiss it. Drag the divider between the tree and the file list to adjust their widths.",
     "steps": [
       {
+        "title": "Upload from File Explorer or Finder",
+        "text": "Drag files from Windows File Explorer or Mac Finder to the connected server’s file list on the right. Drop on empty space or a regular file to upload to the current folder. Drop on a folder in the tree or list to upload directly into it. If a filename matches, choose how to resolve the conflict."
+      },
+      {
         "title": "Copy and paste",
         "text": "Copy from your computer and paste on the server to upload. Reverse the direction to download. When dragging between panes, confirm the destination. On Home, copy files in your system file manager or FileRail. Open the destination folder, focus the remote tree or file list and press Ctrl+V (⌘V on Mac). You can also drop local files onto the widget to upload them."
       },

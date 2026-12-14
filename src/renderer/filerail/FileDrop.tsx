@@ -9,7 +9,12 @@ const dragType = 'application/x-workrail-filerail'
 type DragSource = {source:FileRailLocation; entries:FileRailEntry[]}
 export type FileDrop = DragSource & {destination:FileRailLocation}
 
-export function useFileDrop(local: Explorer, remote: Explorer, enabled: boolean) {
+function nativeFiles({types}: DataTransfer) {
+  return types.includes('Files') && !types.includes(dragType)
+}
+
+export function useFileDrop(local: Explorer, remote: Explorer, enabled: boolean,
+  upload: (destination: FileRailLocation, files: File[]) => void) {
   const dragged = useRef<(DragSource & {token:string}) | undefined>(undefined)
   const highlighted = useRef<HTMLElement | undefined>(undefined)
   const [pending, setPending] = useState<FileDrop>()
@@ -48,13 +53,18 @@ export function useFileDrop(local: Explorer, remote: Explorer, enabled: boolean)
   }
 
   function target(event: DragEvent) {
-    if (!enabled || !dragged.current || !event.dataTransfer.types.includes(dragType)) return
-    const node = (event.target as Element).closest<HTMLElement>('[data-fr-drop-path], [role="option"]')
+    if (!enabled || pending) return
+    const external = nativeFiles(event.dataTransfer)
+    if (!external && (!dragged.current || !event.dataTransfer.types.includes(dragType))) return
+    // Explorer files dropped on a regular file go to its containing folder.
+    const selector = external ? '[data-fr-drop-path]' : '[data-fr-drop-path], [role="option"]'
+    const node = (event.target as Element).closest<HTMLElement>(selector)
     const path = node?.dataset.frDropPath
     if (!node || !path) return
     const pane = node.closest<HTMLElement>('[data-fr-side]')?.dataset.frSide
     const explorer = pane === 'local' ? local : pane === 'remote' ? remote : undefined
-    if (!explorer?.listing || explorer.loading || explorer.side.side === dragged.current.source.side) return
+    if (!explorer?.listing || explorer.loading) return
+    if (external ? explorer !== remote : explorer.side.side === dragged.current?.source.side) return
     return {node, destination:{...explorer.side,path}}
   }
 
@@ -68,15 +78,21 @@ export function useFileDrop(local: Explorer, remote: Explorer, enabled: boolean)
       onDragOver(event: DragEvent) {
         const over = target(event)
         highlight(over?.node)
-        if (over) {
+        if (over || nativeFiles(event.dataTransfer)) {
           event.preventDefault()
-          event.dataTransfer.dropEffect = 'copy'
+          event.dataTransfer.dropEffect = over ? 'copy' : 'none'
         }
       },
       onDrop(event: DragEvent) {
         const over = target(event)
         const from = dragged.current
         end()
+        if (nativeFiles(event.dataTransfer)) {
+          event.preventDefault()
+          event.stopPropagation()
+          if (over && event.dataTransfer.files.length) upload(over.destination, Array.from(event.dataTransfer.files))
+          return
+        }
         if (!over || !from || event.dataTransfer.getData(dragType) !== from.token) return
         event.preventDefault()
         setPending({source:from.source, entries:from.entries, destination:over.destination})

@@ -1,5 +1,11 @@
 # 진행 상태
 
+2026-12-14 **WorkRail 2.4.0 · FileRail 탐색기 업로드.** [서버 탭의 파일 목록과 트리](../release/user-guide.md#filerail로-파일-전송하기)에서 외부 파일을 놓으면 현재 원격 폴더 또는 선택한 폴더로 즉시 업로드한다. 패널 사이의 드래그는 기존 확인 창을 유지한다. [Electron 검사](../../tests/e2e/filerail.spec.ts)는 로컬 파일을 담은 드롭 이벤트와 일회성 SFTP 서버로 현재 폴더와 열지 않은 하위 폴더의 파일 내용, 충돌 시 건너뛰기와 목록 갱신을 확인했다.
+
+Linux x64, Node 24.22.1, `82372c1`에 변경을 적용한 작업 트리에서 타입·릴리즈·세 시간대 단위 검사(각 1,176건 통과, 8건 제외)를 통과했다. `verify:app`은 UI 619건 중 PlanRail 참여자 검사 한 건이 5초를 넘겨 종료됐다. `tests/ui/sharing-review.test.tsx` 6건은 별도 재실행에서 통과했다. 이후 빌드, 네이티브 106건, Electron 178건이 통과했다. Windows 전용 녹화 한 건은 제외됐다. Windows 탐색기에서 실제 마우스로 놓는 동작은 미검증이다.
+
+2026-12-14 **WorkRail 2.4.0 · Windows 검사 시간 조정.** 전체 UI·Electron 검사 제한과 실패 진단을 조정한 `82372c1`은 [Windows·Ubuntu 검사와 설치본 업로드](https://github.com/kdydesign/work-rail/actions/runs/49218272546)를 통과했다. 이 실행은 위 탐색기 업로드 변경 전의 결과다.
+
 2026-12-14 **WorkRail 2.4.0 · 서버 그룹과 복제.** [설계와 검증 경로](../superpowers/plans/2026-12-14-workrail-240.md)에 따라 TermRail 서버 목록을 넓히고 너비 조절, 그룹별 정리와 서버 복제를 추가했다. FileRail에서는 서버 프로필을 복제하고 DeviceRail에서는 매크로 하나를 다른 서버에 저장할 수 있다. PostRail 그룹 이름 드래그와 본문 정렬 도구를 적용하고 네 언어의 도움말·릴리즈 노트를 갱신했다. 기존 단계 지도는 완료 상태를 유지한다.
 
 Linux x64와 Node 24.22.1에서 `9f3b035`에 변경을 적용한 작업 트리로 검증했다. `npm run verify:app`의 타입·릴리즈 검사, 세 시간대별 단위 검사(각 1,176건 통과, 8건 제외), UI 617건, 빌드와 네이티브 106건이 통과했다. Electron 단계는 PostRail 트레이 종료 이벤트 대기 30초 초과가 한 건 있었고 전체 600초 제한으로 중단됐다. 첫 실행의 167건과 `npm run test:e2e -- tests/e2e/postrail.spec.ts:391 tests/e2e/{tray,updates,workrail}.spec.ts`의 11건을 합쳐 중복 한 건을 제외한 177건이 통과했다. 해당 PostRail 종료 검사를 세 번 더 반복해 모두 통과했으며 최초 지연 원인은 확인되지 않았다. Windows 전용 녹화 한 건과 Windows·macOS 설치본은 이 환경에서 확인하지 않았다.

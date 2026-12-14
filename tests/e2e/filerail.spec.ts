@@ -434,6 +434,45 @@ test('confirms real drag-and-drop uploads and downloads before transferring into
   }
 })
 
+test('drops Explorer files into the active FileRail folder or an unopened subfolder and resolves conflicts', async ({desktop}) => {
+  const {page, profile} = desktop
+  const remote = join(profile, 'remote')
+  const incoming = join(remote, 'incoming')
+  const local = join(profile, 'local')
+  await mkdir(incoming, {recursive:true})
+  await mkdir(local)
+  const name = '배포 #1.txt'
+  const nativePath = join(profile, name)
+  await writeFile(nativePath, 'external upload')
+  const server = await startFileRailServer(remote)
+  try {
+    await openFileRail(desktop, server)
+    await addServer(desktop, server, 'Fixture SFTP', local)
+    const right = page.getByRole('region', {name:'Fixture SFTP', exact:true})
+    const folder = fileRow(right, 'incoming')
+    await expect(folder).toBeVisible()
+    const dropInFolder = await prepareNativeDrop(folder, nativePath)
+    await dropInFolder()
+    await expect.poll(() => readFile(join(incoming, name), 'utf8').catch(() => undefined)).toBe('external upload')
+    const status = page.locator('.fr-status:visible')
+    await expect(status).toContainText('업로드를 마쳤습니다.')
+    await expect(fileRow(right, name)).toHaveCount(0)
+    await writeFile(join(incoming, name), 'keep original')
+    await dropInFolder()
+    const conflict = page.getByRole('dialog', {name:'업로드 중 이름 충돌'})
+    await expect(conflict).toContainText('/incoming/' + name)
+    await conflict.getByRole('button', {name:'건너뛰기'}).click()
+    await expect(status).toContainText('업로드를 마쳤습니다.')
+    expect(await readFile(join(incoming, name), 'utf8')).toBe('keep original')
+    const dropInList = await prepareNativeDrop(fileList(right), nativePath)
+    await dropInList()
+    await expect(fileRow(right, name)).toBeVisible()
+    expect(await readFile(join(remote, name), 'utf8')).toBe('external upload')
+  } finally {
+    await server.stop()
+  }
+})
+
 test('uploads operating-system files from the Home widget and confirms remote deletion', async ({desktop}, info) => {
   const {page, profile} = desktop
   const remote = join(profile, 'remote')

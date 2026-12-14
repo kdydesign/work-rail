@@ -229,6 +229,11 @@ export function registerFileRailIpc(window: BrowserWindow, url: string, profile:
       scope.recordListing(listing)
       return listing
     }
+    if (method === 'dropFiles' && (args.length === 2 || args.length === 3)) {
+      if (scope.side.side !== 'remote' || !Array.isArray(b) || !b.length ||
+        b.some(item => typeof item !== 'string' || item.includes('\0') || !path.isAbsolute(item))) throw invalid()
+      return transferTo(scope, scope.transferDirectory(record(a).path), {source: localScope, paths: b}, c)
+    }
     const directory = scope.listedDirectory(record(a).path)
     if (method === 'create' && args.length === 3 && (c === 'file' || c === 'directory')) return fs.create(directory, entryName(b), c)
     if (method === 'rename' && args.length === 3) {
@@ -241,11 +246,6 @@ export function registerFileRailIpc(window: BrowserWindow, url: string, profile:
     }
     if (method === 'copy' && args.length === 2) {
       return files.copy({token: scope.token, directory}, selectedPaths(scope, directory, b))
-    }
-    if (method === 'dropFiles' && (args.length === 2 || args.length === 3)) {
-      if (scope.side.side !== 'remote' || !Array.isArray(b) || !b.length ||
-        b.some(item => typeof item !== 'string' || item.includes('\0') || !path.isAbsolute(item))) throw invalid()
-      return transferTo(scope, directory, {source: localScope, paths: b}, c)
     }
     if (method === 'paste' && (args.length === 1 || args.length === 2)) return transferTo(scope, directory, undefined, b)
     if (method === 'transfer' && (args.length === 3 || args.length === 4)) {

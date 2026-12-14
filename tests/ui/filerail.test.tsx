@@ -241,7 +241,56 @@ it('uses the current folder on a blank-space download and dismisses a canceled d
     {side:'remote',tabId:expect.any(String),path:'/remote'},['notes.txt'],{side:'local',path:'/local'},expect.any(String)))
 })
 
-it('ignores OS payloads, same-side drops and stale transfers after dragend', async () => {
+it('uploads Explorer files immediately to the active tab, including unopened folder rows and the tree', async () => {
+  const {api,remote} = await connectedPanes()
+  const tabId = api.connect.mock.calls[0][0]
+  const files = [new File(['one'], 'first.txt'), new File(['two'], '두 번째.txt')]
+  const dataTransfer = {types:['Files'],files,dropEffect:'none'}
+  const list = remote.getByRole('listbox')
+  for (const [target,path] of [
+    [list,'/remote'],
+    [remote.getByRole('option',{name:/notes.txt/}),'/remote'],
+    [remote.getByRole('option',{name:/docs/}),'/remote/docs'],
+    [remote.getByRole('button',{name:'docs'}),'/remote/docs'],
+  ] as const) {
+    api.dropFiles.mockClear()
+    api.browse.mockClear()
+    expect(fireEvent.dragOver(target,{dataTransfer})).toBe(false)
+    expect(dataTransfer.dropEffect).toBe('copy')
+    expect(fireEvent.drop(target,{dataTransfer})).toBe(false)
+    expect(api.dropFiles).toHaveBeenCalledExactlyOnceWith({side:'remote',tabId,path},files,tabId)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    await waitFor(() => expect(api.browse).toHaveBeenCalledWith({side:'remote',tabId},{path:'/remote'}))
+    await waitFor(() => expect(screen.getByText('업로드를 마쳤습니다.')).toBeVisible())
+  }
+  expect(api.paste).not.toHaveBeenCalled()
+  expect(api.transfer).not.toHaveBeenCalled()
+})
+
+it('rejects native drops on local and busy panes, and recovers after a failed upload', async () => {
+  const {api,local,remote} = await connectedPanes()
+  const dataTransfer = {types:['Files'],files:[new File(['hello'],'hello.txt')],dropEffect:'copy'}
+  const list = remote.getByRole('listbox')
+  fireEvent.dragOver(local.getByRole('listbox'),{dataTransfer})
+  expect(dataTransfer.dropEffect).toBe('none')
+  fireEvent.drop(local.getByRole('listbox'),{dataTransfer})
+  fireEvent.drop(list,{dataTransfer:{types:['Files'],files:[]}})
+  expect(api.dropFiles).not.toHaveBeenCalled()
+  let fail!: (error: Error) => void
+  api.dropFiles.mockImplementationOnce(() => new Promise<void>((_,reject) => {fail = reject}))
+  fireEvent.drop(list,{dataTransfer})
+  fireEvent.dragOver(list,{dataTransfer})
+  expect(dataTransfer.dropEffect).toBe('none')
+  fireEvent.drop(list,{dataTransfer})
+  expect(api.dropFiles).toHaveBeenCalledTimes(1)
+  await act(async () => fail(new Error('upload failed')))
+  expect(await screen.findByText('upload failed')).toBeVisible()
+  fireEvent.drop(list,{dataTransfer})
+  expect(await screen.findByText('업로드를 마쳤습니다.')).toBeVisible()
+  expect(api.dropFiles).toHaveBeenCalledTimes(2)
+})
+
+it('ignores URI text, same-side drops and stale transfers after dragend', async () => {
   const {api,local,remote} = await connectedPanes()
   const dataTransfer = dragData()
   dataTransfer.setData('text/uri-list','file:///tmp/foreign')
@@ -258,6 +307,7 @@ it('ignores OS payloads, same-side drops and stale transfers after dragend', asy
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   expect(api.transfer).not.toHaveBeenCalled()
   expect(api.paste).not.toHaveBeenCalled()
+  expect(api.dropFiles).not.toHaveBeenCalled()
 })
 
 it('duplicates saved settings independently of the open session and asks for a new password on connect', async () => {

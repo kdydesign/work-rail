@@ -84,7 +84,9 @@ export function FileWorkspace({api, tab, visible, active, connect, serverPane, s
   const target = remoteFocused ? local : remote
   const connected = tab?.state === 'connected'
   const canDrag = active && visible && !showServers && connected && !busy && !edit
-  const drop = useFileDrop(local, remote, canDrag)
+  const drop = useFileDrop(local, remote, canDrag, (destination, files) => {
+    void runTransfer(remote, destination, () => api.dropFiles(destination, files, workspaceId), tr("업로드를 마쳤습니다."))
+  })
   const status = connected ? tr("SFTP 연결됨") : tab?.state === 'connecting' ? tr("연결 중") : tr("연결 안 됨")
   const resize = (value:number) => setRatio(Math.max(10,Math.min(90, Math.round(value))))
   function location(explorer: Explorer): FileRailLocation {
@@ -112,20 +114,27 @@ export function FileWorkspace({api, tab, visible, active, connect, serverPane, s
       await refresh()
     } finally {working.current = false; setBusy(false)}
   }
-  async function transfer(from?: Explorer, to?: Explorer, confirmed?: FileDrop) {
+  function transfer(from?: Explorer, to?: Explorer, confirmed?: FileDrop) {
     const origin = confirmed?.source ?? (from?.listing && location(from))
     const names = confirmed?.entries.map(entry => entry.name) ?? from?.selected ?? []
     const destination = confirmed?.destination ?? (to?.listing && location(to))
-    if (working.current || (!confirmed && (from?.loading || to?.loading)) || (from && (!origin || !names.length)) || (to && !destination)) return
+    if ((!confirmed && (from?.loading || to?.loading)) || (from && (!origin || !names.length)) || (to && !destination)) return
+    return runTransfer(to, destination, async () => {
+      if (origin && destination) await api.transfer(origin,names,destination,workspaceId)
+      else if (origin) await api.copy(origin,names)
+      else if (destination) await api.paste(destination,workspaceId)
+    }, to ? tr("붙여넣기를 마쳤습니다.") : tr("{0}개 항목을 복사했습니다.", names.length))
+  }
+  async function runTransfer(to: Explorer | undefined, destination: FileRailLocation | undefined,
+    send: () => Promise<void>, success: string) {
+    if (working.current) return
     working.current = true
     setBusy(true)
     setNotice('')
     const refresh = to?.afterWrite(destination?.path)
     try {
-      if (origin && destination) await api.transfer(origin,names,destination,workspaceId)
-      else if (origin) await api.copy(origin,names)
-      else if (destination) await api.paste(destination,workspaceId)
-      setNotice(to ? tr("붙여넣기를 마쳤습니다.") : tr("{0}개 항목을 복사했습니다.", names.length))
+      await send()
+      setNotice(success)
     } catch (reason) {setNotice(errorMessage(reason))}
     finally {
       await refresh?.()
