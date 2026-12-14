@@ -684,23 +684,29 @@ it('groups legacy profiles without changing saved layouts, sessions or startup b
   expect(ssh.discardStartup).not.toHaveBeenCalled()
 })
 
-it('reorders flat server lists from grips without connecting, and persists keyboard moves', () => {
+it('reorders flat server lists by name without connecting, and persists keyboard moves', () => {
   const app = render(<TermRail active/>)
   const read = () => (JSON.parse(localStorage.getItem(libraryKey)!) as Library).profiles
-  drop('검증 순서 변경', button('개발'), 0, 0, button('개발'))
+  expect(screen.queryByRole('button',{name:/순서 변경/})).toBeNull()
+  drop('검증', button('개발'), 0, 0, button('개발'))
   expect(read()).toEqual([profiles[1], profiles[0]])
   app.unmount()
   render(<TermRail active/>)
   expect(button('검증').compareDocumentPosition(button('개발')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-  const grip = button('개발 순서 변경')
-  grip.focus()
-  fireEvent.keyDown(grip, {key:'ArrowUp'})
-  expect(grip).toHaveFocus()
+  const name = button('개발')
+  name.focus()
+  fireEvent.keyDown(name, {key:'ArrowUp'})
+  expect(name).toHaveFocus()
+  expect(read()).toEqual(profiles)
+  fireEvent.keyDown(name, {key:'ArrowDown'})
+  expect(name).toHaveFocus()
+  expect(read()).toEqual([profiles[1], profiles[0]])
+  drop('검증', name, 0, 0, name)
   expect(read()).toEqual(profiles)
   expect(screen.queryByRole('tab')).toBeNull()
 })
 
-it('moves groups and their servers separately with the shared grip, even with interleaved storage', () => {
+it('moves groups and their servers separately by name, even with interleaved storage', () => {
   const groups = [{id:'g',name:'QA'}, {id:'h',name:'DevOps',collapsed:true}]
   const a = {...profiles[0],groupId:'g',startup:{id:'test',name:'file'}}
   const b = {...profiles[1],groupId:'g'}
@@ -708,18 +714,21 @@ it('moves groups and their servers separately with the shared grip, even with in
   localStorage.setItem(libraryKey,JSON.stringify({groups,profiles:[a,c,b],layouts:[]}))
   const read = () => JSON.parse(localStorage.getItem(libraryKey)!) as Library
   render(<TermRail active/>)
-  drop('QA 순서 변경',button('DevOps'),0,0,button('DevOps'))
+  expect(screen.queryByRole('button',{name:/순서 변경/})).toBeNull()
+  drop('QA',screen.getByText('서버를 여기에 놓으세요').parentElement!,100,50)
+  expect(ssh.open).not.toHaveBeenCalled()
+  drop('QA',button('DevOps'),0,0,button('DevOps'))
   expect(read().groups).toEqual([groups[1],groups[0]])
-  drop('개발 순서 변경',button('검증'),0,0,button('검증'))
+  drop('개발',button('검증'),0,0,button('검증'))
   expect(read().profiles.filter(p=>p.groupId==='g')).toEqual([b,a])
-  drop('개발 순서 변경',button('DevOps'),0,0,button('DevOps'))
+  drop('개발',button('DevOps'),0,0,button('DevOps'))
   expect(read().profiles.filter(p=>p.groupId==='h')).toEqual([c,{...a,groupId:'h'}])
   expect(button('DevOps')).toHaveAttribute('aria-expanded','true')
-  drop('검증 순서 변경',button('개발'),0,0,button('개발'))
+  drop('검증',button('개발'),0,0,button('개발'))
   expect(read().profiles.filter(p=>p.groupId==='h').map(p=>p.id)).toEqual(['c','b','a'])
-  drop('검증 순서 변경',screen.getByRole('group',{name:'미분류'}),0,0)
+  drop('검증',screen.getByRole('group',{name:'미분류'}),0,0)
   expect(read().profiles.find(p=>p.id==='b')?.groupId).toBeUndefined()
-  expect(screen.queryByRole('button',{name:'미분류 순서 변경'})).toBeNull()
+  expect(screen.getByText('미분류').draggable).toBe(false)
   expect(ssh.discardStartup).not.toHaveBeenCalled()
   expect(screen.queryByRole('tab')).toBeNull()
 })

@@ -27,8 +27,21 @@ test('server and layout editors use full-size controls beside a compact terminal
   await page.mouse.move(geometry.x + geometry.width / 2, geometry.y - 60, {steps:6})
   await page.mouse.up()
   expect((await grip.boundingBox())!.y).toBeLessThan(geometry.y - 40)
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await page.mouse.move(0,0)
+  const appearance = (button:Locator) => button.evaluate(element => {
+    const css = getComputedStyle(element)
+    return [css.background, css.border, css.color, css.boxShadow, css.width, css.height]
+  })
+  const groupAdd = sidebar.getByRole('button', {name:'그룹 추가'})
+  const normal = await appearance(groupAdd)
+  await groupAdd.hover()
+  const hovered = await appearance(groupAdd)
   for (const [name, field] of [['서버 추가', '서버 이름'], ['레이아웃 저장', '레이아웃 이름']]) {
     const trigger = sidebar.getByRole('button', { name })
+    expect(await appearance(trigger)).toEqual(normal)
+    await trigger.hover()
+    expect(await appearance(trigger)).toEqual(hovered)
     expect(await trigger.textContent()).toBe('')
     await expect(trigger).toHaveAttribute('title', name)
     const row = (await sidebar.boundingBox())!
@@ -207,12 +220,13 @@ test('moves servers between groups by dragging and editing without opening a con
   const group = (name: string) => sidebar.getByRole('button', {name,exact:true})
   await server.dragTo(group('Development'))
   await expect(sidebar.getByRole('group',{name:'Development'})).toContainText('Build')
-  await group('Development 순서 변경').dragTo(group('QA'))
+  await group('Development').dragTo(group('QA'))
   await expect(sidebar.getByRole('group').first()).toHaveAccessibleName('Development')
   await server.click({button:'right'})
   await page.getByRole('menuitem', {name:'복제'}).click()
-  await group('Build 복사본 순서 변경').dragTo(server)
-  const names = sidebar.locator('.termrail-server-row > button[title]:not(.workrail-order-grip)')
+  await group('Build 복사본').dragTo(server)
+  await expect(sidebar.locator('.workrail-order-grip')).toHaveCount(0)
+  const names = sidebar.locator('.termrail-server-row > button[title]')
   await expect(names).toHaveText(['Build 복사본', 'Build'])
   await sidebar.screenshot({path:info.outputPath('termrail-groups.png')})
   await server.click({button:'right'})
@@ -222,4 +236,33 @@ test('moves servers between groups by dragging and editing without opening a con
   await form.getByRole('button', {name:'저장',exact:true}).click()
   await expect(sidebar.getByRole('group',{name:'미분류'})).toContainText('Build')
   await expect(page.getByRole('tab')).toHaveCount(0)
+})
+
+
+test('server names can be sorted, dropped into a terminal and used to split it without reordering again', async ({desktop}) => {
+  const {page} = desktop
+  const fixture = await startFileRailServer(desktop.profile)
+  try {
+    await page.evaluate(({host,port}) => {
+      const profiles=['First','Second'].map(name=>({id:name,name,host,port,groupId:'qa'}))
+      localStorage.setItem('workrail.termrail.v1',JSON.stringify({profiles,groups:[{id:'qa',name:'QA'}],layouts:[]}))
+    },{host:fixture.host,port:fixture.port})
+    await page.getByRole('navigation',{name:'WorkRail 도구'}).getByRole('button',{name:'TermRail'}).click()
+    const list=page.locator('.termrail-servers')
+    const first=list.getByRole('button',{name:'First'})
+    const second=list.getByRole('button',{name:'Second'})
+    const names=list.locator('.termrail-server-row button')
+    await second.dragTo(first)
+    await expect(names).toHaveText(['Second','First'])
+    await expect(page.getByRole('tab')).toHaveCount(0)
+    await first.dragTo(page.locator('.termrail-leaf'))
+    await expect(page.getByRole('tab',{name:'First'})).toBeVisible()
+    const panel=page.getByRole('tabpanel')
+    const leaf=panel.locator('.termrail-leaf')
+    const bounds=(await leaf.boundingBox())!
+    await second.dragTo(leaf,{targetPosition:{x:bounds.width-6,y:bounds.height/2}})
+    await expect(panel.locator('.termrail-caption span')).toHaveText(['First','Second'])
+    await expect(page.getByRole('tab')).toHaveCount(1)
+    await expect(names).toHaveText(['Second','First'])
+  } finally {await fixture.stop()}
 })

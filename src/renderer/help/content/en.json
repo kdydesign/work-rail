@@ -573,7 +573,7 @@
       },
       {
         "title": "Reorder groups and move servers",
-        "text": "Drag the handle to the left of a server or group name, or focus the handle and use the Up and Down arrow keys to reorder items. Drag a server name onto another group name or Ungrouped to move it. You can also choose a group when adding or editing a server. To remove a group, right-click it, choose Delete group and confirm. Its servers move to Ungrouped."
+        "text": "Drag a server or group name to reorder it, or focus the name and press the Up or Down arrow key. Drop a server name onto the terminal to open a connection. Drag a server name onto another group name or Ungrouped to move it. You can also choose a group when adding or editing a server. To remove a group, right-click it, choose Delete group and confirm. Its servers move to Ungrouped."
       },
       {
         "title": "Duplicate a server",

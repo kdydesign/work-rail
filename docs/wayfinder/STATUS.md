@@ -1,5 +1,9 @@
 # 진행 상태
 
+2026-12-14 **WorkRail 2.4.0 · TermRail 이름 드래그.** [왼쪽 목록](../design/shared-controls.md#이름을-직접-끄는-목록)에서 서버명과 그룹명을 직접 끌어 정렬한다. 서버를 바로 아래 행으로 이동할 때 순서가 바뀌지 않던 문제도 수정했다. 서버 추가와 레이아웃 저장 버튼은 그룹 추가와 같은 형태다. [Electron 검사](../../tests/e2e/termrail-dialogs.spec.ts)에서 목록 정렬과 그룹 이동은 연결을 열지 않고, 빈 터미널 연결과 열린 터미널 분할은 목록 순서를 유지함을 확인했다.
+
+Linux x64와 Node 24.22.1에서 `5bffb28`에 변경을 적용한 작업 트리로 `npm run verify:app` 전 단계를 통과했다. 세 시간대 단위 검사(각 1,184건 통과, 8건 제외), UI 625건, 제품 빌드, 네이티브 106건, Electron 182건을 확인했다. Windows 전용 영역 녹화 1건과 Windows·macOS 설치본은 로컬 검증 범위에서 제외했다.
+
 2026-12-14 **WorkRail 2.4.0 · 목록 정렬과 POST 본문 변수.** [공통 손잡이](../design/shared-controls.md#순서-변경-손잡이)로 TermRail 서버·그룹과 DeviceRail 매크로의 순서를 바꾼다. 매크로별 결과는 해당 항목 아래에 남는다. [PostRail](../release/user-guide.md#postrail에서-반복-post-보내기)은 요청과 환경별로 다음 번호를 기억하며, POST 본문에서 `${env_ipv4}`와 `${env_ipv6}`를 자동완성하고 전송마다 주소를 생성한다. [저장과 이관](../design/architecture.md#postrail-환경별-번호와-post-내장-변수-240) · [로컬 HTTP 전송 검사](../../tests/e2e/postrail.spec.ts)
 
 Linux x64, Node 24.22.1에서 `fb48a8a`에 변경을 적용한 작업 트리로 확인했다. `verify:app`은 타입·릴리즈·세 시간대 단위 검사(각 1,184건 통과, 8건 제외) 후 UI 625건 중 메뉴 설정과 일정 알림 각 1건이 5초를 넘어 중단됐다. 두 파일을 순차 실행해 8건 모두 통과했다. 별도로 제품 빌드와 네이티브 검사 106건을 통과했다. Electron 182건 중 179건 통과, Windows 녹화 1건 제외, 도움말 예시와 기존 변수 가리키기 2건 실패 후 예시 검증과 완성된 변수 클릭 동작을 수정했다. 다시 빌드하고 PostRail UI 101건, 도움말·PostRail Electron 17건을 재실행해 모두 통과했다. 최종 변경 후 전체 일괄 검사와 Windows 설치본은 미검증이다.

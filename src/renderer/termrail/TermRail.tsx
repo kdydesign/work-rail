@@ -5,7 +5,7 @@ import {PanelsTopLeft, Save, Trash2} from 'lucide-react'
 import {useSidebarResize} from '../components/useSidebarResize'
 import {serverCopyName} from '../components/server-name'
 import {libraryKey, readLibrary, type Library, type Profile, type Tab} from './layout'
-import {profileDragType, tabDragType, TerminalTree} from './TerminalTree'
+import {tabDragType, TerminalTree} from './TerminalTree'
 import {CommandMenu, type CommandMenuState} from '../components/CommandMenu'
 import {WorkspaceDialog, type Editor} from './WorkspaceControls'
 import {WorkTabDialog, type WorkTabAction} from './WorkTabDialog'
@@ -228,26 +228,26 @@ export function TermRail({active, deviceTarget, onDeviceOpened}: {
     <section ref={area} aria-label="TermRail" inert={!active} className="termrail"
       style={{gridTemplateColumns:width + 'px 10px minmax(0, 1fr)'}}>
       <LibrarySplit servers={<ServerList active={active} library={library} persist={persist} report={report} popup={popup}
-        add={(anchor, groupId) => setEditor({kind:'add', anchor, groupId})} renderProfile={profile => {
+        add={(anchor, groupId) => setEditor({kind:'add', anchor, groupId})} profileActions={profile => {
           const commands = context(anchor => [
             [tr("서버 수정…"), () => setEditor({kind: 'edit', profile, anchor})],
             [tr("복제"), () => duplicateProfile(profile, anchor)],
             [tr("서버 삭제…"), () => setEditor({kind: 'delete', profile, anchor})],
           ])
-          return <button key={profile.id} type="button" title={profile.name} draggable {...commands}
-            ref={element => {
+          return {
+            ...commands,
+            ref: element => {
               if (element && focusCopy.current === profile.id) {
                 focusCopy.current = null
                 element.focus()
               }
-            }}
-            onDoubleClick={() => desk.connect(profile)} onKeyDown={e => {
+            },
+            onDoubleClick: () => desk.connect(profile),
+            onKeyDown: e => {
               if (e.key === 'Enter') {e.preventDefault(); desk.connect(profile)}
               else commands.onKeyDown(e)
-            }} onDragStart={e => {
-              e.dataTransfer.setData(profileDragType, profile.id)
-              e.dataTransfer.effectAllowed = 'copyMove'
-            }}>{profile.name}</button>
+            },
+          }
         }}/>} layouts={<>
         <div className="termrail-side-head termrail-layout-title">
           <h2><PanelsTopLeft size={14} aria-hidden="true"/>{tr("레이아웃")}</h2>
