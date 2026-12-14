@@ -1,6 +1,6 @@
 # 진행 상태
 
-2026-12-14 **WorkRail 2.3.0 · 설계만 갱신.** 이후 관련 화면을 수정할 때 [드롭다운·팝업 공통 기준](../design/shared-controls.md)을 따른다. [PostRail 편집 화면 개선안](../design/postrail-230-controls.md)은 반복 방식 선택, 포맷 정렬 버튼, 환경 패널 초기 너비, 그룹 추가 창을 다룬다. 제품에는 아직 반영하지 않았다.
+2026-12-14 **WorkRail 2.3.0 · 설계만 갱신.** 이후 관련 화면을 수정할 때 [드롭다운·팝업 공통 기준](../design/shared-controls.md)을 따른다. [PostRail 편집 화면 개선안](../design/postrail-230-controls.md)은 반복 방식 선택, [회차별 값 입력 팝업](../design/postrail-230-controls.md#값-목록-편집), 포맷 정렬 버튼, 환경 패널 초기 너비, 그룹 추가 창을 다룬다. 제품에는 아직 반영하지 않았다.
 
 2026-12-14 **WorkRail 2.3.0 · PostRail 환경 관리와 반복 전송.** 환경별 복사·수정·삭제는 저장할 때 함께 적용된다. 변수 탭에서 TLS 설정을 바꾸고 로그인 설정 탭에서 본문에 변수를 자동완성할 수 있다. 요청 목록 너비와 그룹 순서를 조절하고 요청 본문의 JSON을 정렬한다. 반복 POST는 다음 번호부터 이어 보내거나 지정한 값 목록의 첫 줄부터 다시 보낸다. [요청·환경 사용 안내](../release/user-guide.md#postrail로-rest-요청-보내기) · [반복 예시](../release/user-guide.md#postrail에서-반복-post-보내기)
 
