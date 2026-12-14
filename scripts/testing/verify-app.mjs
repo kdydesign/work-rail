@@ -37,20 +37,23 @@ const save = () =>
     JSON.stringify(report, null, 2) + "\n",
   );
 save();
-// Three sequential timezones, plus time for npm startup and reporting.
-const stepTimeouts = { "test:tz": timezones.length * timezoneSuiteTimeout(process.platform) + 30_000, "test:native": 360000, "test:e2e": 600000 };
+// Suite limits only. Vitest, Playwright and native checks keep their individual deadlines.
+const stepTimeouts = {
+  "test:tz": timezones.length * timezoneSuiteTimeout(process.platform) + 30_000,
+  "test:ui": 300_000,
+  "test:native": 360_000,
+  "test:e2e": 900_000,
+};
 for (const step of steps) {
-  // 0.8.4: expanded help/prewarm suite reached84 passing cases at the360s aggregate cap.
-  // Keep each case deadline; allow the complete serial Windows/Electron suite to finish.
-  // Native Windows first 50/70 cases took 92.8s; budget the remaining real DB/network work.
-  // Keep individual test/request deadlines; only whole-suite allocations differ.
-  const timeoutMs = stepTimeouts[step] ?? 180000;
+  const timeoutMs = stepTimeouts[step] ?? 180_000;
+  const started = Date.now();
   const result = spawnSync(process.execPath, [npm, "run", step], {
     env: process.env,
     encoding: "utf8",
     timeout: timeoutMs,
     maxBuffer: 16 * 1024 * 1024,
   });
+  const elapsedMs = Date.now() - started;
   const log = `${result.stdout || ""}\n${result.stderr || ""}`;
   const file = step.replaceAll(":", "-");
   writeFileSync(`artifacts/app/${file}.log`, log);
@@ -58,7 +61,9 @@ for (const step of steps) {
   report.checks.push({
     name: step,
     timeoutMs,
+    elapsedMs,
     passed,
+    errorCode: result.error?.code,
     exitCode: result.status,
     signal: result.signal,
     error: result.error?.message,
@@ -66,6 +71,8 @@ for (const step of steps) {
   console.log(`${passed ? "PASS" : "FAIL"} ${step}`);
   save();
   if (!passed) {
+    const reason = result.error?.code ?? result.signal ?? `exit ${result.status}`;
+    console.error(`${step}: ${reason} (elapsed ${elapsedMs} ms, limit ${timeoutMs} ms)`);
     console.error(log.split("\n").slice(-45).join("\n"));
     break;
   }

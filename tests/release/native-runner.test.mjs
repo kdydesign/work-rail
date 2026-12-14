@@ -127,6 +127,34 @@ for (const [platform, expectedSuiteMs] of [['linux', 120000], ['darwin', 120000]
     assert.deepEqual(zones.map(zone => zone.tz), ['UTC', 'America/New_York', 'Asia/Seoul'])
     assert.ok(zones.every(zone => zone.timeout === expectedSuiteMs))
     assert.ok(budgets['test:tz'] > zones.reduce((total, zone) => total + zone.timeout, 0))
-    assert.deepEqual(budgets, { typecheck: 180000, 'test:release': 180000, 'test:tz': 3 * expectedSuiteMs + 30000, 'test:ui': 180000, build: 180000, 'test:native': 360000, 'test:e2e': 600000 })
+    assert.deepEqual(budgets, { typecheck: 180000, 'test:release': 180000, 'test:tz': 3 * expectedSuiteMs + 30000, 'test:ui': 300000, build: 180000, 'test:native': 360000, 'test:e2e': 900000 })
   })
 }
+
+test('a UI suite timeout prints its deadline, fails verification and leaves packaging prerequisites unrun', () => {
+  const source = readFileSync('scripts/testing/verify-app.mjs', 'utf8').replace(/^import .*\n/gm, '')
+  const errors = [], steps = []
+  const process = { env: { npm_execpath: 'npm-fixture' }, execPath: 'node-fixture', platform: 'win32' }
+  let report
+  runInNewContext(source, {
+    timezoneSuiteTimeout, timezones, process,
+    mkdirSync() {},
+    writeFileSync(file, text) { if (file.endsWith('latest.json')) report = JSON.parse(text) },
+    console: { log() {}, error(line) { errors.push(line) } },
+    spawnSync(command, args) {
+      if (command === 'node-fixture') steps.push(args[2])
+      if (args[2] === 'test:ui') return {
+        status: null, signal: 'SIGTERM', stdout: 'last successful UI case',
+        error: Object.assign(new Error('spawnSync timeout'), {code:'ETIMEDOUT'}),
+      }
+      return { status: 0, stdout: '' }
+    },
+  })
+  assert.deepEqual(steps, ['typecheck','test:release','test:tz','test:ui'])
+  assert.equal(process.exitCode, 1)
+  assert.equal(report.passed, false)
+  assert.equal(report.checks.find(step => step.name === 'test:ui').errorCode, 'ETIMEDOUT')
+  assert.equal(report.checks.find(step => step.name === 'build').state, 'not-run')
+  assert.match(errors.join('\n'), /test:ui.*ETIMEDOUT.*300000/)
+  assert.match(errors.join('\n'), /last successful UI case/)
+})
