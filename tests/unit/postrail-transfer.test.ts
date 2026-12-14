@@ -32,6 +32,19 @@ function source():PortableLibrary {
   }
 }
 
+it('keeps PUT and its body mode across backup, import and duplication',()=>{
+  const data=source()
+  data.requests[0].method='PUT'
+  data.requests[0].savedRepeatCount=null
+  const preview=previewLibrary(encodeLibrary(data,{mode:'backup'}),store.readTransfer())
+  expect(preview.preview.errors).toEqual([])
+  store.importLibrary(current=>selectLibrary(preview,[],current))
+  const request=store.read().requests[0]
+  expect(request).toMatchObject({method:'PUT',bodyMode:'multipart'})
+  const copy=store.mutate({type:'request.duplicate',id:request.id,groupId:null}).requests.at(-1)!
+  expect(copy).toMatchObject({method:'PUT',bodyMode:'multipart'})
+})
+
 it('restores file hints, explicit auth policy, favorites and named counters without granting local file access',async ()=>{
   const data=source()
   writeFileSync(data.requests[0].attachments[0].path!,'local fixture')

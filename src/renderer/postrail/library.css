@@ -43,6 +43,7 @@
 .pr-list-method { flex: none; font: bold 10px/1 ui-monospace, monospace; }
 .pr-list-method.GET { color: var(--workrail-status-green); }
 .pr-list-method.POST { color: var(--warning-text); }
+.pr-list-method.PUT { color: var(--accent); }
 .pr-list-method.DELETE { color: var(--workrail-status-error, #c56e71); }
 .pr-sidebar .pr-star { display: grid; place-items: center; color: var(--muted); }
 .pr-sidebar .pr-star[aria-pressed=true] { border: none; background: transparent; }

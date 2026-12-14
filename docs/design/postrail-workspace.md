@@ -1,5 +1,7 @@
 # PostRail 최종 설계 · 작업 화면과 Home 위젯
 
+**2.4.0 추가 사항**. 요청 추가 창과 URL 왼쪽의 메서드 목록에 PUT을 추가한다. PUT은 POST와 같은 본문 형식과 환경 인증을 사용해 한 번씩 전송한다. 반복 보내기는 POST 전용이다. [요청 작성 방법](../release/user-guide.md#postrail로-rest-요청-보내기)
+
 1.1.0의 변경 사항은 [편집기·Home 후속 설계](../superpowers/specs/2026-11-20-postrail-editor-design.md)와 [구현 기록](../implementation/2026-11-21-postrail-editor.md)을 따른다.
 
 **2026-11-20 설계 확정.** 제품 반영과 검증 범위는 [구현 기록](../implementation/2026-11-20-postrail.md)에서 확인한다. 사용자가 최종 승인한 화면은 `795837d`의 PostRail 작업 화면과 Home 위젯이다. 이 문서는 첫 버전의 구현 기준이다. 현재 반복 전송과 Home의 단건 기본값은 [2.3.0 편집 화면](postrail-230-controls.md#값-목록에-따른-반복-횟수)을 따른다. [PostRail 시안](mockups/postrail-workspace.html) · [Home 시안](mockups/postrail-workspace.html#home)

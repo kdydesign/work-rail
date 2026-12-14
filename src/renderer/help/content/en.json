@@ -414,7 +414,7 @@
   },
   "postrail-body": {
     "title": "Send JSON, forms and files",
-    "intro": "In a POST request, select the body format required by the endpoint.",
+    "intro": "Choose POST or PUT when adding a request or from the menu beside the URL. On the Body tab, select the format the endpoint expects. PUT sends one request at a time.",
     "steps": [
       {
         "title": "Write JSON or text",

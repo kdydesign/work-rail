@@ -1,5 +1,9 @@
 # 진행 상태
 
+2026-12-14 **WorkRail 2.4.0 · PostRail PUT 요청.** [요청 추가와 편집기](../release/user-guide.md#postrail로-rest-요청-보내기)에서 PUT을 선택해 POST와 같은 본문 형식으로 한 건씩 보낼 수 있다. 복제와 JSON 백업·가져오기에서도 PUT을 유지한다. 반복 보내기는 POST 전용이다.
+
+Linux x64, Node 24.22.1에서 `ceb65dc`에 변경을 적용한 작업 트리로 `npm run verify:app` 전 단계를 통과했다. 타입·릴리즈, 세 시간대 단위 검사(각 1,178건 통과, 8건 제외), UI 620건, 제품 빌드, 네이티브 106건, Electron 179건을 확인했다. 로컬 HTTP 서버에서 PUT의 JSON과 raw 본문을 확인하고 Electron에서 PUT 생성과 본문 저장을 검증했다. Windows 전용 영역 녹화 1건과 Windows 설치본은 로컬 검증 범위에서 제외했다.
+
 2026-12-14 **WorkRail 2.4.0 · FileRail 탐색기 업로드.** [서버 탭의 파일 목록과 트리](../release/user-guide.md#filerail로-파일-전송하기)에서 외부 파일을 놓으면 현재 원격 폴더 또는 선택한 폴더로 즉시 업로드한다. 패널 사이의 드래그는 기존 확인 창을 유지한다. [Electron 검사](../../tests/e2e/filerail.spec.ts)는 로컬 파일을 담은 드롭 이벤트와 일회성 SFTP 서버로 현재 폴더와 열지 않은 하위 폴더의 파일 내용, 충돌 시 건너뛰기와 목록 갱신을 확인했다.
 
 Linux x64, Node 24.22.1, `82372c1`에 변경을 적용한 작업 트리에서 타입·릴리즈·세 시간대 단위 검사(각 1,176건 통과, 8건 제외)를 통과했다. `verify:app`은 UI 619건 중 PlanRail 참여자 검사 한 건이 5초를 넘겨 종료됐다. `tests/ui/sharing-review.test.tsx` 6건은 별도 재실행에서 통과했다. 이후 빌드, 네이티브 106건, Electron 178건이 통과했다. Windows 전용 녹화 한 건은 제외됐다. Windows 탐색기에서 실제 마우스로 놓는 동작은 미검증이다.

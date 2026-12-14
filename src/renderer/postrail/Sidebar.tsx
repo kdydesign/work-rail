@@ -4,6 +4,7 @@ import {useId, useLayoutEffect, useRef, useState, type KeyboardEvent} from 'reac
 import {createPortal} from 'react-dom'
 import {Star} from 'lucide-react'
 import './group-order.css'
+import {methodOptions} from './methods'
 import {postRailCopyName, type PrLibrary, type PrMethod, type PrMutation, type PrRequest} from '../../shared/postrail'
 import {Icon} from '../components/Icon'
 import {Select} from '../components/Select'
@@ -322,7 +323,7 @@ function LibraryDialog({editor, library, onClose, onDelete, save}: {
             <div className="pr-request-selects">
               {!request && <div className="pr-field"><span>{tr("HTTP 메서드")}</span>
                 <Select label={tr("HTTP 메서드")} value={method} onChange={value=>setMethod(value as PrMethod)}
-                  options={['GET','POST','DELETE'].map(value=>({value,label:value}))}/>
+                  options={methodOptions}/>
               </div>}
               <div className="pr-field"><span>{tr("그룹")}</span>
                 <Select label={tr("그룹")} value={groupId === null ? 'ungrouped' : 'group:'+groupId}

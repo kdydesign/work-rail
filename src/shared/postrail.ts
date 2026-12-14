@@ -1,4 +1,13 @@
-export type PrMethod = 'GET' | 'POST' | 'DELETE'
+export const postRailMethods = ['GET', 'POST', 'PUT', 'DELETE'] as const
+export type PrMethod = typeof postRailMethods[number]
+
+export function isPostRailMethod(value: unknown): value is PrMethod {
+  return postRailMethods.some(method => method === value)
+}
+
+export function supportsPostRailBodyModes(method: PrMethod) {
+  return method === 'POST' || method === 'PUT'
+}
 
 export type PrAuthMode = 'inherit' | 'environment' | 'none'
 

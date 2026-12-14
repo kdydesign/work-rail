@@ -113,7 +113,7 @@ it('reorders groups by dragging the name or using arrow keys after saving and ke
   expect(select).not.toHaveBeenCalled()
 })
 
-it.each(['GET','POST','DELETE'] as const)('moves a %s request only after commit and accepts an empty ungrouped target', async method => {
+it.each(['GET','POST','PUT','DELETE'] as const)('moves a %s request only after commit and accepts an empty ungrouped target', async method => {
   const select = vi.fn()
   let rejectMove = true
   function Workspace() {

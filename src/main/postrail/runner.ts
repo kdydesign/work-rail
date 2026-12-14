@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import {PostRailConsole} from './console'
 import {loginCredentialNames, requestCredentials, sensitiveName} from './diagnostics'
 import {safeDraftMessage, type PrDraftProblem} from '../../shared/postrail-console'
-import type { PrEnv, PrFile, PrLibrary, PrMethod } from '../../shared/postrail'
+import { isPostRailMethod, type PrEnv, type PrFile, type PrLibrary, type PrMethod } from '../../shared/postrail'
 import { postRailBusy, validPostRailCount, type PrDetail, type PrRow, type PrRunState, type PrStart } from '../../shared/postrail-run'
 import { PostRailRunError, prepareRun, setHeader, type ConsentDestination, type HttpTarget, type PreparedRun } from './prepare'
 import { PostRailResults } from './results'
@@ -94,7 +94,7 @@ export class PostRailRunner {
 
   rejectStart(input: PrStart, message: string): never {
     const request = input?.request
-    if (!this.closing && typeof request?.id === 'string' && typeof input.environmentId === 'string' && ['GET','POST','DELETE'].includes(request.method)) {
+    if (!this.closing && typeof request?.id === 'string' && typeof input.environmentId === 'string' && isPostRailMethod(request.method)) {
       this.preflightError(request.id, input.environmentId, request.method, message, input.attemptId)
     }
     throw new PostRailRunError(message)

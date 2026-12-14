@@ -414,7 +414,7 @@
   },
   "postrail-body": {
     "title": "发送 JSON、表单和文件",
-    "intro": "在 POST 请求中选择接口要求的正文格式。",
+    "intro": "添加请求时或在 URL 左侧的菜单中选择 POST 或 PUT，然后在正文选项卡中选择接口要求的格式。PUT 每次只发送一个请求。",
     "steps": [
       {
         "title": "编写 JSON 或文本",

@@ -8,7 +8,7 @@ import {environmentLoginErrors,validPostRailAuthMode} from '../../shared/postrai
 import {closeSync, constants, fstatSync, mkdirSync, openAsBlob, openSync} from 'node:fs'
 import {basename, isAbsolute, join, posix, win32} from 'node:path'
 import {DatabaseSync, type SQLOutputValue} from 'node:sqlite'
-import {postRailCopyName, type PrEnv, type PrEnvSave, type PrFile, type PrLibrary, type PrMutation, type PrRequest} from '../../shared/postrail'
+import {isPostRailMethod, postRailCopyName, type PrEnv, type PrEnvSave, type PrFile, type PrLibrary, type PrMutation, type PrRequest} from '../../shared/postrail'
 
 export class PostRailStoreError extends Error {
   readonly name = 'PostRailStoreError'
@@ -84,7 +84,7 @@ function stringMap(value: unknown): Record<string, string> {
 
 export function requestDefinition(request: PrRequest) {
   const {method, timeoutMs} = request
-  if (!['GET','POST','DELETE'].includes(method)) throw new PostRailStoreError('HTTP 메서드를 확인하세요.')
+  if (!isPostRailMethod(method)) throw new PostRailStoreError('HTTP 메서드를 확인하세요.')
   if (timeoutMs !== null && (!Number.isSafeInteger(timeoutMs) || timeoutMs <= 0 || timeoutMs > 2_147_483_647)) {
     throw new PostRailStoreError('응답 대기 시간을 확인하세요.')
   }

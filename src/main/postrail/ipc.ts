@@ -2,7 +2,7 @@ import {tr} from '../../shared/locale'
 import {randomUUID} from 'node:crypto'
 import {draftProblems, type PrDraftProblem} from '../../shared/postrail-console'
 import {dialog, ipcMain, safeStorage, session, type BrowserWindow, type IpcMainInvokeEvent} from 'electron'
-import type {PrEnv, PrMethod, PrMutation} from '../../shared/postrail'
+import {isPostRailMethod, type PrEnv, type PrMutation} from '../../shared/postrail'
 import {postRailChannel, postRailChanged, type PostRailChange} from '../../shared/postrail-api'
 import {postRailBusy, type PrStart} from '../../shared/postrail-run'
 import {isTrustedSender} from '../ipc-core'
@@ -213,8 +213,8 @@ export function registerPostRailIpc(window: BrowserWindow, rendererUrl: string, 
         case 'invalidDraft':
           if ((args.length === 5 || (args.length === 6 && (args[5] === undefined || validAttemptId(args[5])))) && typeof args[4] === 'string' && typeof args[0] === 'string' && typeof args[1] === 'string' &&
               typeof args[2] === 'string' && Object.hasOwn(draftProblems, args[2]) &&
-              typeof args[3] === 'string' && ['GET','POST','DELETE'].includes(args[3])) {
-            return getRunner().invalidDraft(args[0], args[1], args[2] as PrDraftProblem, args[3] as PrMethod, args[4], args[5] as string|undefined)
+              isPostRailMethod(args[3])) {
+            return getRunner().invalidDraft(args[0], args[1], args[2] as PrDraftProblem, args[3], args[4], args[5] as string|undefined)
           }
           break
         case 'state': if (!args.length) return getRunner().state(); break

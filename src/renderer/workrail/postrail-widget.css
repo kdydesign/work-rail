@@ -12,6 +12,7 @@
 .postrail-home-list { list-style: none; margin: 0; padding: 0; }
 .postrail-home-method { min-width: 45px; color: var(--warning-text); font: 700 11px/1.6 monospace; }
 .postrail-home-method[data-method="GET"] { color: var(--workrail-status-green); }
+.postrail-home-method[data-method="PUT"] { color: var(--accent); }
 .postrail-home-method[data-method="DELETE"] { color: var(--danger); }
 .postrail-home-name { flex: 1; min-width: 0; }
 .postrail-home-list .workrail-control {

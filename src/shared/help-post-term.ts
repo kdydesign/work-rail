@@ -60,7 +60,7 @@ export const postTermHelpArticles: HelpArticle[] = [
   },
   {
     id: 'postrail-body', menu: 'postrail', section: '기본 사용법', title: 'JSON·폼·파일 본문 보내기',
-    intro: 'PostRail 요청의 URL 왼쪽에서 POST를 고른 후 본문 탭을 엽니다. 서버가 받는 형식에 맞춰 본문 방식을 선택하세요. GET은 본문 없이 전송하며 DELETE에는 필요할 때 JSON을 입력할 수 있습니다.',
+    intro: '요청 추가 창이나 URL 왼쪽에서 POST 또는 PUT을 고른 후 본문 탭에서 서버가 받는 형식을 선택하세요. PUT은 한 번씩 전송합니다. GET은 본문 없이 전송하며 DELETE에는 필요할 때 JSON을 입력할 수 있습니다.',
     steps: [
       {title: 'JSON 또는 텍스트 보내기', text: '본문 방식 → JSON을 선택하고 {"name":"QA"}처럼 유효한 JSON을 입력하세요. 환경 변수를 쓸 때는 문자열 값 안에 ${변수이름}을 넣습니다. 일반 텍스트가 필요하면 raw를 선택하세요. 두 방식 모두 유효한 JSON을 입력한 뒤 Content-Type 오른쪽의 요청 본문 포맷 정렬 아이콘을 누르면 들여쓰기가 맞춰집니다. 편집한 본문을 보관하려면 변경 저장을 누르세요.'},
       {title: '이름과 값 또는 파일 보내기', text: 'x-www-form-urlencoded는 폼의 이름과 값을 보냅니다. form-data를 고르면 예를 들어 설명은 텍스트 행에 쓰고 첨부는 별도 파일 행에 지정할 수 있습니다. 파일만 본문에 담으려면 binary에서 전송할 파일을 선택하세요.'},

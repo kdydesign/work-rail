@@ -1,6 +1,7 @@
 import {postRailDiagnostic, postRailFileSelectionError} from '../../shared/postrail-display'
 import { tr } from '../../shared/locale'
 import {useEffect,useId,useLayoutEffect,useMemo,useRef,useState} from 'react'
+import {methodOptions} from './methods'
 import type {PrField,PrMethod,PrRepeatVariable,PrRequest} from '../../shared/postrail'
 import {environmentLoginErrors, missingLoginSettings, requestAuthMode, usesEnvironmentLogin} from '../../shared/postrail-environment'
 import {pathNames,queryFromUrl,urlWithQuery} from '../../shared/postrail-parameters'
@@ -24,11 +25,6 @@ type Field=Tab|'url'|'timeout'
 type Draft=Partial<PrRequest> & {rawText?:string,timeoutText?:string,repeatBase?:PrRepeatVariable[]}
 type View={manualCount?:string,tab?:Tab,raw?:boolean,path?:boolean,pausedRepeat?:Pick<Draft,'savedRepeatCount'|'repeatVariables'|'repeatBase'>}
 const tabs:Record<Tab,string>={get params() { return tr("파라미터") },get body() { return tr("본문") },get headers() { return tr("헤더") },get auth() { return tr("인증") }}
-const methods=[
-  {value:'GET',label:'GET',textColor:'var(--workrail-status-green)'},
-  {value:'POST',label:'POST',textColor:'#eac191'},
-  {value:'DELETE',label:'DELETE',textColor:'var(--workrail-status-error)'},
-]
 const empty:PrRequest={id:'',name:'',method:'GET',url:'',useAuth:false,body:'',headers:{},groupId:null,timeoutMs:null,nextIndex:'1',favorite:false}
 function timeoutText(request:PrRequest) {return request.timeoutMs===null ? '' : String(request.timeoutMs/1000)}
 function equivalent(a:unknown,b:unknown) {
@@ -252,7 +248,7 @@ export function RequestEditor({postrail,request,onDirtyChange,onOpenEnvironment,
       </div>
       <div className="pr-endpoint">
         <div className="pr-address">
-          <div className="pr-method"><Select compact escapeClipping label={tr("HTTP 메서드")} value={input.method} disabled={!request} options={methods} onChange={value=>{
+          <div className="pr-method"><Select compact escapeClipping label={tr("HTTP 메서드")} value={input.method} disabled={!request} options={methodOptions} onChange={value=>{
             const method=value as PrMethod
             if (method!=='POST' && repeating) pauseRepeat()
             edit({method})

@@ -3,7 +3,7 @@ import { tr } from '../../shared/locale'
 import {useState} from 'react'
 import {FormatBodyButton} from './FormatBodyButton'
 import {formatResponseJson} from './response-format'
-import type {PrBodyMode, PrEnv, PrField, PrRequest} from '../../shared/postrail'
+import {supportsPostRailBodyModes, type PrBodyMode, type PrEnv, type PrField, type PrRequest} from '../../shared/postrail'
 import {postRailRepeatVariables} from '../../shared/postrail-run'
 import {FileButton, ParameterTable} from './ParameterTable'
 import {TemplateField} from './TemplateField'
@@ -89,7 +89,7 @@ export function RequestBody({request,change,mime,explicitMime,changeMime,headers
   const rowError=/^form-data (\d+)행: (.*)$/.exec(issue)
   return <>
     <div className="pr-body-settings">
-      {request.method==='POST' && <label>{tr("본문 방식")} <select aria-label={tr("본문 방식")} value={mode}
+      {supportsPostRailBodyModes(request.method) && <label>{tr("본문 방식")} <select aria-label={tr("본문 방식")} value={mode}
         onChange={e=>{setFormatError('');change({bodyMode:e.target.value as PrBodyMode})}}>
         {Object.entries(modes).map(([key,{label}])=><option key={key} value={key}>{label}</option>)}
       </select></label>}

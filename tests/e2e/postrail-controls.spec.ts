@@ -2,6 +2,27 @@ import {expect,test} from './fixture'
 
 test.use({initialTool:'home'})
 
+test('creates a PUT request and edits its body using the saved method',async({desktop:{page}})=>{
+  await page.getByRole('navigation',{name:'WorkRail 도구'}).getByRole('button',{name:'PostRail',exact:true}).click()
+  await page.getByRole('button',{name:'추가 메뉴',exact:true}).click()
+  await page.getByRole('menuitem',{name:'요청 추가',exact:true}).click()
+  const form=page.getByRole('dialog',{name:'요청 추가'})
+  await form.getByLabel('요청 이름').fill('항목 수정')
+  await form.getByLabel('URL',{exact:true}).fill('https://example.test/items/1')
+  await form.getByRole('combobox',{name:'HTTP 메서드'}).click()
+  await page.getByRole('option',{name:'PUT',exact:true}).click()
+  await form.getByRole('button',{name:'저장',exact:true}).click()
+  await expect(form).toBeHidden()
+  await expect(page.getByRole('combobox',{name:'HTTP 메서드'})).toContainText('PUT')
+  await expect(page.getByText('반복 보내기',{exact:true})).toHaveCount(0)
+  await page.getByLabel('본문 방식').selectOption('raw')
+  await page.getByLabel('raw 요청 본문').fill('updated')
+  await page.getByRole('button',{name:'변경 저장',exact:true}).click()
+  await expect.poll(()=>page.evaluate(async()=>(await window.postRail!.read()).requests[0])).toMatchObject({
+    method:'PUT', bodyMode:'raw', rawBody:'updated',
+  })
+})
+
 test('keeps request controls compact and displays the send diagnostic above the editor',async({desktop:{page}})=>{
   await page.evaluate(async()=>{
     const api=window.postRail!

@@ -52,6 +52,29 @@ async function fixture(serve: (url: string, body: string, req: IncomingMessage, 
   return { runner, request, environment, origin, reservations, input, finish, fetchForEnvironment }
 }
 
+it('sends single PUT requests with JSON and raw bodies to the selected target', async () => {
+  const received: unknown[] = []
+  const f = await fixture((url, body, req, res) => {
+    received.push([req.method, url, req.headers['content-type'], body])
+    res.end('ok')
+  })
+  f.request.method = 'PUT'
+  f.request.useAuth = false
+  f.request.body = '{"name":"${user}"}'
+  expect(() => f.runner.preview({...f.input, count:'2'})).toThrow(/POST/)
+  f.runner.start(f.input)
+  expect((await f.finish()).phase).toBe('completed')
+  f.request.bodyMode = 'raw'
+  f.request.rawBody = 'hello ${user}'
+  f.runner.start(f.input)
+  expect((await f.finish()).phase).toBe('completed')
+  expect(received).toEqual([
+    ['PUT', '/samples', expect.stringContaining('application/json'), '{"name":"worker"}'],
+    ['PUT', '/samples', expect.stringContaining('text/plain'), 'hello worker'],
+  ])
+  expect(f.reservations).toEqual([])
+})
+
 it('logs in once, reserves exact indices, continues past a conflict, and redacts echoed credentials', async () => {
   let logins = 0
   const payloads: unknown[] = []

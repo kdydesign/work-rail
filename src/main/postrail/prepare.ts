@@ -2,7 +2,7 @@ import {mapPathNames, postRailHeaderNameError, urlWithQuery} from '../../shared/
 import {missingLoginSettings, requestAuthMode, usesEnvironmentLogin, validPostRailAuthMode, parsePostRailUrl, passwordUrlError, postRailHeaderValueError, resolvePostRailTokenOrigin} from '../../shared/postrail-environment'
 import {PostRailRunError, requestOptions} from './request-options'
 import {extendedBody, type BodyTemplate, type RenderText, type OpenFile} from './body'
-import type { PrEnv, PrLibrary, PrRequest } from '../../shared/postrail'
+import { isPostRailMethod, supportsPostRailBodyModes, type PrEnv, type PrLibrary, type PrRequest } from '../../shared/postrail'
 import { postRailRepeatVariables, repeatListSize, validPostRailCount, type PrStart } from '../../shared/postrail-run'
 
 export {PostRailRunError} from './request-options'
@@ -92,7 +92,7 @@ export function prepareRun(input: PrStart, library: PrLibrary, defaultTimeoutMs:
   const request: PrRequest = structuredClone(input.request)
   const env: PrEnv | undefined = library.environments.find(item => item.id === input.environmentId)
   if (!env) invalid('대상 환경을 선택하세요.')
-  if (!request || !['GET','POST','DELETE'].includes(request.method) || typeof request.useAuth !== 'boolean' ||
+  if (!request || !isPostRailMethod(request.method) || typeof request.useAuth !== 'boolean' ||
       typeof request.name !== 'string' || typeof request.body !== 'string') invalid('요청 입력을 확인하세요.')
   if (request.authMode!==undefined && !validPostRailAuthMode(request.authMode)) invalid('요청 인증 설정을 확인하세요.')
   request.useAuth = usesEnvironmentLogin(requestAuthMode(request),env)
@@ -151,7 +151,7 @@ export function prepareRun(input: PrStart, library: PrLibrary, defaultTimeoutMs:
   const definition=request.headerRows === undefined ? request.headers :
     Object.fromEntries(request.headerRows.filter(r=>r.enabled).map(r=>[r.name,r.value]))
   const headers = prepareHeaders(definition, expandRequest)
-  const jsonMode=request.method!=='POST' || (request.bodyMode ?? 'json')==='json'
+  const jsonMode=!supportsPostRailBodyModes(request.method) || (request.bodyMode ?? 'json')==='json'
   let body:BodyTemplate
   if (jsonMode) {
     const render=jsonTemplate(request.method==='GET' ? '' : request.body,compileBody)

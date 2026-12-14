@@ -9,6 +9,7 @@
         "Use the + icon to the right of Servers to add a server and the save icon to the right of Layouts to save your workspace."
       ],
       "postrail": [
+        "Choose PUT when adding a request or from the HTTP method menu beside the URL. Use the Body tab to send JSON, raw text, form data or a file.",
         "Clear the search, then drag a group name or focus it and press the Up or Down arrow key to reorder groups. Clicking the name still expands or collapses the group. The HTTP method now sits closer to the request name.",
         "The Format buttons now show only an icon. In requests, look to the right of Content-Type as before. In responses, look to the right of the copy icon."
       ],
