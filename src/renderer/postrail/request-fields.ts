@@ -1,3 +1,4 @@
+import {generatedBodyKey,mapBareNumbers,numberConflictError,numberRange,numberRangeError} from '../../shared/postrail-builtins'
 import {urlWithQuery} from '../../shared/postrail-parameters'
 import {parsePostRailUrl, passwordUrlError} from '../../shared/postrail-environment'
 import type {PrEnv, PrMethod, PrQuery} from '../../shared/postrail'
@@ -6,6 +7,10 @@ export function variableIssue(text:string, env:PrEnv|undefined, field:'URL'|'헤
   for (const match of text.matchAll(/\$\{([^{}]*)\}/g)) {
     const name = match[1]
     if (repeatNames?.has(name)) continue
+    if (repeatNames && field==='본문' && !Object.hasOwn(env?.variables ?? {},name)) {
+      if (generatedBodyKey(name)) continue
+      if (name.startsWith('env_num_')) return numberRangeError
+    }
     if (name==='index') {
       return 'index는 POST 본문의 문자열 값에서만 사용할 수 있습니다.'
     } else if (field==='URL' && name==='password') {
@@ -41,7 +46,12 @@ export function checkBody(text:string, method:PrMethod, env:PrEnv|undefined,repe
   if (method==='GET' || !text.trim()) return ''
   let issue = ''
   try {
-    const object:unknown = JSON.parse(text,(_key,value:unknown)=>{
+    const source=method==='POST' ? mapBareNumbers(text,name=>{
+      if (repeatNames?.has(name) || Object.hasOwn(env?.variables ?? {},name)) issue=numberConflictError
+      else if (!numberRange(name)) issue=numberRangeError
+      return 'null'
+    }) : text
+    const object:unknown = JSON.parse(source,(_key,value:unknown)=>{
       if (typeof value==='string' && !issue) issue=variableIssue(value,env,'본문',repeatNames)
       return value
     })

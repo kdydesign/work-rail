@@ -1,5 +1,9 @@
 # 진행 상태
 
+2026-12-15 **WorkRail 2.4.0 · PostRail 본문 변수와 편집기.** [POST 내장 변수](../release/user-guide.md#postrail에서-반복-post-보내기)에 범위를 지정하는 무작위 정수와 MAC 주소를 추가했다. 기본 반복 키 `env_index`와 기존 `index`는 환경별 다음 번호를 공유한다. [편집기 검사](../../tests/e2e/postrail-controls.spec.ts)에서 스크롤한 입력란의 커서 옆 자동완성, Ctrl+S 요청 저장, 요청 추가 창의 마지막 HTTP 메서드까지 클릭할 수 있는지 확인했다. [로컬 HTTP 검사](../../tests/e2e/postrail.spec.ts)에서 JSON 숫자와 문자열, MAC 표기와 두 인덱스 표기의 값이 일치하는지 검증했다.
+
+Linux x64와 Node 24.22.1에서 `a6e8fd1`에 변경을 적용한 작업 트리로 `npm run verify:app` 전 단계를 통과했다. 타입·릴리즈, 세 시간대 단위 검사(각 1,186건 통과, 8건 제외), UI 627건, 제품 빌드, 네이티브 106건, Electron 183건을 확인했다. Windows 전용 영역 녹화 1건과 Windows·macOS 설치본은 로컬 검증 범위에서 제외했다.
+
 2026-12-14 **WorkRail 2.4.0 · TermRail 이름 드래그.** [왼쪽 목록](../design/shared-controls.md#이름을-직접-끄는-목록)에서 서버명과 그룹명을 직접 끌어 정렬한다. 서버를 바로 아래 행으로 이동할 때 순서가 바뀌지 않던 문제도 수정했다. 서버 추가와 레이아웃 저장 버튼은 그룹 추가와 같은 형태다. [Electron 검사](../../tests/e2e/termrail-dialogs.spec.ts)에서 목록 정렬과 그룹 이동은 연결을 열지 않고, 빈 터미널 연결과 열린 터미널 분할은 목록 순서를 유지함을 확인했다.
 
 Linux x64와 Node 24.22.1에서 `5bffb28`에 변경을 적용한 작업 트리로 `npm run verify:app` 전 단계를 통과했다. 세 시간대 단위 검사(각 1,184건 통과, 8건 제외), UI 625건, 제품 빌드, 네이티브 106건, Electron 182건을 확인했다. Windows 전용 영역 녹화 1건과 Windows·macOS 설치본은 로컬 검증 범위에서 제외했다.

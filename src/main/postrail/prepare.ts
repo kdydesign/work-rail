@@ -1,9 +1,12 @@
+import {randomUUID} from 'node:crypto'
 import {mapPathNames, postRailHeaderNameError, urlWithQuery} from '../../shared/postrail-parameters'
 import {missingLoginSettings, requestAuthMode, usesEnvironmentLogin, validPostRailAuthMode, parsePostRailUrl, passwordUrlError, postRailHeaderValueError, resolvePostRailTokenOrigin} from '../../shared/postrail-environment'
 import {PostRailRunError, requestOptions} from './request-options'
 import {extendedBody, type BodyTemplate, type RenderText, type OpenFile} from './body'
 import { isPostRailMethod, supportsPostRailBodyModes, type PrEnv, type PrLibrary, type PrRequest } from '../../shared/postrail'
-import { generatedBodyKeys, postRailRepeatVariables, repeatListSize, validPostRailCount, type PrStart } from '../../shared/postrail-run'
+import {bodyGenerator} from './generated'
+import {indexBodyName,mapBareNumbers,numberConflictError,numberRangeError} from '../../shared/postrail-builtins'
+import { postRailRepeatVariables, repeatListSize, validPostRailCount, type PrStart } from '../../shared/postrail-run'
 
 export {PostRailRunError} from './request-options'
 
@@ -55,10 +58,18 @@ const sourceJson = JSON as unknown as {
   rawJSON(source:string):object
 }
 
-function jsonTemplate(text:string, compile:(template:string)=>RenderText): (values:Variables)=>string|undefined {
+function jsonTemplate(text:string, compile:(template:string)=>RenderText, numeric?: (name:string)=>void): (values:Variables)=>string|undefined {
   if (typeof text !== 'string') invalid('JSON 본문을 확인하세요.')
   if (!text.trim()) return () => undefined
   if (!text.trimStart().startsWith('{')) invalid('본문은 JSON 객체여야 합니다.')
+  // Mark bare numeric values before parsing. A private, per-template key
+  // prevents user objects and quoted placeholders from being interpreted as numbers.
+  let marker:string|undefined
+  if (numeric) text=mapBareNumbers(text,name=>{
+    numeric(name)
+    marker ??= randomUUID()
+    return JSON.stringify({[marker]:name})
+  })
   let object: unknown
   try {
     object = sourceJson.parse(text, (_key, value, context) =>
@@ -66,6 +77,10 @@ function jsonTemplate(text:string, compile:(template:string)=>RenderText): (valu
   } catch { invalid('본문에 올바른 JSON 객체를 입력하세요.') }
   const templates=new Map<string,RenderText>()
   return values=>JSON.stringify(object, (_key,value:unknown)=>{
+    if (marker && value && typeof value==='object' && Object.hasOwn(value,marker)) {
+      const key=(value as Record<string,string>)[marker]
+      return Number(values[key] ?? 0)
+    }
     if (typeof value!=='string') return value
     let render=templates.get(value)
     if (!render) {render=compile(value);templates.set(value,render)}
@@ -111,13 +126,20 @@ export function prepareRun(input: PrStart, library: PrLibrary, defaultTimeoutMs:
     invalid('반복 값 목록의 항목 수를 반복 횟수와 맞춰 주세요.')
   }
   const available=new Map(rows.map(row=>[row.name,row.values?.[0] ?? row.next]))
-  // Keep explicit user-defined keys from older libraries working.
-  const generated=request.method==='POST' ? generatedBodyKeys.filter(key=>!available.has(key) && !Object.hasOwn(variables,key)) : []
-  for (const key of generated) available.set(key,'')
+  const indexName=indexBodyName(rows,variables)
+  const generators=new Map<string,()=>string>()
+  function registerGenerator(name:string) {
+    if (request.method!=='POST' || available.has(name) || Object.hasOwn(variables,name) || generators.has(name)) return
+    const generate=bodyGenerator(name)
+    if (generate) generators.set(name,generate)
+    else if (name.startsWith('env_num_')) invalid(numberRangeError)
+  }
   const used=new Set<string>()
   function compileBody(template:string):RenderText {
+    if (available.has('index') && indexName==='env_index') template=template.replaceAll('${env_index}','${index}')
     const references=[...template.matchAll(/\$\{([^{}]*)\}/g)]
-    if (!references.some(([,name])=>available.has(name))) {
+    for (const [,name] of references) registerGenerator(name)
+    if (!references.some(([,name])=>available.has(name) || generators.has(name))) {
       const value=expandRequest(template)
       return ()=>value
     }
@@ -127,7 +149,7 @@ export function prepareRun(input: PrStart, library: PrLibrary, defaultTimeoutMs:
     for (const match of references) {
       parts.push(template.slice(end,match.index))
       const name=match[1]
-      if (available.has(name)) {used.add(name);parts.push({name})}
+      if (available.has(name) || generators.has(name)) {used.add(name);parts.push({name})}
       else parts.push(expandRequest(match[0]))
       end=match.index!+match[0].length
     }
@@ -157,13 +179,16 @@ export function prepareRun(input: PrStart, library: PrLibrary, defaultTimeoutMs:
   const jsonMode=!supportsPostRailBodyModes(request.method) || (request.bodyMode ?? 'json')==='json'
   let body:BodyTemplate
   if (jsonMode) {
-    const render=jsonTemplate(request.method==='GET' ? '' : request.body,compileBody)
+    const render=jsonTemplate(request.method==='GET' ? '' : request.body,compileBody,request.method==='POST' ? name=>{
+      registerGenerator(name)
+      if (!generators.has(name)) invalid(numberConflictError)
+      used.add(name)
+    } : undefined)
     const initial=render(Object.fromEntries(available))
     withJsonHeader(headers,initial)
     body={render:used.size ? render : ()=>initial}
   } else body=extendedBody(request,headers,expandRequest,compileBody,openFile)
-  const generatedKeys=generated.filter(key=>used.has(key))
-  if ((used.size>generatedKeys.length || input.count!=='1') && !saved) invalid('인덱스 또는 반복을 사용하려면 요청을 먼저 저장하세요.')
+  if ((used.size>generators.size || input.count!=='1') && !saved) invalid('인덱스 또는 반복을 사용하려면 요청을 먼저 저장하세요.')
   const repeatLists:{name:string,values:string[]}[]=[]
   const counterNames:string[]=[]
   for (const {name,values} of rows) {
@@ -204,7 +229,7 @@ export function prepareRun(input: PrStart, library: PrLibrary, defaultTimeoutMs:
       login = { url:loginUrl.href, headers:loginHeaders, body:loginBody }
     }
   }
-  return { request, env, timeoutMs, counterNames, repeatLists, generatedKeys, url:url.href, headers, body, login, httpTargets, httpDisplay, destinations, total:BigInt(input.count) }
+  return { request, env, timeoutMs, counterNames, repeatLists, generators, url:url.href, headers, body, login, httpTargets, httpDisplay, destinations, total:BigInt(input.count) }
 }
 
 export type PreparedRun = ReturnType<typeof prepareRun>

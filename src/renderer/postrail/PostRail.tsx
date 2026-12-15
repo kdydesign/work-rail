@@ -50,7 +50,7 @@ export function PostRail({postrail, active, onDirtyChange, resultTarget, onResul
       <Sidebar postrail={postrail} selectedId={request?.id ?? null} onSelect={setRequestId}/>
       {divider}
       <div className="pr-editor-column" style={{'--pr-request-share':ratio,'--pr-response-share':100-ratio} as CSSProperties}>
-        <RequestEditor postrail={postrail} request={request} onDirtyChange={onDirtyChange}
+        <RequestEditor active={active} postrail={postrail} request={request} onDirtyChange={onDirtyChange}
           onOpenEnvironment={()=>setEnvironmentOpen(true)} onOpenConsole={()=>setConsoleKey(key=>key+1)}/>
         <div className="pr-resizer pane-divider" role="separator" aria-orientation="horizontal" aria-label={tr("요청과 응답 영역 크기")}
           aria-valuemin={10} aria-valuemax={90} aria-valuenow={ratio} tabIndex={0}

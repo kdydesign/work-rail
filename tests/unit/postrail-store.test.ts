@@ -752,9 +752,9 @@ it('migrates the legacy index only to the active environment and keeps configure
   expect(store.reserveVariables(id,['custom'],a)).toEqual({custom:'10'})
 })
 
-it('generates each IP once per POST round in JSON, raw and text forms without advancing index',async()=>{
+it('generates addresses and numbers once per key per POST round in JSON, raw and text forms without advancing index',async()=>{
   const environmentId=store.mutate({type:'env.save',environment}).environmentId!
-  const value='${env_ipv4}|${env_ipv6}|${env_ipv4}'
+  const value='${env_ipv4}|${env_ipv6}|${env_ipv4}|${env_mac}|${env_mac}|${env_num_10_20}|${env_num_10_20}|${env_num_0}|${env_num_7_7}'
   const field={name:'ip',value,enabled:true}
   const saved=store.mutate({type:'request.save',request:{...request,method:'POST',useAuth:false,
     body:JSON.stringify({ip:value}),rawBody:value,formRows:[field],parts:[{...field,kind:'text',mime:''}]}}).requests[0]
@@ -770,12 +770,68 @@ it('generates each IP once per POST round in JSON, raw and text forms without ad
     }
     const rows=[...sent.slice(0,3).map(text=>JSON.parse(text).ip),sent[3],new URLSearchParams(sent[4]).get('ip'),sent[5].split('\r\n\r\n')[1].split('\r\n')[0]]
     for(const row of rows) {
-      const [v4,v6,again]=row.split('|')
+      const [v4,v6,again,mac,macCopy,num,numCopy,zero,seven]=row.split('|')
       expect(isIP(v4)).toBe(4)
       expect(isIP(v6)).toBe(6)
       expect(v4).toBe(again)
+      expect(mac).toMatch(/^[0-9A-F][26AE](:[0-9A-F]{2}){5}$/)
+      expect(macCopy).toBe(mac)
+      expect(num).toMatch(/^(1[0-9]|20)$/)
+      expect(numCopy).toBe(num)
+      expect(zero).toBe('0')
+      expect(seven).toBe('7')
     }
-    expect(new Set(rows.map(row=>row.split('|')[1])).size).toBe(rows.length)
+    for(const index of [1,3]) expect(new Set(rows.map(row=>row.split('|')[index])).size).toBe(rows.length)
     expect(store.read().requests[0].nextIndex).toBe('1')
+  } finally {await runner.shutdown()}
+})
+
+it('rejects invalid generated ranges before sending, but preserves explicitly defined body keys',async()=>{
+  const environmentId=store.mutate({type:'env.save',environment:{...environment,
+    variables:{...environment.variables,env_mac:'custom',env_num_0:'constant'}}}).environmentId!
+  const sent:string[]=[]
+  const runner=new PostRailRunner(store,()=>async(_url,init)=>{
+    sent.push(await new Response(init.body).text())
+    return new Response('ok')
+  })
+  const post={...request,method:'POST' as const,useAuth:false}
+  const send=(body:string)=>runner.start({request:{...post,body},environmentId,count:'1'})
+  try {
+    for(const key of ['env_num_8_2','env_num_1_','env_num_1.5','env_num_9007199254740992']) {
+      expect(()=>send(JSON.stringify({n:'${'+key+'}'}))).toThrow(/env_num/)
+    }
+    expect(()=>send('{"n":${env_num_0}}')).toThrow(/따옴표/)
+    expect(()=>runner.start({request:{...post,url:'https://example.test/${env_num_5}'},environmentId,count:'1'})).toThrow()
+    expect(()=>runner.start({request:{...post,method:'PUT',body:'{"n":"${env_num_5}"}'},environmentId,count:'1'})).toThrow()
+    expect(sent).toEqual([])
+    send('{"mac":"${env_mac}","n":"${env_num_0}","tag":"QA_${env_num_3_3}"}')
+    await vi.waitFor(()=>expect(runner.state().phase).toBe('completed'))
+    expect(JSON.parse(sent[0])).toEqual({mac:'custom',n:'constant',tag:'QA_3'})
+  } finally {await runner.shutdown()}
+})
+
+it('sends bare numeric POST tokens as numbers while keeping strings and existing JSON literals intact',async()=>{
+  const environmentId=store.mutate({type:'env.save',environment}).environmentId!
+  const sent:string[]=[]
+  const runner=new PostRailRunner(store,()=>async(_url,init)=>{
+    sent.push(await new Response(init.body).text())
+    return new Response('ok')
+  })
+  const send=(body:string)=>runner.start({request:{...request,method:'POST',useAuth:false,body},environmentId,count:'1'})
+  try {
+    for(const body of ['{"n":${env_num_2_1}}','{"n":${env_mac}}','{${env_num_1}:1}','{"n":2${env_num_3}}']) {
+      expect(()=>send(body)).toThrow()
+    }
+    send('{"n":[${env_num_99},"${env_num_99}",${env_num_5_5},${env_num_0}],"large":${env_num_9007199254740991},"id":9007199254740993,"text":"a\\" ${env_num_9_9}"}')
+    await vi.waitFor(()=>expect(runner.state().phase).toBe('completed'))
+    expect(sent).toHaveLength(1)
+    const {n,text,large}=JSON.parse(sent[0])
+    expect(Number.isSafeInteger(large) && large>=0).toBe(true)
+    expect(Number.isInteger(n[0])).toBe(true)
+    expect(n[0]).toBeGreaterThanOrEqual(0)
+    expect(n[0]).toBeLessThanOrEqual(99)
+    expect(n.slice(1)).toEqual([String(n[0]),5,0])
+    expect(text).toBe('a" 9')
+    expect(sent[0]).toContain('9007199254740993')
   } finally {await runner.shutdown()}
 })

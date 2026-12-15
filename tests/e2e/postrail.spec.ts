@@ -689,7 +689,7 @@ test('scrolls long requests and responses independently after resizing and openi
 })
 
 test('completes POST address variables and resumes numbers for the selected environment',async({desktop:{app,page}},testInfo)=>{
-  const received:{id:string,v4:string,v6:string}[]=[]
+  const received:{id:string,legacy:string,v4:string,v6:string,mac:string,n:number,copy:string,limit:number}[]=[]
   const server=createServer(async(req,res)=>{
     const chunks:Buffer[]=[]
     for await(const chunk of req) chunks.push(Buffer.from(chunk))
@@ -716,8 +716,17 @@ test('completes POST address variables and resumes numbers for the selected envi
     await page.getByRole('option',{name:'env_ipv6'}).click()
     await body.pressSequentially('"}')
     await expect(body).toHaveValue('{"id":"${index}","v4":"${env_ipv4}","v6":"${env_ipv6}"}')
+    await body.fill('{"id":"${env_index}","legacy":"${index}","v4":"${env_ipv4}","v6":"${env_ipv6}","mac":"${env_m')
+    await page.getByRole('option',{name:'env_mac',exact:true}).click()
+    await body.pressSequentially('","n":${env_num_')
+    await page.getByRole('option',{name:'env_num_1_10',exact:true}).click()
+    await body.pressSequentially(',"copy":"${env_num_1_10}","limit":${env_num_50}}')
+    await page.getByRole('button',{name:'요청 본문 포맷 정렬'}).click()
+    await expect(body).toHaveValue(/"n": \$\{env_num_1_10\}/)
     await page.getByRole('button',{name:'POST 본문 내장 변수'}).hover()
     await expect(page.getByRole('tooltip')).toContainText('${env_ipv4}')
+    await expect(page.getByRole('tooltip')).toContainText('${env_mac}')
+    await expect(page.getByRole('tooltip')).toContainText('${env_num_1_10}')
     await page.screenshot({path:testInfo.outputPath('postrail-builtins.png')})
     await page.getByLabel('반복 보내기',{exact:true}).check()
     await page.getByLabel('횟수',{exact:true}).fill('3')
@@ -734,7 +743,15 @@ test('completes POST address variables and resumes numbers for the selected envi
     await select('QA A')
     await expect(page.getByLabel('1행 다음 번호')).toHaveValue('4')
     expect(received.map(row=>row.id)).toEqual(['1','2','3','1'])
-    for (const {v4,v6} of received) {
+    for (const {id,legacy,v4,v6,n,mac,copy,limit} of received) {
+      expect(legacy).toBe(id)
+      expect(mac).toMatch(/^[0-9A-F][26AE](:[0-9A-F]{2}){5}$/)
+      expect(Number.isInteger(n)).toBe(true)
+      expect(n).toBeGreaterThanOrEqual(1)
+      expect(n).toBeLessThanOrEqual(10)
+      expect(copy).toBe(String(n))
+      expect(limit).toBeGreaterThanOrEqual(0)
+      expect(limit).toBeLessThanOrEqual(50)
       expect(isIP(v4)).toBe(4)
       expect(isIP(v6)).toBe(6)
     }

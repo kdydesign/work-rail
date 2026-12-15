@@ -1,6 +1,6 @@
 import { tr } from '../../shared/locale'
 import {createContext,useContext,useId,useLayoutEffect,useRef,useState,type AriaAttributes,type KeyboardEvent,type MouseEvent} from 'react'
-import {generatedBodyKeys} from '../../shared/postrail-run'
+import {generatedBodyExamples,generatedBodyKey,indexBodyName,mapBareNumbers,numberRange} from '../../shared/postrail-builtins'
 import type {PrRepeatVariable} from '../../shared/postrail'
 import {Popover,PopoverAnchor,PopoverContent} from '../components/ui/popover'
 import {JsonText,templateText} from './JsonBody'
@@ -9,6 +9,26 @@ import './template-field.css'
 export const EnvironmentVariables=createContext<Record<string,string>|undefined>(undefined)
 
 type Control=HTMLInputElement|HTMLTextAreaElement
+// The painted mirror already has the input's typography, highlights and scroll offsets.
+function caretRect(mirror:HTMLElement|null, offset:number, input:Control|null) {
+  if (mirror) {
+    const nodes=document.createTreeWalker(mirror,NodeFilter.SHOW_TEXT)
+    for (let node=nodes.nextNode();node;node=nodes.nextNode()) {
+      const length=(node as Text).length
+      if (offset<=length) {
+        const range=document.createRange()
+        range.setStart(node,offset)
+        range.collapse(true)
+        const rect=range.getBoundingClientRect?.()
+        if (rect?.height) return new DOMRect(rect.x,rect.y,1,rect.height)
+        break
+      }
+      offset-=length
+    }
+  }
+  return input?.getBoundingClientRect() ?? new DOMRect()
+}
+
 type Props = AriaAttributes & {
   value:string
   onValueChange:(value:string)=>void
@@ -49,18 +69,21 @@ export function TemplateField({value,onValueChange,completeVariables,repeatVaria
   const [hover,setHover]=useState<HTMLElement|null>(null)
   const canComplete=completeVariables || !!repeatVariables
   const range=canComplete && caret!==null ? completionRange(value,caret) : null
+  const indexName=repeatVariables && indexBodyName(repeatVariables,environment)
   const names=new Set(range && environment ? Object.keys(environment) : [])
   if (range && repeatVariables) {
-    for (const row of repeatVariables) names.add(row.name)
-    for (const key of generatedBodyKeys) names.add(key)
+    for (const row of repeatVariables) names.add(row.name==='index' ? indexName! : row.name)
+    for (const key of generatedBodyExamples) names.add(key)
   }
   const choices=range ? [...names].filter(key=>key && key.toLowerCase().startsWith(range.prefix.toLowerCase())) : []
   const current=Math.min(selected,choices.length-1)
   const hoverKey=hover?.dataset.variable
-  const repeat=repeatVariables?.find(row=>row.name===hoverKey)
+  const repeat=repeatVariables?.find(row=>row.name===hoverKey || (row.name==='index' && hoverKey===indexName))
+  const numbers=hoverKey ? numberRange(hoverKey) : undefined
   const tip=repeat ? tr("요청 반복 변수 · 다음 값 ")+(repeat.values?.[0] ?? repeat.next) :
     environment && hoverKey!==undefined && Object.hasOwn(environment,hoverKey) ? tr("환경 변수 · ")+environment[hoverKey] :
-    repeatVariables && generatedBodyKeys.some(key=>key===hoverKey) ? tr("전송할 때마다 새 주소 생성") : ''
+    repeatVariables && numbers ? tr('{0}~{1} 무작위 정수',numbers.min,numbers.max) :
+    repeatVariables && hoverKey && generatedBodyKey(hoverKey) ? tr("전송할 때마다 새 주소 생성") : ''
 
   function sync() {
     if (ink.current && field.current) {
@@ -98,7 +121,16 @@ export function TemplateField({value,onValueChange,completeVariables,repeatVaria
     setCaret(null)
     setHover(null)
     field.current?.focus()
-    onValueChange(value.slice(0,range.start)+inserted+value.slice(range.end))
+    let end=range.end
+    if (json && repeatVariables && numberRange(key) && caret!==null && end>caret) {
+      // In an existing object, the closing brace may belong to the object itself.
+      const candidate=value.slice(0,range.start)+inserted+value.slice(caret)
+      try {
+        JSON.parse(mapBareNumbers(candidate,()=> 'null'))
+        end=caret
+      } catch { /* Replace the rest of a closed token. */ }
+    }
+    onValueChange(value.slice(0,range.start)+inserted+value.slice(end))
   }
   function keyDown(e:KeyboardEvent<Control>) {
     if (e.nativeEvent.isComposing || !choices.length) return
@@ -125,6 +157,10 @@ export function TemplateField({value,onValueChange,completeVariables,repeatVaria
     }
     setHover(null)
   }
+  const anchor=choices.length && caret!==null ? {
+    contextElement:field.current ?? undefined,
+    getBoundingClientRect:()=>caretRect(ink.current,caret,field.current),
+  } : hover
   const dialog=field.current?.closest('dialog')
   const painted=!!json || value.includes('${')
   const shared={...props,value,spellCheck:false,
@@ -144,7 +180,7 @@ export function TemplateField({value,onValueChange,completeVariables,repeatVaria
       {json ? <JsonText text={value} templates={json}/> : templateText(value)}{'\u200b'}
     </span>}
     {(choices.length>0 || tip) && <Popover open>
-      <PopoverAnchor virtualRef={{current:choices.length ? field.current! : hover!}}/>
+      <PopoverAnchor virtualRef={{current:anchor}}/>
       <PopoverContent container={dialog} collisionBoundary={dialog ?? undefined} align="start" sideOffset={3} hideWhenDetached
         role={choices.length ? 'listbox' : 'tooltip'} id={choices.length ? listId : undefined}
         aria-label={choices.length ? (repeatVariables ? tr("본문 변수 자동완성") : tr("환경 변수 자동완성")) : undefined}

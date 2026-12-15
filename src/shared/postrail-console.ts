@@ -1,3 +1,4 @@
+import {numberConflictError,numberRangeError} from './postrail-builtins'
 import {passwordUrlError} from './postrail-environment'
 
 export interface PrConsoleLine {
@@ -31,6 +32,7 @@ export type PrDraftProblem = keyof typeof draftProblems
 // Editor diagnostics can contain an unregistered variable or a path parameter name.
 // Rebuild the console message from approved phrases and numeric row positions.
 const fixedIssues = new Set([
+  numberConflictError,numberRangeError,
   '이름: 값 형식으로 입력하세요.', 'HTTP 헤더 이름을 확인하세요.', '사용할 수 없는 HTTP 헤더 이름입니다.',
   '같은 이름의 헤더가 두 번 있습니다.', '환경 인증에 사용할 헤더 이름과 겹칩니다.',
   '올바른 HTTP 또는 HTTPS URL을 입력하세요.', 'HTTP 또는 HTTPS URL을 입력하세요.',

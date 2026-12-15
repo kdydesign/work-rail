@@ -20,7 +20,7 @@ export const JsonText = memo(function JsonText({text, templates}: {text:string, 
     if (!color && !token.includes('${')) continue
     parts.push(literal(text.slice(end, match.index)))
     end = match.index + token.length
-    if (token.startsWith('${')) {parts.push(literal(token));continue}
+    if (token.startsWith('${')) {parts.push(templates && token.startsWith('${env_num_') ? templateText(token) : literal(token));continue}
     let kind: string
     let content: ReactNode = token
     if (token.startsWith('"')) {

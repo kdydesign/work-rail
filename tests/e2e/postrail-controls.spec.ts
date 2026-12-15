@@ -10,6 +10,13 @@ test('creates a PUT request and edits its body using the saved method',async({de
   await form.getByLabel('요청 이름').fill('항목 수정')
   await form.getByLabel('URL',{exact:true}).fill('https://example.test/items/1')
   await form.getByRole('combobox',{name:'HTTP 메서드'}).click()
+  const last=form.getByRole('option',{name:'DELETE',exact:true})
+  await expect(last).toBeVisible()
+  await page.screenshot({path:test.info().outputPath('method-options.png')})
+  expect(await last.evaluate(el=>{
+    const bounds=el.getBoundingClientRect()
+    return [bounds.top+2,bounds.bottom-2].every(y=>el.contains(document.elementFromPoint(bounds.left+20,y)))
+  })).toBe(true)
   await page.getByRole('option',{name:'PUT',exact:true}).click()
   await form.getByRole('button',{name:'저장',exact:true}).click()
   await expect(form).toBeHidden()
@@ -17,7 +24,7 @@ test('creates a PUT request and edits its body using the saved method',async({de
   await expect(page.getByText('반복 보내기',{exact:true})).toHaveCount(0)
   await page.getByLabel('본문 방식').selectOption('raw')
   await page.getByLabel('raw 요청 본문').fill('updated')
-  await page.getByRole('button',{name:'변경 저장',exact:true}).click()
+  await page.getByLabel('raw 요청 본문').press('Control+s')
   await expect.poll(()=>page.evaluate(async()=>(await window.postRail!.read()).requests[0])).toMatchObject({
     method:'PUT', bodyMode:'raw', rawBody:'updated',
   })
@@ -318,4 +325,42 @@ test('opens an existing value list, keeps actions fixed and scrolls to the last 
   await expect(dialog.getByLabel('4회차 전송할 값')).toBeFocused()
   await dialog.getByRole('button',{name:'닫기',exact:true}).click()
   await expect(send).toBeVisible()
+})
+
+test('anchors POST suggestions beside the typed text after scrolling and saves the active request',async({desktop:{page}})=>{
+  await page.evaluate(async()=>{
+    const api=window.postRail!
+    await api.mutate({type:'env.save',environment:{id:'',name:'QA',variables:{siteName:'QA'},apiOrigin:'',loginUrl:'',
+      loginHeaders:{},loginBody:'',tokenPath:'',tokenHeader:'',tokenPrefix:''}})
+    await api.mutate({type:'request.save',request:{id:'',name:'입력',groupId:null,method:'POST',
+      url:'https://example.test',headers:{},body:'',useAuth:false,timeoutMs:null,favorite:false,nextIndex:'1'}})
+  })
+  await page.getByRole('navigation',{name:'WorkRail 도구'}).getByRole('button',{name:'PostRail',exact:true}).click()
+  const body=page.getByLabel('JSON 요청 본문')
+  for (const lines of [0,25]) {
+    await body.fill('{'+ '\n'.repeat(lines)+'  "long property name": "테스트 ${site')
+    const menu=page.getByRole('listbox',{name:'본문 변수 자동완성'})
+    await expect(menu).toBeVisible()
+    await page.screenshot({path:test.info().outputPath('suggestions-'+lines+'.png')})
+    await expect.poll(async()=>body.evaluate(el=>{
+      const mirror=el.nextElementSibling!
+      const walker=document.createTreeWalker(mirror,NodeFilter.SHOW_TEXT)
+      for(let node=walker.nextNode();node;node=walker.nextNode()) {
+        const pos=node.textContent?.indexOf('site') ?? -1
+        if(pos<0) continue
+        const r=document.createRange()
+        r.setStart(node,pos)
+        r.setEnd(node,pos+4)
+        const rect=r.getBoundingClientRect()
+        const popup=document.querySelector('.pr-variable-options')!.getBoundingClientRect()
+        return Math.max(Math.abs(rect.right-popup.left),Math.abs(rect.bottom-popup.top))
+      }
+      return 999
+    })).toBeLessThan(10)
+    await page.getByRole('option',{name:'siteName'}).click()
+  }
+  await body.pressSequentially('"}')
+  await body.press('Control+s')
+  await expect(page.getByRole('button',{name:'변경 저장'})).toHaveCount(0)
+  await expect.poll(()=>page.evaluate(async()=>(await window.postRail!.read()).requests[0].body)).toContain('${siteName}')
 })

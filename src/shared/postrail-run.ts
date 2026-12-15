@@ -1,8 +1,6 @@
+import {mapBareNumbers} from './postrail-builtins'
 import type {PrSendError} from './postrail-console'
 import type { PrRequest, PrRepeatVariable } from './postrail'
-
-export const generatedBodyKeys=['env_ipv4','env_ipv6'] as const
-export type GeneratedBodyKey=typeof generatedBodyKeys[number]
 
 export interface PrStart {
   attemptId?: string
@@ -87,9 +85,10 @@ export function repeatListSize(rows:readonly PrRepeatVariable[]):number | 'empty
   return mismatch ? 'mismatch' : size
 }
 
-export function usesPostRailBodyKey(request:Pick<PrRequest,'method'|'body'|'bodyMode'|'rawBody'|'parts'|'formRows'>,key='index') {
+export function usesPostRailBodyKey(request:Pick<PrRequest,'method'|'body'|'bodyMode'|'rawBody'|'parts'|'formRows'>,key:string | ((name:string)=>boolean)='index') {
   if (request.method!=='POST') return false
-  const hasKey=(text:string)=>text.includes('${'+key+'}')
+  const hasKey=(text:string)=>typeof key==='string' ? text.includes('${'+key+'}') :
+    [...text.matchAll(/\$\{([^{}]*)\}/g)].some(match=>key(match[1]))
   switch (request.bodyMode ?? 'json') {
     case 'raw': return hasKey(request.rawBody ?? '')
     case 'urlencoded': return !!request.formRows?.some(row=>row.enabled && hasKey(row.value))
@@ -98,7 +97,11 @@ export function usesPostRailBodyKey(request:Pick<PrRequest,'method'|'body'|'body
       if (!hasKey(request.body) && !request.body.includes('\\')) return false
       let found=false
       try {
-        JSON.parse(request.body, (_key,value)=>{
+        const source=mapBareNumbers(request.body,name=>{
+          if (hasKey('${'+name+'}')) found=true
+          return 'null'
+        })
+        JSON.parse(source, (_key,value)=>{
           if (typeof value==='string' && hasKey(value)) found=true
           return value
         })

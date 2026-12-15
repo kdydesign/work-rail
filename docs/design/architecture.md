@@ -12,7 +12,9 @@
 
 [JSON 교환](../../src/main/postrail/transfer.ts)은 선택 환경의 다음 번호를 기존 필드에 담는다. 선택 환경 외의 번호는 요청의 선택 항목 `counters`에 기록하며 `environmentId`가 null인 항목은 사용자 키의 시작값이다. 값 목록은 실행마다 첫 항목부터 읽는다.
 
-POST의 JSON 문자열, raw 및 폼 텍스트 값에서 반복 키, 환경 변수, 무작위 주소 순으로 이름을 찾는다. [본문 준비](../../src/main/postrail/prepare.ts)에서 참조된 생성 키만 수집한다. 전송 직전에 키마다 한 번씩 무작위 바이트를 생성해 IPv4 또는 IPv6 텍스트로 치환한다. 이 값은 카운터로 저장하지 않는다.
+화면과 자동완성에서 기본 키를 `env_index`로 표시한다. [기본 키 이름 결정](../../src/shared/postrail-builtins.ts)과 본문 준비 단계가 기존 `index`와 같은 카운터를 사용하므로 SQLite와 백업의 키를 변경하지 않는다. 같은 이름의 사용자 키나 환경 변수가 이미 있으면 기본 키는 `index`로 유지한다.
+
+POST의 JSON 문자열, raw 및 폼 텍스트 값에서는 반복 키, 환경 변수, 내장 변수 순으로 이름을 찾는다. [공통 문법](../../src/shared/postrail-builtins.ts)은 `env_num_상한`과 `env_num_하한_상한`의 양 끝을 포함하며 0~9,007,199,254,740,991 사이 정수만 허용한다. JSON에서 따옴표 없는 숫자 변수는 값 위치에만 허용한다. 동명 사용자 키는 문자열에서 사용한다. [본문 준비](../../src/main/postrail/prepare.ts)는 JSON의 기존 정밀도를 유지하며 전송 전에 범위를 확인한다. [값 생성](../../src/main/postrail/generated.ts)은 전송마다 참조한 키별로 한 번만 실행한다. IP와 로컬 관리 유니캐스트 MAC은 문자열이고 같은 숫자 키는 JSON 숫자와 문자열에서 같은 값을 공유한다. 생성값은 카운터로 저장하지 않는다.
 
 ## PostRail 반복 요청과 DeviceRail 서버 목록 (2.3.0)
 

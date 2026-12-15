@@ -4,7 +4,8 @@ import {useState} from 'react'
 import {FormatBodyButton} from './FormatBodyButton'
 import {formatResponseJson} from './response-format'
 import {supportsPostRailBodyModes, type PrBodyMode, type PrEnv, type PrField, type PrRequest} from '../../shared/postrail'
-import {generatedBodyKeys,postRailRepeatVariables} from '../../shared/postrail-run'
+import {indexBodyName} from '../../shared/postrail-builtins'
+import {postRailRepeatVariables} from '../../shared/postrail-run'
 import {FileButton, ParameterTable} from './ParameterTable'
 import {TemplateField} from './TemplateField'
 import {checkBody, variableIssue} from './request-fields'
@@ -28,7 +29,8 @@ export function activeMode(request:PrRequest):PrBodyMode {
 export function bodyError(request:PrRequest,env:PrEnv|undefined,mime:string) {
   const mode=activeMode(request)
   if (mode==='none') return ''
-  const repeatNames=request.method==='POST' ? new Set([...generatedBodyKeys,...postRailRepeatVariables(request).map(row=>row.name)]) : undefined
+  const rows=postRailRepeatVariables(request)
+  const repeatNames=request.method==='POST' ? new Set([indexBodyName(rows,env?.variables),...rows.map(row=>row.name)]) : undefined
   if (mode==='json') return checkBody(request.body,request.method,env,repeatNames)
   if (mode==='raw') return variableIssue(request.rawBody ?? '',env,'본문',repeatNames)
   if (mode==='binary') return request.binaryFile ? '' : 'binary: 파일을 다시 선택하세요.'
@@ -66,7 +68,7 @@ export function RequestBody({request,change,mime,explicitMime,changeMime,headers
   const [formatError,setFormatError]=useState('')
   const source = mode === 'raw' ? rawBody : request.body
   function formatBody() {
-    const formatted = formatResponseJson(source)
+    const formatted = formatResponseJson(source,request.method==='POST')
     setFormatError(formatted.error)
     if (!formatted.error && formatted.text !== source) {
       change(mode === 'raw' ? {rawBody:formatted.text} : {body:formatted.text})

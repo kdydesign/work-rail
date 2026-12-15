@@ -7,6 +7,7 @@ import {Select} from '../components/Select'
 import {RepeatValuesDialog} from './RepeatValuesDialog'
 
 type Props={
+  indexName?:string
   rows:PrRepeatVariable[]
   disabled:boolean
   issue:string
@@ -14,7 +15,7 @@ type Props={
   onReload?:()=>void
 }
 
-export function RepeatFields({rows,disabled,issue,onChange,onReload}:Props) {
+export function RepeatFields({indexName='env_index',rows,disabled,issue,onChange,onReload}:Props) {
   const id=useId()
   const [editor,setEditor]=useState<{index:number,anchor:HTMLButtonElement}|null>(null)
   const modes=[{value:'increment',label:tr("자동 증가")},{value:'list',label:tr("값 목록")}]
@@ -39,7 +40,7 @@ export function RepeatFields({rows,disabled,issue,onChange,onReload}:Props) {
         return <div className="pr-counter-row" key={i}>
           <label className="pr-counter-key">
             <span aria-hidden="true">{'${'}</span>
-            <input aria-label={tr("{0}행 반복 키",i+1)} value={row.name} readOnly={fixed} disabled={disabled}
+            <input aria-label={tr("{0}행 반복 키",i+1)} value={fixed ? indexName : row.name} readOnly={fixed} disabled={disabled}
               autoFocus={!row.name} spellCheck={false} onChange={e=>update({...row,name:e.target.value})}/>
             <span aria-hidden="true">{'}'}</span>
           </label>

@@ -315,7 +315,7 @@
       },
       {
         "title": "Save your edits",
-        "text": "Send uses the current editor values. Save changes to reuse the edited method, URL and headers from the library or Home."
+        "text": "Send uses the current editor values. Save changes to reuse the edited method, URL and headers from the library or Home. Press Ctrl+S (⌘S on Mac) to save."
       }
     ]
   },
@@ -329,7 +329,7 @@
       },
       {
         "title": "Duplicate a request",
-        "text": "Duplicate from the row menu or copy and paste to another group. The built-in index restarts at 1. Custom repeat keys retain their copied values."
+        "text": "Duplicate from the row menu or copy and paste to another group. The built-in env_index restarts at 1. Custom repeat keys retain their copied values."
       },
       {
         "title": "Show favorites on Home",
@@ -436,7 +436,7 @@
     "steps": [
       {
         "title": "Set the repeat key",
-        "text": "Turn on Repeat request for a saved POST and enter 3. Add the key sampleName, choose Increment and set its next number to 10. The built-in key is available as ${index}."
+        "text": "Turn on Repeat request for a saved POST and enter 3. Add the key sampleName, choose Increment and set its next number to 10. The built-in key is available as ${env_index}. Existing ${index} placeholders use the same counter."
       },
       {
         "title": "Write the body",
@@ -444,7 +444,7 @@
       },
       {
         "title": "Check the sequence",
-        "text": "Send three requests and review each result. After QA_10 through QA_12, sampleName resumes at 13 in this environment. In a new environment, index starts at 1 and sampleName at 10. Each request remembers its counters per environment, including single sends.",
+        "text": "Send three requests and review each result. After QA_10 through QA_12, sampleName resumes at 13 in this environment. In a new environment, env_index starts at 1 and sampleName at 10. Each request remembers its counters per environment, including single sends.",
         "table": {
           "headers": [
             "Iteration",
@@ -467,8 +467,8 @@
         }
       },
       {
-        "title": "Send random IP addresses",
-        "text": "Hover over the question mark beside Repeat request to see the built-ins. Type ${env_ in the POST body and choose env_ipv4 or env_ipv6. Each send generates a new address for each key, even for a single POST. Repeated uses of one key in a single body share that address. A repeat key or environment variable with the same name takes precedence."
+        "title": "Send random numbers and addresses",
+        "text": "Hover over ? beside Repeat request. Type ${env_ in the POST body, select a suggestion and edit the numbers. ${env_num_100} picks an integer from 0 to 100 and ${env_num_1_10} from 1 to 10, including both endpoints. In JSON, leave it unquoted for a number or quote it for text. ${env_mac} produces addresses like 02:AB:CD:12:34:56. Each send draws one value per key. In strings, your repeat keys and environment variables take priority."
       },
       {
         "title": "Handle an uncertain result",

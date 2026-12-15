@@ -49,7 +49,7 @@ test('opens contextual help through the title bar, F1 and settings, and reports 
  await h.getByRole('navigation',{name:'도움말 목차'}).getByRole('button',{name:'반복 번호로 POST 보내기',exact:true}).click()
  await expect(h.locator('main pre code')).toHaveText([
    '{"name":"QA_${sampleName}"}',
-   '{"ipv4":"${env_ipv4}","ipv6":"${env_ipv6}"}',
+   '{"ipv4":"${env_ipv4}","ipv6":"${env_ipv6}","mac":"${env_mac}","port":${env_num_1_10},"label":"QA_${env_num_100}"}',
    '{"name":"${name}"}',
  ])
  const examples=h.locator('main').getByRole('table')

@@ -770,7 +770,7 @@ it('explains built-ins beside repeat and completes them in single POST body text
   const help=screen.getByRole('button',{name:'POST 본문 내장 변수'})
   fireEvent.focus(help)
   const tip=await screen.findByRole('tooltip')
-  for(const key of ['index','env_ipv4','env_ipv6']) expect(tip).toHaveTextContent('${'+key+'}')
+  for(const key of ['env_index','env_ipv4','env_ipv6','env_mac','env_num_100','env_num_1_10']) expect(tip).toHaveTextContent('${'+key+'}')
   fireEvent.blur(help)
   const field=screen.getByLabelText('JSON 요청 본문')
   const prefix='{"ip":"${env_ip'
@@ -801,4 +801,54 @@ it('isolates unsaved next numbers while sharing request text when switching envi
   expect(screen.getByLabelText('JSON 요청 본문')).toHaveValue('{"id":"${index}"}')
   app.rerender(<RequestEditor postrail={c} request={a}/>)
   expect(screen.getByLabelText('1행 다음 번호')).toHaveValue('99')
+})
+
+it('completes, validates and formats numeric POST placeholders without changing their JSON types',async()=>{
+  const c=controller()
+  render(<RequestEditor postrail={c} request={first}/>)
+  const field=screen.getByLabelText('JSON 요청 본문')
+  const prefix='{"n":${env_num_'
+  fireEvent.change(field,{target:{value:prefix+'}',selectionStart:prefix.length,selectionEnd:prefix.length}})
+  fireEvent.click(screen.getByRole('option',{name:'env_num_1_10'}))
+  expect(field).toHaveValue('{"n":${env_num_1_10}}')
+  fireEvent.change(field,{target:{value:'{"n":${env_num_12_10}}'}})
+  expect(field).toHaveAttribute('aria-invalid','true')
+  fireEvent.change(field,{target:{value:'{"n":${env_num_12_22},"tag":"${env_num_80}","mac":"${env_m'}})
+  fireEvent.click(screen.getByRole('option',{name:'env_mac'}))
+  const body='{"n":${env_num_12_22},"tag":"${env_num_80}","mac":"${env_mac}"}'
+  fireEvent.change(field,{target:{value:body}})
+  expect(field).toHaveAttribute('aria-invalid','false')
+  fireEvent.click(screen.getByRole('button',{name:'요청 본문 포맷 정렬'}))
+  expect(field).toHaveValue('{\n  "n": ${env_num_12_22},\n  "tag": "${env_num_80}",\n  "mac": "${env_mac}"\n}')
+  fireEvent.click(screen.getByRole('button',{name:'보내기'}))
+  await waitFor(()=>expect(c.start).toHaveBeenCalledOnce())
+})
+
+it('offers env_index for the fixed counter and keeps Ctrl+S scoped to active requests',async()=>{
+  const c=controller()
+  const app=render(<RequestEditor postrail={c} request={first}/>)
+  const field=screen.getByLabelText('JSON 요청 본문')
+  fireEvent.change(field,{target:{value:'{"key":"${env_ind'}})
+  fireEvent.click(screen.getByRole('option',{name:'env_index'}))
+  const body='{"key":"${env_index}"}'
+  fireEvent.change(field,{target:{value:body}})
+  expect(field).toHaveAttribute('aria-invalid','false')
+  fireEvent.click(screen.getByLabelText('반복 보내기'))
+  expect(screen.getByLabelText('1행 반복 키')).toHaveValue('env_index')
+  expect(screen.getByText(/인덱스 9007199254740993/)).toBeInTheDocument()
+  const save=()=>fireEvent.keyDown(field,{ctrlKey:true,key:'s'})
+  app.rerender(<RequestEditor active={false} postrail={c} request={first}/>)
+  save()
+  expect(c.mutate).not.toHaveBeenCalled()
+  app.rerender(<RequestEditor active postrail={c} request={first}/>)
+  const dialog=document.createElement('dialog')
+  dialog.open=true
+  document.body.append(dialog)
+  try {save();expect(c.mutate).not.toHaveBeenCalled()} finally {dialog.remove()}
+  fireEvent.keyDown(field,{ctrlKey:true,key:'s',repeat:true})
+  expect(c.mutate).not.toHaveBeenCalled()
+  save()
+  await waitFor(()=>expect(c.mutate).toHaveBeenCalledWith(expect.objectContaining({type:'request.content',request:expect.objectContaining({body})})))
+  expect(c.start).not.toHaveBeenCalled()
+  app.unmount()
 })

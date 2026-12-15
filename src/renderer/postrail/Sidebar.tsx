@@ -322,11 +322,11 @@ function LibraryDialog({editor, library, onClose, onDelete, save}: {
           {editor.kind === 'request' && <>
             <div className="pr-request-selects">
               {!request && <div className="pr-field"><span>{tr("HTTP 메서드")}</span>
-                <Select label={tr("HTTP 메서드")} value={method} onChange={value=>setMethod(value as PrMethod)}
+                <Select escapeClipping label={tr("HTTP 메서드")} value={method} onChange={value=>setMethod(value as PrMethod)}
                   options={methodOptions}/>
               </div>}
               <div className="pr-field"><span>{tr("그룹")}</span>
-                <Select label={tr("그룹")} value={groupId === null ? 'ungrouped' : 'group:'+groupId}
+                <Select escapeClipping label={tr("그룹")} value={groupId === null ? 'ungrouped' : 'group:'+groupId}
                   onChange={value=>setGroupId(value==='ungrouped' ? null : value.slice('group:'.length))}
                   options={[...library.groups.map(item=>({value:'group:'+item.id,label:item.name})),{value:'ungrouped',label:tr("미분류")}]}/>
               </div>

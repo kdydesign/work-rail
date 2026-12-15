@@ -92,7 +92,9 @@ dialog.postrail-popup:is(.pr-confirmation-dialog,.pr-request-dialog,.pr-values-d
 .pr-transfer-counters td, .pr-transfer-counters th { padding: 2px 5px; border-bottom: 1px solid var(--control-border); }
 
 dialog.postrail-popup:is(.pr-request-dialog,.pr-values-dialog) { max-width: calc(100vw - 24px); }
-dialog.postrail-popup.pr-request-dialog { width: 480px; padding: 0; }
+/* Native modal overlays must stay in the dialog's top layer. Only the form scrolls. */
+dialog.postrail-popup.pr-request-dialog { width: 480px; padding: 0; overflow: visible; }
+.pr-request-dialog > form { max-height: calc(100vh - 124px); overflow: auto; }
 .pr-request-dialog .quick-reminder-heading { margin: 0; padding: 12px 18px; border-bottom: 1px solid var(--rim); }
 .pr-request-dialog fieldset { padding: 16px 18px 0; }
 .pr-request-dialog .pr-field { min-width: 0; gap: 6px; margin-bottom: 14px; }
