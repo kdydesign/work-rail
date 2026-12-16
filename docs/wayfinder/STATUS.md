@@ -1,5 +1,9 @@
 # 진행 상태
 
+2026-12-16 **WorkRail 2.4.0 · 2차 보안 개선.** [PostRail 환경 관리](../release/user-guide.md#postrail-환경에-로그인과-https-설정하기)에서 자동 인식하거나 직접 지정한 비밀값을 운영체제 보호 저장소로 암호화한다. 환경 복사와 팀 공유에서는 비밀값을 제외한다. [PostRail 전체 백업](../release/user-guide.md#postrail-요청과-환경을-json으로-옮기기)과 [DeviceRail 기본 백업](../release/user-guide.md#등록-장비와-매크로를-옮기기)은 암호로 보호한다. 기존 평문 파일도 가져올 수 있다. [저장·전송·복원 경계](../design/architecture.md#postrail-비밀값과-암호화-백업-240) · [구현 계획](../superpowers/plans/2026-12-16-protected-transfers.md)
+
+검증은 `2247325` 기반 변경 작업 트리에서 Linux x64, Node 24.22.1과 일회성 프로필로 진행했다. `verify:app`은 타입·릴리즈 검사 46건과 UTC 단위 검사를 마친 뒤 뉴욕 시간대 묶음의 120초 제한에서 중단됐다. 이후 같은 검사 항목을 단계별로 실행했다. 세 시간대 단위 검사(각 1,222건 통과·8건 제외), 화면 검사(645건), 제품 빌드, 가상 화면에서 네이티브 검사와 Electron 검사(184건 통과·1건 제외)를 확인했다. 뉴욕 TermRail 입력 간격, 메뉴·알림 화면, PlanRail 툴팁과 Electron 시작 시간 초과 2건은 개별 재실행에서 통과했다. 이 기록은 통합 명령 단일 실행의 성공을 의미하지 않는다. 실제 Windows·macOS 키체인은 검증 범위에서 제외했다.
+
 2026-12-16 **WorkRail 2.4.0 · 1차 보안 개선.** [PostRail](../release/user-guide.md#postrail로-rest-요청-보내기)과 Home에서 인증서 검증 예외를 표시한다. PostRail 팀 공유는 선택한 변수 값의 개수, 전체 백업은 평문 저장 범위를 안내한다. [DeviceRail](../release/user-guide.md#devicerail에서-장비-확인하기)은 선택한 장비의 매크로 수와 명령 본문 포함 여부를 안내한다. 내보내기 형식과 로그인·전송 정책은 유지한다.
 
 [의존성 및 워크플로 점검](../harness/validation.md#의존성과-빌드-권한-점검)에서 운영 의존성 경고는 2개에서 0개로, 전체는 높음 1개·중간 13개에서 중간 10개로 줄었다. 남은 항목은 빌드 도구가 사용하는 [glob 권고](https://github.com/advisories/GHSA-c6wh-w8c3-cv3g) 한 건과 연결된다. 기존 `@electron/asar`와 `rimraf`가 콜백 API를 사용하므로 호환되는 상위 도구가 나오면 다시 검토한다.

@@ -1,3 +1,4 @@
+import {secretNames} from './postrail-secrets'
 import type {PrAuthMode, PrEnv, PrRequest} from './postrail'
 import {postRailHeaderNameError} from './postrail-parameters'
 
@@ -23,7 +24,7 @@ export function missingLoginSettings(environment:PrEnv|undefined) {
 }
 
 type LoginField = 'apiOrigin' | 'loginUrl' | 'loginBody' | 'loginHeaders' | 'tokenPath' | 'tokenHeader' | 'tokenPrefix'
-type AddressFields = Pick<PrEnv, 'apiOrigin' | 'loginUrl' | 'variables'>
+type AddressFields = Pick<PrEnv, 'apiOrigin' | 'loginUrl' | 'variables' | 'secretNames'>
 export type LoginErrors = Partial<Record<LoginField, string>>
 
 export const passwordUrlError = 'URL에는 password 변수를 사용할 수 없습니다.'
@@ -53,9 +54,24 @@ export function parsePostRailUrl(address:string):URL|string {
   return url
 }
 
-function environmentAddress(env:AddressFields, key:'apiOrigin'|'loginUrl'):URL|string {
+// Origin strings are visible in the native approval prompt and the saved approval scope.
+// Require the scheme and authority to be complete before a secret is substituted.
+export function hasSecretOrigin(template:string, env:Pick<PrEnv,'variables'|'secretNames'>):boolean {
+  if (!template.includes('${')) return false
+  const protectedKeys = new Set(secretNames(env))
+  if (!protectedKeys.size) return false
+  for (const match of template.matchAll(/\$\{([^{}]*)\}/g)) {
+    if (!protectedKeys.has(match[1])) continue
+    const prefix = expand(template.slice(0,match.index), env.variables).trimStart()
+    return !/^https?:\/\/[^/?#\\]+[/?#]/i.test(prefix)
+  }
+  return false
+}
+
+function environmentAddress(env:AddressFields, key:'apiOrigin'|'loginUrl', restoring=false):URL|string {
   const template = env[key]
   if (template.includes('${password}')) return passwordUrlError
+  if (!restoring && hasSecretOrigin(template,env)) return '비밀값은 URL에 넣을 수 없습니다.'
   const issue = loginVariableError(template, env.variables)
   if (issue) return issue
   const url = parsePostRailUrl(expand(template, env.variables))
@@ -80,11 +96,11 @@ export function loginHeaderError(name:string, value:string, variables:Record<str
     postRailHeaderValueError(expand(value, variables))
 }
 
-export function environmentLoginErrors(env: Pick<PrEnv, LoginField | 'variables' | 'passwordMigrationPending'>): LoginErrors {
+export function environmentLoginErrors(env: Pick<PrEnv, LoginField | 'variables' | 'passwordMigrationPending' | 'secretNames'>, mode:'edit'|'restore'='edit'): LoginErrors {
   const errors: LoginErrors = {}
   for (const key of ['apiOrigin','loginUrl'] as const) {
     if (!env[key]) continue
-    const target = environmentAddress(env, key)
+    const target = environmentAddress(env, key, mode==='restore')
     if (typeof target === 'string') errors[key] = target
   }
   if (env.loginBody.trim()) {

@@ -1,7 +1,7 @@
 export default {
+  '운영체제의 보호 저장소를 잠금 해제한 뒤 다시 시도하세요.': ['Unlock your operating system’s secure storage and try again.', 'OS の保護ストレージのロックを解除してから、もう一度お試しください。', '请解锁操作系统的安全存储后重试。'],
   'SSL 인증서 검증 꺼짐': ['SSL verification off', 'SSL 証明書の検証オフ', 'SSL 证书验证已关闭'],
   '이 환경의 HTTPS 요청은 서버의 신원을 확인하지 않습니다.': ['HTTPS requests in this environment do not verify the server’s identity.', 'この環境の HTTPS リクエストではサーバーの身元を確認しません。', '此环境中的 HTTPS 请求不会验证服务器身份。'],
-  '전체 백업은 평문 JSON으로 저장됩니다.': ['Full backups are saved as plain text in JSON files.', '完全バックアップは平文の JSON で保存されます。', '完整备份将以明文 JSON 格式保存。'],
   '선택한 환경 변수 값 {0}개가 평문으로 저장됩니다.': ['Environment variable values saved in plain text: {0}', '選択した環境変数の値 {0} 件を平文で保存します。', '所选的 {0} 个环境变量值将以明文保存。'],
   '요청 본문과 반복 키의 값 목록에 비밀번호나 API 키를 직접 입력했는지 확인하세요.': ['Check request bodies and repeat key value lists for passwords or API keys you entered directly.', 'リクエスト本文と繰り返しキーの値リストに、パスワードや API キーを直接入力していないか確認してください。', '请检查请求正文和重复键的值列表中是否直接填写了密码或 API 密钥。'],
   '빈 값으로 가져올 환경 변수': ['Environment variables imported without values', '値を空欄にしてインポートする環境変数', '导入时留空的环境变量'],

@@ -1,6 +1,6 @@
 import {generatedBodyKey,mapBareNumbers,numberConflictError,numberRange,numberRangeError} from '../../shared/postrail-builtins'
 import {urlWithQuery} from '../../shared/postrail-parameters'
-import {parsePostRailUrl, passwordUrlError} from '../../shared/postrail-environment'
+import {hasSecretOrigin,parsePostRailUrl, passwordUrlError} from '../../shared/postrail-environment'
 import type {PrEnv, PrMethod, PrQuery} from '../../shared/postrail'
 
 export function variableIssue(text:string, env:PrEnv|undefined, field:'URL'|'헤더'|'본문', repeatNames?:ReadonlySet<string>) {
@@ -25,6 +25,7 @@ export function variableIssue(text:string, env:PrEnv|undefined, field:'URL'|'헤
 export function checkAddress(text:string, env:PrEnv|undefined, rows?:PrQuery[]) {
   const issue = variableIssue(text,env,'URL')
   if (issue) return {error:issue,plaintext:false}
+  if (env && hasSecretOrigin(text,env)) return {error:'비밀값은 URL에 넣을 수 없습니다.',plaintext:false}
   if (!env && text.includes('${')) return {error:'',plaintext:false}
   const expand=(value:string)=>env ? value.replace(/\$\{([^{}]*)\}/g,(_raw,key:string)=>env.variables[key]) : value
   const expanded=rows ? urlWithQuery(text,rows,expand) : expand(text)

@@ -1,78 +1,72 @@
 import {PlanWarning} from '../components/StatusNotice'
+import {useBackupPassword} from '../components/BackupPassword'
+import {useBackupImport} from '../components/useBackupImport'
 import { tr } from '../../shared/locale'
 import {Download, Upload} from 'lucide-react'
-import {useEffect, useRef, useState} from 'react'
-import type {DeviceImportPreview, DeviceImportReplacement} from '../../shared/device-transfer'
+import {useState} from 'react'
+import type {RailDevice} from '../../shared/device-rail'
+import type {DeviceImportPreview, DeviceImportReplacement, DeviceTransferApi} from '../../shared/device-transfer'
 import {DeviceDialog} from './DeviceDialog'
 import {endpoint} from './DeviceMacros'
 import {deviceError, type DeviceRailController} from './useDeviceRail'
 
-export function DeviceTransfer({rail, reportError}:{rail:DeviceRailController; reportError:(error:string)=>void}) {
-  const api = window.deviceRail
-  const [exporting,setExporting] = useState(false)
-  const [preview,setPreview] = useState<DeviceImportPreview | null>(null)
-  const [picking,setPicking] = useState(false)
+function ExportDialog({devices,api,onClose}:{devices:RailDevice[];api:DeviceTransferApi;onClose:()=>void}) {
   const [checked,setChecked] = useState<string[]>([])
-  const [replacements,setReplacements] = useState<DeviceImportReplacement[]>([])
-  const mounted = useRef(false)
-  const pending = useRef<string | null>(null)
-  useEffect(() => {
-    mounted.current = true
-    return () => {
-      mounted.current = false
-      if (pending.current && api) void api.cancelDeviceImport(pending.current).catch(() => {})
-    }
-  },[api])
+  const [legacy,setLegacy] = useState(false)
+  const password = useBackupPassword('create')
   function toggle(id:string) {
     setChecked(current => current.includes(id) ? current.filter(item => item !== id) : [...current,id])
   }
-  async function pick() {
-    if (!api || picking) return
-    setPicking(true)
+  const macroCount = devices.reduce((total,device)=>
+    total + (checked.includes(device.id) ? device.macros.length : 0), 0)
+  return <DeviceDialog showCloseButton title={tr("장비 JSON 내보내기")} confirm={tr("내보내기")}
+    disabled={!checked.length || (!legacy && !password.valid)} onClose={onClose}
+    onSubmit={() => api.exportDevices(checked,legacy ? {mode:'legacy'} : {mode:'encrypted',password:password.take()})}>
+    <div className="reminder-options backup-modes">
+      <label><input type="radio" name="export-mode" checked={!legacy} onChange={()=>setLegacy(false)}/>{tr("암호화 백업")}</label>
+      <label><input type="radio" name="export-mode" checked={legacy} onChange={()=>{password.clear();setLegacy(true)}}/>{tr("구버전용 평문")}</label>
+    </div>
+    <p>{legacy ? tr("내보낼 장비를 선택하세요. 이 파일을 가져올 PC에는 WorkRail 1.8.0 이상이 필요합니다.")
+      : tr("내보낼 장비를 선택하세요. 이 파일을 가져올 PC에는 WorkRail 2.4.0 이상이 필요합니다.")}</p>
+    <div className="device-transfer-list">{devices.map(device =>
+      <label key={device.id}><input type="checkbox" checked={checked.includes(device.id)} onChange={() => toggle(device.id)}/>
+        <span>{device.name} · {endpoint(device.host,device.port)}</span>
+      </label>)}</div>
+    <PlanWarning>
+      <strong>{legacy ? tr("선택한 장비의 매크로 {0}개와 서버 정보가 평문으로 저장됩니다.", macroCount)
+        : tr("선택한 장비의 매크로 {0}개와 서버 정보를 암호화합니다.", macroCount)}</strong>
+      <p>{tr("시작 파일과 SSH 인증 자료는 제외됩니다. 매크로 본문에 비밀번호나 API 키를 직접 입력했는지 확인하세요.")}</p>
+    </PlanWarning>
+    {!legacy && password.fields}
+  </DeviceDialog>
+}
+
+export function DeviceTransfer({rail, reportError}:{rail:DeviceRailController; reportError:(error:string)=>void}) {
+  const api = window.deviceRail
+  const [exporting,setExporting] = useState(false)
+  const [replacements,setReplacements] = useState<DeviceImportReplacement[]>([])
+  const {pick,picking,prompt,preview,close,applied} = useBackupImport<DeviceImportPreview>(api && {
+    open:api.previewDeviceImport, unlock:api.unlockDeviceImport, cancel:api.cancelDeviceImport,
+  },cause=>reportError(deviceError(cause)))
+  function openImport() {
     setReplacements([])
     reportError('')
-    try {
-      const next = await api.previewDeviceImport()
-      if (!mounted.current) {
-        if (next) await api.cancelDeviceImport(next.token)
-        return
-      }
-      pending.current = next?.token ?? null
-      setPreview(next)
-    } catch (cause) { if (mounted.current) reportError(deviceError(cause)) }
-    finally { if (mounted.current) setPicking(false) }
+    void pick()
   }
-  function closeImport() {
-    if (pending.current && api) void api.cancelDeviceImport(pending.current).catch(cause => reportError(deviceError(cause)))
-    pending.current = null
-    setPreview(null)
-  }
-  const macroCount = exporting ? rail.snapshot.devices.reduce((total,device)=>
-    total + (checked.includes(device.id) ? device.macros.length : 0), 0) : 0
   const additions = preview?.rows.filter(row => !row.matches.length).length ?? 0
   return <>
-    <button type="button" className="workrail-control" disabled={!rail.ready || picking} onClick={() => void pick()}>
+    <button type="button" className="workrail-control" disabled={!api || !rail.ready || picking} onClick={openImport}>
       <Upload size={14} aria-hidden="true"/>{tr("JSON 가져오기")}</button>
-    <button type="button" className="workrail-control" disabled={!rail.snapshot.devices.length || picking}
-      onClick={() => {reportError(''); setChecked([]); setExporting(true)}}>
+    <button type="button" className="workrail-control" disabled={!api || !rail.snapshot.devices.length || picking}
+      onClick={() => {reportError(''); setExporting(true)}}>
       <Download size={14} aria-hidden="true"/>{tr("JSON 내보내기")}</button>
-    {exporting && api && <DeviceDialog title={tr("장비 JSON 내보내기")} confirm={tr("내보내기")} disabled={!checked.length}
-      onClose={() => setExporting(false)} onSubmit={() => api.exportDevices(checked)}>
-      <p>{tr("내보낼 장비를 선택하세요. 이 파일을 가져올 PC에는 WorkRail 1.8.0 이상이 필요합니다.")}</p>
-      <PlanWarning>
-        <strong>{tr("선택한 장비의 매크로 {0}개와 서버 정보가 평문으로 저장됩니다.", macroCount)}</strong>
-        <p>{tr("시작 파일은 제외됩니다. 매크로 본문에 비밀번호나 API 키를 직접 입력했는지 확인하세요.")}</p>
-      </PlanWarning>
-      <div className="device-transfer-list">{rail.snapshot.devices.map(device =>
-        <label key={device.id}><input type="checkbox" checked={checked.includes(device.id)} onChange={() => toggle(device.id)}/>
-          <span>{device.name} · {endpoint(device.host,device.port)}</span>
-        </label>)}</div>
-    </DeviceDialog>}
-    {preview && api && <DeviceDialog title={tr("장비 JSON 가져오기")} confirm={tr("가져오기")}
-      disabled={!!preview.errors.length || (!additions && !replacements.length)} onClose={closeImport}
+    {exporting && api && <ExportDialog devices={rail.snapshot.devices} api={api} onClose={()=>setExporting(false)}/>}
+    {prompt}
+    {preview && api && <DeviceDialog showCloseButton title={tr("장비 JSON 가져오기")} confirm={tr("가져오기")}
+      disabled={!!preview.errors.length || (!additions && !replacements.length)} onClose={close}
       onSubmit={async () => {
         await api.applyDeviceImport(preview.token,replacements)
-        pending.current = null
+        applied()
         await rail.reload()
       }}>
       <p>{tr("추가 {0}대 · 중복 {1}대 · 오류 {2}건", additions, preview.rows.length - additions, preview.errors.length)}</p>

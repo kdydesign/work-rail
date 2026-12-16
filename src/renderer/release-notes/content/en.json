@@ -1,6 +1,6 @@
 {
   "2.4.0": {
-    "summary": "Server groups, server and macro duplication, and updated PostRail controls",
+    "summary": "Server groups, server and macro duplication, PostRail editor improvements, protected variables and encrypted backups",
     "menus": {
       "termrail": [
         "Use the folder icon with a plus sign beside Servers to add a group. Click its name to expand or collapse it, or right-click to rename it. Drag a server or group name to reorder it, or focus the name and press the Up or Down arrow key. Drop a server name onto the terminal to open a connection. Drag a server name to another group or to Ungrouped to move it. Deleting a group moves its servers to Ungrouped.",
@@ -9,7 +9,9 @@
         "The Add server and Save layout buttons now match Add group. Use the + icon to the right of Servers to add a server and the save icon to the right of Layouts to save your workspace."
       ],
       "postrail": [
-        "A warning icon in PostRail and Home marks environments with SSL verification off. Before exporting JSON, check how many variable values you selected. Full backups store credentials in plain text.",
+        "A warning icon in PostRail and Home marks environments with SSL verification off.",
+        "PostRail automatically protects existing and new variables named for passwords, API keys and tokens. Use the padlock in Manage environments → Variables to protect others. Requests hide these values. Use the eye icon to see a value for 10 seconds. Reenter protected values after duplicating an environment.",
+        "Team sharing includes only the names of protected variables. Check the selected value count, request bodies and repeat lists. Full backup now encrypts your data. You need the same backup password to restore it on another computer. If you lose the password, you cannot restore the file.",
         "Generate random integers in POST bodies with ${env_num_100} (0–100) or ${env_num_1_10} (1–10). Generate addresses with ${env_mac}, ${env_ipv4} or ${env_ipv6}. Hover over ? beside Repeat request for examples.",
         "Save request changes with Ctrl+S (⌘S on Mac). The default repeat key is now ${env_index}. Existing ${index} references use the same counter.",
         "Variable suggestions open next to the caret. The Add request dialog now shows the full HTTP method list.",
@@ -19,7 +21,7 @@
         "The Format buttons now show only an icon. In requests, look to the right of Content-Type as before. In responses, look to the right of the copy icon."
       ],
       "devicerail": [
-        "JSON export shows the macro count for the selected devices. It saves macro commands in plain text and excludes startup files.",
+        "Export JSON defaults to Encrypted backup. If you lose the password, you cannot restore the file. Choosing Plain text for older versions lets anyone with the file read server details and macro commands. Check the macro count and commands for the selected devices. Startup files and SSH credentials are excluded.",
         "Reorder macros for each server by dragging the handle beside a name or using the Up and Down arrow keys on the handle. Results move with the macro.",
         "Click the Duplicate icon on a macro, choose another server and select Save. Only the name and commands are copied. The copy excludes credentials, startup files and results. Reselect any required startup file on the target server."
       ],

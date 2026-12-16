@@ -1,7 +1,10 @@
 import {postRailDiagnostic} from '../../shared/postrail-display'
+import {lockedSecretsMessage, secretNames} from '../../shared/postrail-secrets'
+import {useBackupPassword} from '../components/BackupPassword'
+import {useBackupImport} from '../components/useBackupImport'
 import {PlanWarning} from '../components/StatusNotice'
 import { tr } from '../../shared/locale'
-import {useEffect, useRef, useState} from 'react'
+import {useState} from 'react'
 import type {PrLibrary} from '../../shared/postrail'
 import type {PrExportOptions, PrExportVariable, PrImportPreview, PrImportRow} from '../../shared/postrail-transfer'
 import {DeviceDialog} from '../devicerail/DeviceDialog'
@@ -24,33 +27,41 @@ function Counters({row}:{row:PrImportRow}) {
 
 function ExportDialog({library,onClose}:{library:PrLibrary;onClose:()=>void}) {
   const [mode,setMode] = useState<PrExportOptions['mode']>('team')
-  const [included,setIncluded] = useState<PrExportVariable[]>([])
-  const withVariables = library.environments.filter(env=>Object.keys(env.variables).length)
-  return <DeviceDialog title={tr("PostRail JSON 내보내기")} confirm={tr("내보내기")} onClose={onClose}
-    onSubmit={()=>window.postRail!.exportLibrary(mode==='backup' ? {mode} : {mode,includeVariables:included})}>
+  const [selected,setSelected] = useState<PrExportVariable[]>([])
+  const password = useBackupPassword('create')
+  const locked = library.environments.some(env=>env.secretsLocked || env.passwordMigrationPending)
+  const available = library.environments.map(env=>{
+    const secrets = new Set(secretNames(env))
+    return {id:env.id, name:env.name, names:Object.keys(env.variables).filter(name=>!secrets.has(name))}
+  }).filter(env=>env.names.length)
+  const included = selected.filter(item=>available.some(env=>env.id===item.environmentId && env.names.includes(item.name)))
+  return <DeviceDialog showCloseButton title={tr("PostRail JSON 내보내기")} confirm={tr("내보내기")} onClose={onClose}
+    disabled={mode==='backup' && (locked || !password.valid)}
+    onSubmit={()=>mode==='backup' ? window.postRail!.exportLibrary({mode},password.take())
+      : window.postRail!.exportLibrary({mode,includeVariables:included})}>
     <p>{tr("저장된 그룹")} {library.groups.length}{tr("개, 요청")} {library.requests.length}{tr("개, 환경")} {library.environments.length}{tr("개를 내보냅니다.")}</p>
-    <div className="reminder-options">
-      <label><input type="radio" name="export-mode" checked={mode==='team'} onChange={()=>setMode('team')}/>{tr("팀 공유용")}</label>
+    <div className="reminder-options backup-modes">
+      <label><input type="radio" name="export-mode" checked={mode==='team'} onChange={()=>{password.clear();setMode('team')}}/>{tr("팀 공유용")}</label>
       <label><input type="radio" name="export-mode" checked={mode==='backup'} onChange={()=>setMode('backup')}/>{tr("전체 백업")}</label>
     </div>
-    {mode==='backup' ? <PlanWarning>
-      <strong>{tr("전체 백업은 평문 JSON으로 저장됩니다.")}</strong>
-      <p>{tr("파일을 받은 사람이 비밀번호, API 키, 직접 입력한 인증 헤더와 환경 변수의 실제 값을 읽을 수 있습니다.")}</p>
-      <p>{tr("첨부파일의 이름과 경로가 포함됩니다.")}</p>
-    </PlanWarning> : <>
+    {mode==='backup' ? <>
+      <p>{tr("비밀값, 직접 입력한 인증 정보와 첨부 경로를 포함해 전체 파일을 암호화합니다.")}</p>
+      {locked ? <PlanWarning>{tr(lockedSecretsMessage)}</PlanWarning> : password.fields}
+    </> : <>
       <p>{tr("선택한 변수 값만 포함합니다. 첨부 경로와 직접 입력한 로그인 정보는 제외됩니다. 공유 전에 요청 URL, 헤더와 본문을 확인하세요.")}</p>
       <PlanWarning>
+        <p>{tr("비밀값은 변수 이름만 공유합니다.")}</p>
         {!!included.length && <strong>{tr("선택한 환경 변수 값 {0}개가 평문으로 저장됩니다.", included.length)}</strong>}
         <p>{tr("요청 본문과 반복 키의 값 목록에 비밀번호나 API 키를 직접 입력했는지 확인하세요.")}</p>
       </PlanWarning>
-      {!!withVariables.length && <div className="device-transfer-list">
+      {!!available.length && <div className="device-transfer-list">
         <strong>{tr("값을 포함할 환경 변수")}</strong>
-        {withVariables.map(env=><fieldset key={env.id}><legend>{env.name}</legend>
-          {Object.keys(env.variables).map(name=>{
+        {available.map(env=><fieldset key={env.id}><legend>{env.name}</legend>
+          {env.names.map(name=>{
             const matches = (item:PrExportVariable)=>item.environmentId===env.id && item.name===name
             return <label key={name}><input type="checkbox" checked={included.some(matches)} onChange={event=>{
               const checked = event.currentTarget.checked
-              setIncluded(previous=>checked ? [...previous,{environmentId:env.id,name}] : previous.filter(item=>!matches(item)))
+              setSelected(previous=>checked ? [...previous,{environmentId:env.id,name}] : previous.filter(item=>!matches(item)))
             }}/>{name}</label>
           })}
         </fieldset>)}
@@ -62,55 +73,30 @@ function ExportDialog({library,onClose}:{library:PrLibrary;onClose:()=>void}) {
 export function LibraryTransfer({library}:{library:PrLibrary}) {
   const api = window.postRail
   const [exporting,setExporting] = useState(false)
-  const [preview,setPreview] = useState<PrImportPreview|null>(null)
   const [selected,setSelected] = useState(new Set<number>())
-  const [picking,setPicking] = useState(false)
   const [error,setError] = useState('')
-  const mounted = useRef(false)
-  const pending = useRef<string|null>(null)
-  useEffect(()=>{
-    mounted.current = true
-    return ()=>{
-      mounted.current = false
-      if (pending.current && api) void api.cancelImport(pending.current).catch(()=>{})
-    }
-  },[api])
-
-  async function pick() {
-    if (picking || !api) return
-    setPicking(true)
+  const {pick,picking,prompt,preview,close,applied} = useBackupImport<PrImportPreview>(api && {
+    open:api.previewImport, unlock:api.unlockImport, cancel:api.cancelImport,
+  },cause=>setError(cause instanceof Error ? cause.message.replace(/^Error invoking remote method '[^']+': (?:Error: )?/, '') : tr("JSON 파일을 열 수 없습니다.")))
+  function openImport() {
     setError('')
     setSelected(new Set())
-    try {
-      const next = await api.previewImport()
-      if (!mounted.current) {
-        if (next) await api.cancelImport(next.token)
-        return
-      }
-      pending.current = next?.token ?? null
-      setPreview(next)
-    } catch (cause) {
-      if (mounted.current) setError(cause instanceof Error ? cause.message.replace(/^Error invoking remote method '[^']+': (?:Error: )?/, '') : tr("JSON 파일을 열 수 없습니다."))
-    } finally {if (mounted.current) setPicking(false)}
-  }
-  function closeImport() {
-    if (pending.current && api) void api.cancelImport(pending.current).catch(()=>{})
-    pending.current = null
-    setPreview(null)
+    void pick()
   }
   const count = library.groups.length+library.requests.length+library.environments.length
   const additions = preview?.rows.filter(row=>!row.existing).length ?? 0
   return <>
     <div className="pr-transfer-buttons">
-      <button type="button" className="pr-setting-action" disabled={!api || picking} onClick={()=>void pick()}>{tr("JSON 가져오기")}</button>
+      <button type="button" className="pr-setting-action" disabled={!api || picking} onClick={openImport}>{tr("JSON 가져오기")}</button>
       <button type="button" className="pr-setting-action" disabled={!api || !count || picking} onClick={()=>{setError('');setExporting(true)}}>{tr("JSON 내보내기")}</button>
     </div>
     {error && <p role="alert">{postRailDiagnostic(error)}</p>}
     {exporting && api && <ExportDialog library={library} onClose={()=>setExporting(false)}/>}
-    {preview && api && <DeviceDialog title={tr("PostRail JSON 가져오기")} confirm={tr("가져오기")} onClose={closeImport}
+    {prompt}
+    {preview && api && <DeviceDialog showCloseButton title={tr("PostRail JSON 가져오기")} confirm={tr("가져오기")} onClose={close}
       disabled={!!preview.errors.length || !(selected.size || additions)} onSubmit={async ()=>{
         await api.applyImport(preview.token,Array.from(selected,i=>({kind:preview.rows[i].kind,id:preview.rows[i].id})))
-        pending.current = null
+        applied()
       }}>
       <p>{tr("추가")} {additions}{tr("개 · 중복")} {preview.rows.length-additions}{tr("개 · 갱신")} {selected.size}{tr("개")}</p>
       {!!preview.errors.length && <div role="alert" className="device-error">{preview.errors.map(value=>postRailDiagnostic(value)).join(' ')}</div>}

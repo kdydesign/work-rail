@@ -1,0 +1,16 @@
+export default {
+  '백업 암호': ['Backup password', 'バックアップのパスワード', '备份密码'],
+  '백업 암호 확인': ['Confirm backup password', 'バックアップのパスワードを再入力', '确认备份密码'],
+  '백업 잠금 해제': ['Unlock backup', 'バックアップのロック解除', '解锁备份'],
+  '미리보기': ['Preview', 'プレビュー', '预览'],
+  '백업을 만들 때 설정한 암호를 입력하세요.': ['Enter the password you chose when you created the backup.', 'バックアップ作成時に設定したパスワードを入力してください。', '请输入创建备份时设置的密码。'],
+  '백업 암호가 일치하지 않습니다.': ['The backup passwords do not match.', '入力したパスワードが一致しません。', '两次输入的备份密码不一致。'],
+  'WorkRail은 암호를 저장하지 않습니다. 암호를 잃으면 이 파일을 복원할 수 없습니다.': ['WorkRail does not save your password. If you lose it, you cannot restore this file.', 'WorkRail はパスワードを保存しません。忘れるとこのファイルを復元できません。', 'WorkRail 不会保存密码。密码丢失后将无法恢复此文件。'],
+  '비밀값, 직접 입력한 인증 정보와 첨부 경로를 포함해 전체 파일을 암호화합니다.': ['The entire file is encrypted, including secrets, credentials you entered directly and attachment paths.', '秘密の値、直接入力した認証情報、添付ファイルのパスを含むファイル全体を暗号化します。', '将加密整个文件，包括机密值、手动输入的凭据和附件路径。'],
+  '비밀값은 변수 이름만 공유합니다.': ['For secrets, only the variable names are shared.', '秘密の値については変数名だけを共有します。', '对于机密值，仅共享变量名。'],
+  '암호화 백업': ['Encrypted backup', '暗号化バックアップ', '加密备份'],
+  '구버전용 평문': ['Plain text for older versions', '旧バージョン用の平文', '旧版明文'],
+  '내보낼 장비를 선택하세요. 이 파일을 가져올 PC에는 WorkRail 2.4.0 이상이 필요합니다.': ['Select devices to export. The importing PC must run WorkRail 2.4.0 or later.', 'エクスポートするデバイスを選んでください。取り込み先の PC には WorkRail 2.4.0 以降が必要です。', '选择要导出的设备。导入此文件的电脑须安装 WorkRail 2.4.0 或更高版本。'],
+  '선택한 장비의 매크로 {0}개와 서버 정보를 암호화합니다.': ['WorkRail encrypts server details and macros for the selected devices. Macros included: {0}', '選択した機器のマクロ {0} 件とサーバー情報を暗号化します。', '将加密所选设备的 {0} 个宏和服务器信息。'],
+  '시작 파일과 SSH 인증 자료는 제외됩니다. 매크로 본문에 비밀번호나 API 키를 직접 입력했는지 확인하세요.': ['Startup files and SSH credentials are excluded. Check macro commands for passwords or API keys you entered directly.', '起動ファイルと SSH 認証情報は含まれません。マクロ本文にパスワードや API キーを直接入力していないか確認してください。', '不含启动文件和 SSH 凭据。请检查宏命令中是否直接填写了密码或 API 密钥。'],
+} as const

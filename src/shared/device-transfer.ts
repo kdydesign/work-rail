@@ -1,3 +1,5 @@
+import type {LockedImport} from './backup-password'
+
 interface DeviceImportChecks {
   serviceCount:number
   sshAlertsEnabled:boolean
@@ -26,10 +28,12 @@ export interface DeviceImportPreview {
 }
 
 export interface DeviceImportReplacement {row:number; deviceId:string}
+export type DeviceExportOptions = {mode:'legacy'} | {mode:'encrypted';password:string}
 
 export interface DeviceTransferApi {
-  exportDevices(ids:string[]):Promise<void>
-  previewDeviceImport():Promise<DeviceImportPreview | null>
+  exportDevices(ids:string[],options:DeviceExportOptions):Promise<void>
+  previewDeviceImport():Promise<DeviceImportPreview | LockedImport | null>
+  unlockDeviceImport(token:string,password:string):Promise<DeviceImportPreview>
   applyDeviceImport(token:string, replacements:DeviceImportReplacement[]):Promise<void>
   cancelDeviceImport(token:string):Promise<void>
 }

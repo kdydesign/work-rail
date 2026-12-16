@@ -2,14 +2,16 @@ import {contextBridge, ipcRenderer} from 'electron'
 import {postRailChannel, postRailChanged, type PostRailApi, type PostRailChange} from '../shared/postrail-api'
 
 const postRail: PostRailApi = {
-  exportLibrary: options => ipcRenderer.invoke(postRailChannel, 'exportLibrary', options),
+  exportLibrary: (options,password) => ipcRenderer.invoke(postRailChannel, 'exportLibrary', options, password),
   previewImport: () => ipcRenderer.invoke(postRailChannel, 'previewImport'),
+  unlockImport: (token,password) => ipcRenderer.invoke(postRailChannel, 'unlockImport', token, password),
   applyImport: (token, updates) => ipcRenderer.invoke(postRailChannel, 'applyImport', token, updates),
   cancelImport: token => ipcRenderer.invoke(postRailChannel, 'cancelImport', token),
   clearConsole: () => ipcRenderer.invoke(postRailChannel, 'clearConsole'),
   consoleSince: after => ipcRenderer.invoke(postRailChannel, 'console', after),
   invalidDraft: (requestId, envId, category, method, diagnosis, attemptId) => ipcRenderer.invoke(postRailChannel, 'invalidDraft', requestId, envId, category, method, diagnosis, attemptId),
   read: () => ipcRenderer.invoke(postRailChannel, 'read'),
+  revealSecret: (environmentId,name) => ipcRenderer.invoke(postRailChannel,'revealSecret',environmentId,name),
   chooseFile:(id,retainedIds=[])=>ipcRenderer.invoke(postRailChannel,'chooseFile',id,retainedIds),
   state: () => ipcRenderer.invoke(postRailChannel, 'state'),
   mutate: command => ipcRenderer.invoke(postRailChannel, 'mutate', command),

@@ -1,3 +1,6 @@
+import {setLocale,tr} from '../../src/shared/locale'
+import {lockedSecretsMessage} from '../../src/shared/postrail-secrets'
+import {createPostRailProtector} from '../fixtures/postrail-protector'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
@@ -34,6 +37,7 @@ const persistenceOptions = process.platform === 'win32' ? {timeout: 15_000} : {}
 describe('PostRail IPC', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    Object.assign(electron.safeStorage,createPostRailProtector())
     blocked = false
     dir = mkdtempSync(join(tmpdir(), 'workrail-postrail-ipc-'))
     service = registerPostRailIpc(window, frame.url, dir, () => blocked)
@@ -53,8 +57,44 @@ describe('PostRail IPC', () => {
     return {request:saved.requests[0], environmentId:library.environmentId!, count:'1'}
   }
 
-  // The full round trip makes multiple durable SQLite commits as well as native file reads and writes.
-  it('moves saved library definitions through native JSON dialogs and compares counters before updating duplicates', persistenceOptions, async () => {
+  it('discloses a single protected variable only on explicit trusted request',async()=>{
+    const {environmentId:id}=await setup()
+    const env=(await invoke('read') as PrLibrary).environments[0]
+    const saved=await invoke('mutate',{type:'env.save',environment:{...env,
+      variables:{site:'qa',API_KEY:'key-example',custom:'manually-protected'},secretNames:['custom']}}) as PrLibrary
+    for(const state of [saved,await invoke('read') as PrLibrary]) {
+      expect(JSON.stringify(state)).not.toMatch(/key-example|manually-protected/)
+      expect(state.environments[0].variables).toEqual({site:'qa',API_KEY:'',custom:''})
+      expect(state.environments[0].storedSecrets?.sort()).toEqual(['API_KEY','custom'])
+    }
+    await expect(invoke('revealSecret',id,'API_KEY')).resolves.toBe('key-example')
+    await expect(invoke('revealSecret',id,'custom')).resolves.toBe('manually-protected')
+    await expect(invoke('revealSecret',id,'site')).rejects.toThrow()
+    await expect(invoke('revealSecret',id,'__proto__')).rejects.toThrow()
+    await expect(invoke('revealSecret','invalid','custom')).rejects.toThrow()
+    await expect(handle({...event,senderFrame:undefined},'revealSecret',id,'custom')).rejects.toThrow()
+  })
+
+  it('localizes the error when a keychain locks during a backup and leaves the destination unchanged',async()=>{
+    await setup()
+    const env=(await invoke('read') as PrLibrary).environments[0]
+    await invoke('mutate',{type:'env.save',environment:{...env,variables:{password:'sample-value'}}})
+    const filePath=join(dir,'protected.json')
+    writeFileSync(filePath,'prior backup')
+    electron.dialog.showSaveDialog.mockResolvedValue({canceled:false,filePath})
+    const available=vi.spyOn(electron.safeStorage,'isEncryptionAvailable').mockReturnValue(false)
+    setLocale('en')
+    try {
+      await expect(invoke('exportLibrary',{mode:'backup'},'correct password')).rejects.toThrow(tr(lockedSecretsMessage))
+      expect(readFileSync(filePath,'utf8')).toBe('prior backup')
+    } finally {
+      available.mockRestore()
+      setLocale('ko')
+    }
+  })
+
+  // The full round trip derives three scrypt keys in addition to native file I/O and durable SQLite commits.
+  it('moves saved library definitions through native JSON dialogs and compares counters before updating duplicates', {timeout:15_000}, async () => {
     const {request:saved,environmentId} = await setup()
     const env = (await invoke('read') as PrLibrary).environments[0]
     await invoke('mutate',{type:'env.save', environment:{...env,variables:{password:'fixture-secret'}}})
@@ -67,11 +107,18 @@ describe('PostRail IPC', () => {
     const transfer = join(dir,'postrail.json')
     electron.dialog.showSaveDialog.mockResolvedValue({canceled:false,filePath:transfer})
     await invoke('exportLibrary')
-    expect(readFileSync(transfer,'utf8')).not.toContain('fixture-secret')
-    await invoke('exportLibrary',{mode:'backup'})
+    const team = readFileSync(transfer,'utf8')
+    expect(team).not.toContain('fixture-secret')
+    const password = 'backup test password'
+    await expect(invoke('exportLibrary',{mode:'backup'})).rejects.toThrow(/암호/)
+    await expect(invoke('exportLibrary',{mode:'backup'},' '.repeat(12))).rejects.toThrow(/암호/)
+    await expect(invoke('exportLibrary',undefined,password)).rejects.toThrow()
+    expect(readFileSync(transfer,'utf8')).toBe(team)
+    await invoke('exportLibrary',{mode:'backup'},password)
     const json = readFileSync(transfer,'utf8')
-    expect(json).toContain('fixture-secret')
-    expect(json).toContain(JSON.stringify(path))
+    expect(json).not.toContain('fixture-secret')
+    expect(json).not.toContain(password)
+    expect(json).not.toContain(JSON.stringify(path))
     expect(json).not.toContain('fixture bytes outside JSON')
     await invoke('mutate',{type:'group.delete',id:group.id})
     await invoke('mutate',{type:'group.save',name:'QA'})
@@ -79,18 +126,31 @@ describe('PostRail IPC', () => {
     await invoke('mutate',{type:'env.delete',id:environmentId})
     electron.dialog.showOpenDialog.mockResolvedValue({canceled:false,filePaths:[transfer]})
     const canceled = await invoke('previewImport') as {token:string}
+    expect(canceled).toEqual({locked:true,token:expect.any(String)})
     await invoke('cancelImport',canceled.token)
+    await expect(invoke('unlockImport',canceled.token,password)).rejects.toThrow()
     await expect(invoke('applyImport',canceled.token,[])).rejects.toThrow()
     expect((await invoke('read') as PrLibrary).requests).toHaveLength(0)
 
-    const preview = await invoke('previewImport') as {token:string}
+    const locked = await invoke('previewImport') as {token:string}
+    blocked = true
+    await expect(invoke('unlockImport',locked.token,password)).rejects.toThrow(/업데이트/)
+    blocked = false
+    await expect(invoke('unlockImport',locked.token,'wrong password')).rejects.toThrow(/암호/)
+    await expect(invoke('applyImport',locked.token,[])).rejects.toThrow()
+    expect((await invoke('read') as PrLibrary).requests).toHaveLength(0)
+    const preview = await invoke('unlockImport',locked.token,password) as {token:string}
+    expect(JSON.stringify(preview)).not.toContain('fixture-secret')
+    expect(JSON.stringify(preview)).toContain(JSON.stringify(path))
+    expect(preview.token).not.toBe(locked.token)
     await invoke('applyImport',preview.token,[])
     const restored = await invoke('read') as PrLibrary
     expect(restored.groups.filter(g=>g.name==='QA')).toHaveLength(2)
     expect(restored.environmentId).toBe(environmentId)
-    expect(restored.environments[0].variables.password).toBe('fixture-secret')
+    expect(restored.environments[0].variables.password).toBe('')
+    await expect(invoke('revealSecret',environmentId,'password')).resolves.toBe('fixture-secret')
     expect(restored.requests[0]).toMatchObject({id:saved.id,groupId:group.id,binaryFile,savedRepeatCount:'2'})
-    const doc = JSON.parse(json)
+    const doc = JSON.parse(team)
     doc.requests[0].nextIndex = '13'
     const index = doc.requests[0].repeatVariables?.find((row:{name:string})=>row.name==='index')
     if (index) index.next = '13'

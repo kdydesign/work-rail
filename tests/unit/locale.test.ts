@@ -84,3 +84,16 @@ it('localizes tab replacement counts and remote deletion progress in every suppo
     }
   } finally { setLocale('ko') }
 })
+
+it('localizes protected variable warnings and backup options across both tools',()=>{
+  try {
+    for (const language of ['en','ja','zh-CN'] as const) {
+      setLocale(language)
+      for (const text of ['운영체제의 보호 저장소를 잠금 해제한 뒤 다시 시도하세요.',
+        '백업 암호가 틀렸거나 파일이 손상되었습니다.', '비밀값은 변수 이름만 공유합니다.',
+        '암호화 백업','구버전용 평문','백업 암호 확인']) {
+        expect(tr(text)).not.toMatch(/[가-힣]/)
+      }
+    }
+  } finally {setLocale('ko')}
+})

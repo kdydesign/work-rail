@@ -1,4 +1,5 @@
 import {postRailDiagnostic} from '../../shared/postrail-display'
+import {lockedSecretsMessage} from '../../shared/postrail-secrets'
 import {CertificateWarning} from './CertificateWarning'
 import { tr } from '../../shared/locale'
 import {useEffect, useId, useLayoutEffect, useMemo, useRef, useState} from 'react'
@@ -47,7 +48,7 @@ export function EnvironmentManagerButton({postrail,open,onOpenChange}: {
 export function EnvironmentDialog(props:DialogProps) {
   const [opening] = useState(()=>({library:props.postrail.library,reload:props.postrail.reloadLibrary}))
   const [loaded,setLoaded] = useState<{library:PrLibrary, message:string}|null>(()=>
-    opening.library.environments.some(env=>env.passwordMigrationPending) ? null : {library:opening.library,message:''})
+    opening.library.environments.some(env=>env.passwordMigrationPending || env.secretsLocked) ? null : {library:opening.library,message:''})
   const read = useRef<Promise<PrLibrary>|null>(null)
   useEffect(()=>{
     if (loaded) return
@@ -196,12 +197,13 @@ function EnvironmentEditor({postrail,anchor,onClose,initialTab='variables',libra
               </button>
               <button type="button" className="pr-env-row-action" aria-label={tr("{0} 복사",name)} title={tr("{0} 복사",name)}
                 onClick={()=>append(copyEnvironmentDraft(item,drafts))}><Copy size={15} aria-hidden="true"/></button>
-              <button type="button" className="pr-env-row-action" aria-label={tr("{0} 삭제",name)} title={tr("{0} 삭제",name)}
+              <button type="button" className="pr-env-row-action" aria-label={tr("{0} 삭제",name)} title={tr("{0} 삭제",name)} disabled={item.environment.secretsLocked}
                 onClick={()=>setConfirmation({kind:'delete',target:item})}><Trash2 size={15} aria-hidden="true"/></button>
             </div>
           })}
         </div>
-        <div className="pr-environment-fields">{draft && result ? <>
+        <fieldset className="pr-environment-fields" disabled={draft?.environment.secretsLocked}>{draft && result ? <>
+          {draft.environment.secretsLocked && <p role="status" className="pr-migration-state">{tr(lockedSecretsMessage)}</p>}
           <label className="pr-field">{tr("환경 이름")}<input ref={nameInput} data-initial-focus value={draft.environment.name}
             aria-invalid={!!feedback?.errors.name} onChange={e=>updateEnv('name',e.target.value)}/></label>
           {feedback?.errors.name && <p role="alert">{postRailDiagnostic(feedback.errors.name)}</p>}
@@ -220,13 +222,13 @@ function EnvironmentEditor({postrail,anchor,onClose,initialTab='variables',libra
           </div>
           <div key={editing+':'+tab} id={tabsId+'-panel'} className="pr-environment-scroll" role="tabpanel"
             aria-labelledby={tabsId+'-'+tab} tabIndex={0}>
-            {tab==='login' && <EnvironmentLogin key={editing} draft={draft} variables={result.save.environment.variables}
+            {tab==='login' && <EnvironmentLogin key={editing} draft={draft} environment={result.save.environment}
               errors={feedback?.errors} loginErrors={result.loginErrors} update={update} updateEnv={updateEnv}
               advanced={advanced} setAdvanced={setAdvanced} hasToken={hasToken} clearToken={()=>setConfirmation({kind:'token'})}/>}
             {draft.environment.passwordMigrationPending && <p role="status" className="pr-migration-state">{tr("기존 비밀번호 이관 대기 중입니다. 보호된 원본은 이 PC에 보관되어 있습니다.")}</p>}
             {tab==='variables' && <>
-              <p className="pr-env-note">{tr("변수 값은 이 PC에 평문으로 저장됩니다.")}</p>
-              <EnvironmentRows variable key={editing} label={tr("변수")} rows={draft.rows} errors={feedback?.rowErrors} onChange={rows=>update({rows})}/>
+              <p className="pr-env-note">{tr("자물쇠로 보호한 값은 이 PC에서 암호화되며 환경 복사 시 제외됩니다. 나머지 값은 평문으로 저장됩니다.")}</p>
+              <EnvironmentRows environmentId={draft.environment.id} key={editing} label={tr("변수")} rows={draft.rows} errors={feedback?.rowErrors} onChange={rows=>update({rows})}/>
               <div className="pr-env-tls">
                 <label htmlFor={tlsId}><Switch id={tlsId} checked={!!draft.environment.skipCertificateVerification}
                   aria-describedby={tlsId+'-note'} onCheckedChange={skip=>updateEnv('skipCertificateVerification',skip)}/>{tr("SSL 인증서 검증 건너뛰기")}</label>
@@ -234,7 +236,7 @@ function EnvironmentEditor({postrail,anchor,onClose,initialTab='variables',libra
               </div>
             </>}
           </div>
-        </> : <p>{tr("환경 없음")}</p>}</div>
+        </> : <p>{tr("환경 없음")}</p>}</fieldset>
       </fieldset>
       {failed && <p role="alert" className="pr-environment-error">{postRailDiagnostic(postrail.error || failed)}</p>}
       <div className="editor-actions">

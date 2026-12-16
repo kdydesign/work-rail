@@ -1,12 +1,13 @@
 import { tr } from '../../shared/locale'
 import {createContext,useContext,useId,useLayoutEffect,useRef,useState,type AriaAttributes,type KeyboardEvent,type MouseEvent} from 'react'
 import {generatedBodyExamples,generatedBodyKey,indexBodyName,mapBareNumbers,numberRange} from '../../shared/postrail-builtins'
-import type {PrRepeatVariable} from '../../shared/postrail'
+import type {PrEnv,PrRepeatVariable} from '../../shared/postrail'
+import {secretNames} from '../../shared/postrail-secrets'
 import {Popover,PopoverAnchor,PopoverContent} from '../components/ui/popover'
 import {JsonText,templateText} from './JsonBody'
 import './template-field.css'
 
-export const EnvironmentVariables=createContext<Record<string,string>|undefined>(undefined)
+export const EnvironmentVariables=createContext<Pick<PrEnv,'variables'|'secretNames'>|undefined>(undefined)
 
 type Control=HTMLInputElement|HTMLTextAreaElement
 // The painted mirror already has the input's typography, highlights and scroll offsets.
@@ -60,6 +61,7 @@ function completionRange(value:string,caret:number) {
 /** The native control owns selection, IME, scrolling and clipboard. Its mirror also locates the token under the pointer. */
 export function TemplateField({value,onValueChange,completeVariables,repeatVariables,json,multiline,rows,className='',...props}:Props) {
   const environment=useContext(EnvironmentVariables)
+  const variables=environment?.variables
   const ink=useRef<HTMLSpanElement>(null)
   const field=useRef<Control|null>(null)
   const restoreCaret=useRef<number|null>(null)
@@ -69,8 +71,8 @@ export function TemplateField({value,onValueChange,completeVariables,repeatVaria
   const [hover,setHover]=useState<HTMLElement|null>(null)
   const canComplete=completeVariables || !!repeatVariables
   const range=canComplete && caret!==null ? completionRange(value,caret) : null
-  const indexName=repeatVariables && indexBodyName(repeatVariables,environment)
-  const names=new Set(range && environment ? Object.keys(environment) : [])
+  const indexName=repeatVariables && indexBodyName(repeatVariables,variables)
+  const names=new Set(range && variables ? Object.keys(variables) : [])
   if (range && repeatVariables) {
     for (const row of repeatVariables) names.add(row.name==='index' ? indexName! : row.name)
     for (const key of generatedBodyExamples) names.add(key)
@@ -81,7 +83,8 @@ export function TemplateField({value,onValueChange,completeVariables,repeatVaria
   const repeat=repeatVariables?.find(row=>row.name===hoverKey || (row.name==='index' && hoverKey===indexName))
   const numbers=hoverKey ? numberRange(hoverKey) : undefined
   const tip=repeat ? tr("요청 반복 변수 · 다음 값 ")+(repeat.values?.[0] ?? repeat.next) :
-    environment && hoverKey!==undefined && Object.hasOwn(environment,hoverKey) ? tr("환경 변수 · ")+environment[hoverKey] :
+    environment && hoverKey!==undefined && Object.hasOwn(environment.variables,hoverKey) ?
+      tr("환경 변수 · ")+(secretNames(environment).includes(hoverKey) ? '••••••••' : environment.variables[hoverKey]) :
     repeatVariables && numbers ? tr('{0}~{1} 무작위 정수',numbers.min,numbers.max) :
     repeatVariables && hoverKey && generatedBodyKey(hoverKey) ? tr("전송할 때마다 새 주소 생성") : ''
 

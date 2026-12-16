@@ -123,7 +123,7 @@ test('shows the value of the hovered reference and completes URLs inside the env
   })
   await page.getByRole('navigation',{name:'WorkRail 도구'}).getByRole('button',{name:'PostRail',exact:true}).click()
   for (const [field,key,tip] of [['요청 URL','sample','환경 변수 · demo'],['JSON 요청 본문','sample','요청 반복 변수 · 다음 값 10'],
-    ['JSON 요청 본문','password','환경 변수 · test-only']]) {
+    ['JSON 요청 본문','password','환경 변수 · ••••••••']]) {
     const input=page.getByLabel(field,{exact:true})
     const reference=input.locator('..').locator('[data-variable="'+key+'"]')
     const box=await reference.boundingBox()
@@ -135,6 +135,13 @@ test('shows the value of the hovered reference and completes URLs inside the env
   }
   await page.getByRole('button',{name:'환경 관리',exact:true}).click()
   const dialog=page.getByRole('dialog',{name:'환경 관리'})
+  const password=dialog.getByLabel('변수 값',{exact:true}).nth(1)
+  await expect(password).toHaveAttribute('type','password')
+  await expect(password).toHaveValue('')
+  await dialog.getByRole('button',{name:/password.*10초/}).click()
+  await expect(password).toHaveValue('test-only')
+  await dialog.getByRole('button',{name:/password.*숨기기/}).click()
+  await expect(password).toHaveValue('')
   await dialog.getByRole('button',{name:'변수 추가'}).click()
   await dialog.getByLabel('변수 이름',{exact:true}).last().fill('DRAFT_USER')
   await dialog.getByLabel('변수 값',{exact:true}).last().fill('qa')

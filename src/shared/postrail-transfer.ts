@@ -1,3 +1,5 @@
+import type {LockedImport} from './backup-password'
+
 export type PrTransferKind = 'group' | 'request' | 'environment'
 export interface PrImportChoice {kind:PrTransferKind; id:string}
 export interface PrImportRow extends PrImportChoice {
@@ -18,8 +20,9 @@ export interface PrExportVariable {environmentId:string; name:string}
 export type PrExportOptions = {mode:'team'; includeVariables:PrExportVariable[]} | {mode:'backup'}
 
 export interface PostRailTransferApi {
-  exportLibrary(options?:PrExportOptions):Promise<void>
-  previewImport():Promise<PrImportPreview|null>
+  exportLibrary(options?:PrExportOptions,password?:string):Promise<void>
+  previewImport():Promise<PrImportPreview|LockedImport|null>
+  unlockImport(token:string,password:string):Promise<PrImportPreview>
   applyImport(token:string, updates:PrImportChoice[]):Promise<void>
   cancelImport(token:string):Promise<void>
 }

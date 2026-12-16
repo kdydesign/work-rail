@@ -4,6 +4,7 @@ import type {PrRepeatVariable} from '../../shared/postrail'
 import {repeatVariable, requestOptions} from './request-options'
 import {isDeepStrictEqual} from 'node:util'
 import {randomUUID} from 'node:crypto'
+import {lockedSecretsMessage,secretNames} from '../../shared/postrail-secrets'
 import {environmentLoginErrors,validPostRailAuthMode} from '../../shared/postrail-environment'
 import {closeSync, constants, fstatSync, mkdirSync, openAsBlob, openSync} from 'node:fs'
 import {basename, isAbsolute, join, posix, win32} from 'node:path'
@@ -33,8 +34,9 @@ function checkRegularFile(path:string) {
   }
 }
 
-interface PasswordProtector {
+interface VariableProtector {
   isEncryptionAvailable(): boolean
+  encryptString?(value: string): Buffer
   decryptString(ciphertext: Buffer): string
   getSelectedStorageBackend?(): string
 }
@@ -52,6 +54,12 @@ const schema = `
   ) STRICT;
   INSERT INTO selection VALUES(1, NULL);
   PRAGMA user_version = 1;
+`
+
+// Version 5 readers would otherwise save a masked definition over protected data.
+const protectEnvironments = `
+  ALTER TABLE environments ADD COLUMN protected_values BLOB;
+  PRAGMA user_version = 6;
 `
 
 const insertGroup = `INSERT INTO groups (id, name, position)
@@ -99,11 +107,21 @@ export function requestDefinition(request: PrRequest) {
   }
 }
 
+function validateNames(names:unknown, variables:Record<string,string>): asserts names is string[] {
+  if (!Array.isArray(names) || new Set(names).size !== names.length ||
+      Array.from(names).some(name=>typeof name !== 'string' || !Object.hasOwn(variables,name))) {
+    throw new PostRailStoreError('이름과 값을 확인하세요.')
+  }
+}
+
 export function envDefinition(env: PrEnv) {
   const variables = stringMap(env.variables)
   if (Object.hasOwn(variables,'index')) throw new PostRailStoreError('index는 예약된 변수 이름입니다.')
+  if (env.secretNames !== undefined) validateNames(env.secretNames,variables)
+  const names = secretNames({variables,secretNames:env.secretNames})
   return {
-    name:required(env.name), variables, apiOrigin:text(env.apiOrigin), loginUrl:text(env.loginUrl),
+    name:required(env.name), variables, ...(names.length && {secretNames:names}),
+    apiOrigin:text(env.apiOrigin), loginUrl:text(env.loginUrl),
     loginHeaders:stringMap(env.loginHeaders), loginBody:text(env.loginBody), tokenPath:text(env.tokenPath),
     tokenHeader:text(env.tokenHeader), tokenPrefix:text(env.tokenPrefix),
     defaultUseAuth:env.defaultUseAuth === undefined ? true : bool(env.defaultUseAuth),
@@ -112,20 +130,6 @@ export function envDefinition(env: PrEnv) {
 }
 
 type Row = Record<string, SQLOutputValue>
-
-function reconcilePendingPassword(variables: Record<string,string>, stored: Row, beforeEdit: string | null | undefined) {
-  const next = Object.hasOwn(variables,'password') ? variables.password : null
-  if (beforeEdit === undefined && next === null) {
-    // A draft opened without a password may outlive migration or a manual entry.
-    if (typeof stored.password === 'string') variables.password = stored.password
-    return false
-  }
-  if (beforeEdit === undefined && stored.pending === 1 && stored.password === null) return false
-  if (stored.password !== (beforeEdit === undefined ? next : beforeEdit)) {
-    throw new PostRailStoreError('저장된 비밀번호가 달라졌습니다. 환경 관리를 다시 열어 확인하세요.')
-  }
-  return next === null && typeof beforeEdit === 'string'
-}
 
 function readRequest(row: Row): PrRequest {
   const definition=requestDefinition(JSON.parse(text(row.definition)))
@@ -158,16 +162,17 @@ export class PostRailStore {
   private readonly db: DatabaseSync
   private readonly pickedFiles = new Map<string, Map<string,string>>()
 
-  constructor(profile: string, private readonly protector: PasswordProtector) {
+  constructor(profile: string, private readonly protector: VariableProtector) {
     mkdirSync(profile, {recursive:true, mode:0o700})
     this.db = new DatabaseSync(join(profile, 'postrail.sqlite'))
     try {
-      this.db.exec('PRAGMA foreign_keys = ON; PRAGMA synchronous = FULL; PRAGMA busy_timeout = 3000')
+      this.db.exec('PRAGMA foreign_keys = ON; PRAGMA secure_delete = ON; PRAGMA synchronous = FULL; PRAGMA busy_timeout = 3000')
       const versionQuery = this.db.prepare('PRAGMA user_version')
-      if (versionQuery.get()!.user_version === 5) return
+      if (versionQuery.get()!.user_version === 6) return
       this.transaction('BEGIN IMMEDIATE', () => {
         const version = versionQuery.get()!.user_version
-        if (version === 5) return
+        if (version === 6) return
+        if (version === 5) return this.db.exec(protectEnvironments)
         if (version !== 0 && version !== 1 && version !== 2 && version !== 3 && version !== 4) throw new PostRailStoreError('지원하지 않는 PostRail 저장 형식입니다.')
         if (version !== 3 && version !== 4) {
           if (version === 0) this.db.exec(schema)
@@ -207,6 +212,7 @@ export class PostRailStore {
         UPDATE requests SET next_index='1' WHERE next_index <> '1' AND EXISTS
           (SELECT 1 FROM selection WHERE environment_id IS NOT NULL);
         PRAGMA user_version = 5;`)
+        this.db.exec(protectEnvironments)
       })
     } catch (error) {
       this.db.close()
@@ -226,26 +232,86 @@ export class PostRailStore {
     }
   }
 
-  private migratePasswords() {
-    const pending = this.db.prepare('SELECT id, ciphertext FROM environments WHERE ciphertext IS NOT NULL').all()
-    for (const {id,ciphertext} of pending) {
+  private requireProtection() {
+    if (!this.protector.isEncryptionAvailable() || this.protector.getSelectedStorageBackend?.() === 'basic_text') {
+      throw new PostRailStoreError(lockedSecretsMessage)
+    }
+  }
+
+  private protectEnvironment(id:string, env:ReturnType<typeof envDefinition>) {
+    const names = env.secretNames ?? []
+    if (!names.some(name=>env.variables[name] !== '')) return {definition:JSON.stringify(env), protectedValues:null}
+    const variables = {...env.variables}
+    const values = Object.fromEntries(names.map(name=>[name,variables[name]]))
+    for (const name of names) variables[name] = ''
+    try {
+      this.requireProtection()
+      const payload = JSON.stringify({id,values})
+      const protectedValues = this.protector.encryptString?.(payload)
+      // Verify recovery before replacing the only copy during migration or an edit.
+      if (!protectedValues?.length || this.protector.decryptString(protectedValues) !== payload) throw Error()
+      return {definition:JSON.stringify({...env,variables}), protectedValues}
+    } catch {
+      throw new PostRailStoreError(lockedSecretsMessage)
+    }
+  }
+
+  private migrateSecrets() {
+    const candidates = this.db.prepare('SELECT id, definition, ciphertext FROM environments WHERE protected_values IS NULL').all()
+    for (const {id,definition,ciphertext} of candidates) {
+      const env = envDefinition(JSON.parse(text(definition)))
+      if (ciphertext === null && !env.secretNames?.some(name=>env.variables[name] !== '')) continue
       try {
-        if (!this.protector.isEncryptionAvailable() ||
-            (process.platform === 'linux' && this.protector.getSelectedStorageBackend?.() === 'basic_text')) return
-        const password = text(this.protector.decryptString(Buffer.from(ciphertext as Uint8Array)))
+        if (ciphertext !== null) {
+          this.requireProtection()
+          const password = text(this.protector.decryptString(Buffer.from(ciphertext as Uint8Array)))
+          // A password explicitly edited in version 5, including an empty one, takes precedence.
+          if (!Object.hasOwn(env.variables,'password')) env.variables.password = password
+          env.secretNames = secretNames(env)
+        }
+        const protectedEnv = this.protectEnvironment(text(id),env)
         this.transaction('BEGIN IMMEDIATE', () => {
-          // Insert only into the latest definition. Another editor may already have supplied a password.
-          this.db.prepare(`UPDATE environments SET definition = json_insert(definition, '$.variables.password', ?), ciphertext = NULL
-            WHERE id = ? AND ciphertext = ? AND json_type(definition, '$.variables') = 'object'`).run(password,id,ciphertext)
+          const result = this.db.prepare(`UPDATE environments SET definition=?, protected_values=?, ciphertext=NULL
+            WHERE id=? AND definition=? AND ciphertext IS ? AND protected_values IS NULL`)
+            .run(protectedEnv.definition,protectedEnv.protectedValues,id,definition,ciphertext)
+          if (result.changes) this.clearProtectedApprovals(text(id),env.secretNames)
         })
       } catch {
-        // A locked keyring or failed commit leaves this row pending for the next load.
+        // Read the original row as locked, and retry it independently on the next load.
       }
     }
   }
 
+  private readEnvironment(row:Row):PrEnv {
+    const id = text(row.id)
+    const env = envDefinition(JSON.parse(text(row.definition)))
+    const passwordMigrationPending = row.ciphertext !== null
+    if (passwordMigrationPending) {
+      env.variables.password = ''
+      env.secretNames = secretNames(env)
+    }
+    const names = env.secretNames ?? []
+    const pending = passwordMigrationPending || names.some(name=>env.variables[name] !== '')
+    const result = {...env,id,passwordMigrationPending}
+    if (!pending && row.protected_values === null) return result
+    if (!pending) {
+      try {
+        this.requireProtection()
+        const payload = JSON.parse(this.protector.decryptString(Buffer.from(row.protected_values as Uint8Array)))
+        const values = stringMap(payload.values)
+        if (payload.id !== id || Object.keys(values).length !== names.length ||
+            names.some(name=>!Object.hasOwn(values,name))) throw Error()
+        return {...result,variables:{...env.variables,...values}}
+      } catch {
+        // Never expose diagnostics or return a partially decrypted environment.
+      }
+    }
+    for (const name of names) env.variables[name] = ''
+    return {...result,secretsLocked:true}
+  }
+
   read(environmentId?:string): PrLibrary {
-    this.migratePasswords()
+    this.migrateSecrets()
     return this.transaction('BEGIN', () => this.readSnapshot(environmentId))
   }
 
@@ -258,11 +324,8 @@ export class PostRailStore {
     const groups = this.db.prepare('SELECT id, name FROM groups ORDER BY position').all()
       .map(row => ({id:text(row.id),name:text(row.name)}))
     const requests = this.db.prepare('SELECT * FROM requests ORDER BY rowid').all().map(readRequest)
-    const environments = this.db.prepare('SELECT id, definition, ciphertext IS NOT NULL AS pending FROM environments ORDER BY rowid').all()
-      .map(row => ({
-        ...envDefinition(JSON.parse(text(row.definition))), id:text(row.id),
-        passwordMigrationPending:row.pending === 1,
-      }))
+    const environments = this.db.prepare('SELECT * FROM environments ORDER BY rowid').all()
+      .map(row=>this.readEnvironment(row))
     if (environmentId !== null) {
       const byId = new Map(requests.map(request=>[request.id,request]))
       for (const row of this.db.prepare('SELECT * FROM request_counters WHERE environment_id=?').all(environmentId)) {
@@ -273,7 +336,7 @@ export class PostRailStore {
   }
 
   mutate(cmd: PrMutation): PrLibrary {
-    this.migratePasswords()
+    this.migrateSecrets()
     const {library, afterCommit} = this.transaction('BEGIN IMMEDIATE', () => {
       const afterCommit = this.apply(cmd)
       return {library:this.readSnapshot(), afterCommit}
@@ -326,20 +389,21 @@ export class PostRailStore {
   }
 
   readTransfer():PortableLibrary {
-    this.migratePasswords()
+    this.migrateSecrets()
     return this.transaction('BEGIN',()=>this.transferSnapshot())
   }
 
   importLibrary(select:(current:PortableLibrary)=>PortableLibrary) {
-    this.migratePasswords()
+    this.migrateSecrets()
     const changes = this.transaction('BEGIN IMMEDIATE',()=>{
-      const changes = select(this.transferSnapshot())
+      const current = this.transferSnapshot()
+      const locked = new Set(current.environments.filter(env=>env.secretsLocked).map(env=>env.id))
+      const changes = select(current)
       const group = this.db.prepare(insertGroup + ' ON CONFLICT(id) DO UPDATE SET name=excluded.name')
       for (const item of changes.groups) group.run(item.id,item.name)
-      const env = this.db.prepare(`INSERT INTO environments (id,definition) VALUES (?,?)
-        ON CONFLICT(id) DO UPDATE SET definition=excluded.definition, ciphertext=NULL`)
       for (const item of changes.environments) {
-        env.run(item.id,JSON.stringify(envDefinition(item)))
+        if (locked.has(item.id) || item.secretsLocked) throw new PostRailStoreError(lockedSecretsMessage)
+        this.writeEnvironment(item.id,envDefinition(item))
         this.db.prepare('DELETE FROM import_approvals WHERE environment_id=?').run(item.id)
       }
       const request = this.db.prepare(`INSERT INTO requests (id,group_id,definition,next_index) VALUES (?,?,?,?)
@@ -596,25 +660,60 @@ export class PostRailStore {
     return () => openAsBlob(selectedPath())
   }
 
-  private deleteEnvironment(id: string) {
-    requireRow(this.db.prepare('DELETE FROM environments WHERE id = ? RETURNING id').get(id))
+  private editableEnvironment(id:string) {
+    const row = requireRow(this.db.prepare('SELECT * FROM environments WHERE id = ?').get(id))
+    const env = this.readEnvironment(row)
+    if (env.secretsLocked) throw new PostRailStoreError(lockedSecretsMessage)
+    return env
   }
 
-  private saveEnvironment({environment:input, pendingPasswordBeforeEdit}: PrEnvSave, selectNew = true) {
+  private deleteEnvironment(id: string) {
+    this.editableEnvironment(id)
+    this.db.prepare('DELETE FROM environments WHERE id = ?').run(id)
+  }
+
+  private clearProtectedApprovals(id:string, names:string[] = []) {
+    if (!names.length) return
+    // Old approval scopes may contain a resolved origin built from a newly protected variable.
+    this.db.prepare(`DELETE FROM import_approvals WHERE environment_id=? AND EXISTS (
+      SELECT 1 FROM json_each(scope) AS destination, json_each(destination.value,'$.variables') AS variable
+      WHERE variable.value IN (SELECT value FROM json_each(?))
+    )`).run(id,JSON.stringify(names))
+  }
+
+  private writeEnvironment(id:string, env:ReturnType<typeof envDefinition>) {
+    const {definition,protectedValues} = this.protectEnvironment(id,env)
+    this.db.prepare(`INSERT INTO environments (id,definition,protected_values) VALUES (?,?,?)
+      ON CONFLICT(id) DO UPDATE SET definition=excluded.definition, protected_values=excluded.protected_values, ciphertext=NULL`)
+      .run(id,definition,protectedValues)
+  }
+
+  private saveEnvironment({environment:input, keepSecrets=[]}: PrEnvSave, selectNew = true) {
+    if (input.secretsLocked || input.passwordMigrationPending) throw new PostRailStoreError(lockedSecretsMessage)
     const existingId = text(input.id)
     const environment = envDefinition(input)
     const id = existingId || randomUUID()
-    const stored = existingId ? requireRow(this.db.prepare(`SELECT ciphertext IS NOT NULL AS pending,
-      json_extract(definition, '$.variables.password') AS password FROM environments WHERE id = ?`).get(id)) : undefined
-    const pending = stored?.pending === 1
-    const clearCiphertext = !!stored && (pending || input.passwordMigrationPending === true || pendingPasswordBeforeEdit !== undefined) &&
-      reconcilePendingPassword(environment.variables, stored, pendingPasswordBeforeEdit)
-    const error = Object.values(environmentLoginErrors({...environment, passwordMigrationPending:pending && !clearCiphertext}))[0]
+    const stored = existingId ? this.editableEnvironment(id) : undefined
+    validateNames(keepSecrets,environment.variables)
+    const before = new Set(stored?.secretNames)
+    const after = new Set(environment.secretNames)
+    for (const name of keepSecrets) {
+      if (environment.variables[name] !== '' || !after.has(name) || !before.has(name) || !stored?.variables[name]) {
+        throw new PostRailStoreError('이름과 값을 확인하세요.')
+      }
+      environment.variables[name] = stored.variables[name]
+    }
+    const error = Object.values(environmentLoginErrors(environment))[0]
     if (error) throw new PostRailStoreError(error)
-    this.db.prepare(`
-      INSERT INTO environments (id, definition) VALUES (?, ?)
-      ON CONFLICT(id) DO UPDATE SET definition = excluded.definition, ciphertext = CASE WHEN ? THEN NULL ELSE ciphertext END
-    `).run(id, JSON.stringify(environment), Number(clearCiphertext))
+    this.writeEnvironment(id,environment)
+    const promoted = environment.secretNames?.filter(name=>!before.has(name))
+    if (stored && promoted?.length) {
+      // Renaming a variable can also make it sensitive. Scopes still refer to the old name.
+      const values = new Set(promoted.map(name=>environment.variables[name]).filter(Boolean))
+      const renamed = Object.keys(stored.variables).filter(name=>
+        !Object.hasOwn(environment.variables,name) && values.has(stored.variables[name]))
+      this.clearProtectedApprovals(id,[...promoted,...renamed])
+    }
     if (selectNew && !existingId) this.db.prepare('UPDATE selection SET environment_id = ? WHERE singleton = 1').run(id)
   }
 

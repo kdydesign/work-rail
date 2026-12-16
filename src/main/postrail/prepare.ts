@@ -1,6 +1,7 @@
+import {lockedSecretsMessage} from '../../shared/postrail-secrets'
 import {randomUUID} from 'node:crypto'
 import {mapPathNames, postRailHeaderNameError, urlWithQuery} from '../../shared/postrail-parameters'
-import {missingLoginSettings, requestAuthMode, usesEnvironmentLogin, validPostRailAuthMode, parsePostRailUrl, passwordUrlError, postRailHeaderValueError, resolvePostRailTokenOrigin} from '../../shared/postrail-environment'
+import {hasSecretOrigin, missingLoginSettings, requestAuthMode, usesEnvironmentLogin, validPostRailAuthMode, parsePostRailUrl, passwordUrlError, postRailHeaderValueError, resolvePostRailTokenOrigin} from '../../shared/postrail-environment'
 import {PostRailRunError, requestOptions} from './request-options'
 import {extendedBody, type BodyTemplate, type RenderText, type OpenFile} from './body'
 import { isPostRailMethod, supportsPostRailBodyModes, type PrEnv, type PrLibrary, type PrRequest } from '../../shared/postrail'
@@ -107,6 +108,7 @@ export function prepareRun(input: PrStart, library: PrLibrary, defaultTimeoutMs:
   const request: PrRequest = structuredClone(input.request)
   const env: PrEnv | undefined = library.environments.find(item => item.id === input.environmentId)
   if (!env) invalid('대상 환경을 선택하세요.')
+  if (env.secretsLocked) invalid(lockedSecretsMessage)
   if (!request || !isPostRailMethod(request.method) || typeof request.useAuth !== 'boolean' ||
       typeof request.name !== 'string' || typeof request.body !== 'string') invalid('요청 입력을 확인하세요.')
   if (request.authMode!==undefined && !validPostRailAuthMode(request.authMode)) invalid('요청 인증 설정을 확인하세요.')
@@ -160,6 +162,7 @@ export function prepareRun(input: PrStart, library: PrLibrary, defaultTimeoutMs:
     if (value.includes('${password}')) invalid(passwordUrlError)
     return substitute(value,variables,references)
   }
+  if (typeof request.url==='string' && hasSecretOrigin(request.url,env)) invalid('비밀값은 URL에 넣을 수 없습니다.')
   let address=request.url
   if (request.pathValues !== undefined) {
     const paths=request.pathValues
@@ -213,6 +216,7 @@ export function prepareRun(input: PrStart, library: PrLibrary, defaultTimeoutMs:
     if (missing) invalid(missing + '. 환경 관리에서 설정하거나 요청의 인증 없음으로 변경하세요.')
     const loginVariables = new Set<string>()
     const expandLogin = (template:string) => substitute(template,variables,loginVariables)
+    if (hasSecretOrigin(env.loginUrl,env)) invalid('비밀값은 URL에 넣을 수 없습니다.')
     const loginUrl = checkedTarget(expandUrl(env.loginUrl,loginVariables))
     if (url.origin !== resolvePostRailTokenOrigin(env)) invalid('요청 주소가 환경에 지정한 토큰 수신 API 주소와 일치하지 않습니다.')
     checkHeaderName(env.tokenHeader)

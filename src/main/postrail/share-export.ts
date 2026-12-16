@@ -1,7 +1,8 @@
 import {queryFromUrl, urlWithQuery} from '../../shared/postrail-parameters'
 import type {PrField, PrQuery, PrEnv} from '../../shared/postrail'
 import type {PrExportOptions} from '../../shared/postrail-transfer'
-import {loginCredentialNames, sensitiveName} from './diagnostics'
+import {secretNames, sensitiveName} from '../../shared/postrail-secrets'
+import {loginCredentialNames} from './diagnostics'
 import {PostRailStoreError} from './store'
 import type {PortableLibrary, PortableRequest} from './transfer'
 
@@ -61,14 +62,16 @@ function shareBody(body:string, login:boolean, protectedName:(name:string)=>bool
 }
 
 function shareEnvironment(env:PrEnv, selected:Set<string>|undefined) {
-  const {passwordMigrationPending,...definition} = env
+  const {passwordMigrationPending,secretsLocked:_,storedSecrets:__,...definition} = env
+  const hidden = new Set(secretNames(env))
+  const included = (name:string) => selected?.has(name) && !hidden.has(name)
   const localValues = {...env.variables}
   if (passwordMigrationPending && !Object.hasOwn(localValues,'password')) localValues.password = ''
   return {...definition,
     loginUrl:urlWithQuery(env.loginUrl,queryFromUrl(env.loginUrl).map(({raw:_,...row})=>({...row,value:templateOnly(row.value)}))),
     tokenPrefix:/^(?:Bearer|Basic|Token)\s*$/i.test(env.tokenPrefix) ? env.tokenPrefix : '',
-    variables:mapValues(localValues,(name,value)=>selected?.has(name) ? value : ''),
-    omittedVariables:Object.keys(localValues).filter(name=>!selected?.has(name)),
+    variables:mapValues(localValues,(name,value)=>included(name) ? value : ''),
+    omittedVariables:Object.keys(localValues).filter(name=>!included(name)),
     loginHeaders:mapValues(env.loginHeaders,(name,value)=>{
       if (/^(?:content-type|accept)$/i.test(name) &&
           /^(?:application\/json|application\/x-www-form-urlencoded|text\/plain)(?:;\s*charset=utf-8)?$/i.test(value)) return value

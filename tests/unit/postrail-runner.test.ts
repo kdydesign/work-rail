@@ -804,3 +804,51 @@ it('sends parallel text lists literally without reserving counters or disclosing
   expect(f.runner.detail('2')).toMatchObject({index:null,body:'Rejected service ••••'})
   expect(JSON.stringify(f.runner.consoleSince(0))).not.toContain('private-')
 })
+
+it('uses protected values for sending but removes their echoes from details and console',async()=>{
+  const calls:string[]=[]
+  const f=await fixture((_url,body,req,res)=>{
+    calls.push(body,String(req.headers['x-example']))
+    res.writeHead(400,{'X-Echo':'test-tenant-123'})
+    res.end(JSON.stringify({echo:['test-tenant-123','api-value-456','ordinary']}))
+  })
+  f.environment.variables.tenant='test-tenant-123'
+  f.environment.secretNames=['tenant']
+  f.environment.variables.API_KEY=' \tapi-value-456 '
+  const request={...f.request,useAuth:false,body:'{"input":"${tenant}"}',headers:{'x-example':'${API_KEY}'}}
+  f.runner.start({...f.input,request})
+  await f.finish()
+  expect(calls).toEqual(['{"input":"test-tenant-123"}','api-value-456'])
+  for (const item of [f.runner.detail('1'),f.runner.consoleSince(0)]) {
+    expect(JSON.stringify(item)).toContain('ordinary')
+    expect(JSON.stringify(item)).not.toMatch(/test-tenant-123|api-value-456/)
+  }
+})
+
+it('blocks locked credentials and never places a protected value in consent origins',async()=>{
+  const f=await fixture(()=>{throw Error('no network')})
+  f.environment.secretsLocked=true
+  expect(()=>f.runner.preview(f.input)).toThrow(/보호 저장소/)
+  f.environment.secretsLocked=false
+  f.environment.secretNames=['base']
+  expect(()=>f.runner.preview(f.input)).toThrow(/비밀값/)
+  expect(environmentLoginErrors(f.environment)).toMatchObject({loginUrl:'비밀값은 URL에 넣을 수 없습니다.'})
+  expect(f.fetchForEnvironment).not.toHaveBeenCalled()
+})
+
+it('masks the serialized URL spelling of a secret in paths and query strings',async()=>{
+  let received=''
+  const f=await fixture((url,_body,_req,res)=>{
+    received=url
+    res.writeHead(400,{'X-Route':url})
+    res.end(JSON.stringify({echo:url}))
+  })
+  f.environment.variables.tenant='서울/team'
+  f.environment.secretNames=['tenant']
+  f.runner.start({...f.input,request:{...f.request,url:'${base}/${tenant}?id=${tenant}',useAuth:false}})
+  await f.finish()
+  const encoded='%EC%84%9C%EC%9A%B8/team'
+  expect(received).toBe('/'+encoded+'?id='+encoded)
+  expect(f.runner.detail('1')!.body).toBe('{"echo":"/••••?id=••••"}')
+  expect(JSON.stringify([f.runner.detail('1'),f.runner.consoleSince(0)])).not.toContain(encoded)
+})

@@ -16,6 +16,23 @@ const fault = process.env.SIMPLE_TIMELINE_TEST_FAULT;
 let bootstrapUpdates:Promise<UpdateService>|undefined;
 let sendBootstrapUpdate:(()=>Promise<void>)|undefined;
 let bootstrapUpdatesAttached=true;
+// The isolated E2E bundle cannot use the developer's OS keychain.
+function testProtector(directory:string) {
+  const key = createHash('sha256').update(directory).digest()
+  return {
+    isEncryptionAvailable:()=>true,
+    getSelectedStorageBackend:()=>'isolated-test-aes',
+    encryptString(value:string) {
+      const iv = randomBytes(12), cipher = createCipheriv('aes-256-gcm', key, iv)
+      return Buffer.concat([iv, cipher.update(value, 'utf8'), cipher.final(), cipher.getAuthTag()])
+    },
+    decryptString(value:Buffer) {
+      const decipher = createDecipheriv('aes-256-gcm', key, value.subarray(0,12))
+      decipher.setAuthTag(value.subarray(-16))
+      return Buffer.concat([decipher.update(value.subarray(12,-16)), decipher.final()]).toString('utf8')
+    },
+  }
+}
 export const startTestApp = (launch:DesktopLaunch) => bootstrap(launch,{
   preferredLanguages:(process.env.SIMPLE_TIMELINE_TEST_LANGUAGES ?? 'ko').split(','),
   rendererUrl:(fault === 'missing-renderer' || fault === 'autostart-renderer-failure') ? pathToFileURL(join(launch.profile,'missing.html')).href : undefined,
@@ -26,6 +43,7 @@ export const startTestApp = (launch:DesktopLaunch) => bootstrap(launch,{
     return bootstrapUpdates;
   }}:{}),
   profileDir: launch.profile,
+  postRailProtector:testProtector(join(launch.profile,'postrail')),
   // All E2E profiles use an independent change queue; never invoke real OS notifications.
   changeSender: async(message,onClick,onFailure) => {
     const g=globalThis as any;
@@ -42,19 +60,12 @@ export const startTestApp = (launch:DesktopLaunch) => bootstrap(launch,{
     } },
     // A deterministic per-isolated-profile key supports restart without an OS keychain.
     sharingSecrets: async (directory: string) => {
-      const key = createHash('sha256').update(directory).digest();
+      const protector=testProtector(directory)
       return createProtectedSecrets(directory, {
         isAsyncEncryptionAvailable: async () => true,
-        getSelectedStorageBackend: () => 'isolated-test-aes',
-        encryptStringAsync: async value => {
-          const iv = randomBytes(12), cipher = createCipheriv('aes-256-gcm', key, iv);
-          return Buffer.concat([iv, cipher.update(value, 'utf8'), cipher.final(), cipher.getAuthTag()]);
-        },
-        decryptStringAsync: async value => {
-          const decipher = createDecipheriv('aes-256-gcm', key, value.subarray(0,12));
-          decipher.setAuthTag(value.subarray(-16));
-          return {result: Buffer.concat([decipher.update(value.subarray(12,-16)), decipher.final()]).toString('utf8'), shouldReEncrypt: false};
-        },
+        getSelectedStorageBackend:protector.getSelectedStorageBackend,
+        encryptStringAsync:async value=>protector.encryptString(value),
+        decryptStringAsync:async value=>({result:protector.decryptString(value),shouldReEncrypt:false}),
       });
     },
   } : {}),

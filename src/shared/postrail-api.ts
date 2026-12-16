@@ -9,6 +9,7 @@ export type PostRailChange = 'library' | 'run'
 
 export interface PostRailApi extends PostRailTransferApi {
   read(): Promise<PrLibrary>
+  revealSecret(environmentId:string, name:string):Promise<string>
   chooseFile(requestId:string, retainedIds?:string[]):Promise<PrFile|null>
   state(): Promise<PrRunState>
   clearConsole(): Promise<number>

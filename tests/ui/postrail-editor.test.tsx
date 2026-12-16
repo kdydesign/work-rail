@@ -68,9 +68,9 @@ it('requires valid headers and timeout and saves request-level settings without 
     request:{...first,headers:{'X-Site':'${site}'},headerRows:[{enabled:true,name:'X-Site',value:'${site}'}],useAuth:true,authMode:'environment',timeoutMs:12000}}))
 })
 
-it('sends an authenticated request with an ordinary password variable and an automatic token recipient', async () => {
+it('sends an authenticated request with a stored password placeholder and an automatic token recipient', async () => {
   const c=controller()
-  const environment={...library.environments[0],variables:{...library.environments[0].variables,password:'local-value'},
+  const environment={...library.environments[0],variables:{...library.environments[0].variables,password:''},secretNames:['password'],storedSecrets:['password'],
     loginUrl:'${deviceUrl}/auth/login',loginBody:'{"password":"${password}"}',tokenHeader:'Authorization',tokenPath:'data.token'}
   const request={...first,useAuth:true,headers:{'X-Check':'${password}'}}
   render(<RequestEditor postrail={{...c,library:{...library,environments:[environment]}}} request={request}/>)
@@ -635,9 +635,9 @@ it('paints JSON in the raw editor and keeps raw prose literal',()=>{
   expect(field).toHaveValue('try 2 or 3')
 })
 
-it('shows the environment value under the URL pointer and the request counter under the body pointer',()=>{
-  const environment={...library.environments[0],variables:{sampleName:'demo',password:'actual-password'}}
-  const request={...first,url:'https://host/${sampleName}',body:'{"name":"QA_${sampleName}","secret":"${password}","id":"${name}"}',
+it('masks automatic and manually protected hover tips and keeps ordinary and repeat tips',()=>{
+  const environment={...library.environments[0],variables:{sampleName:'demo',password:'actual-password',tenant:'hidden-value'},secretNames:['tenant']}
+  const request={...first,url:'https://host/${sampleName}/${tenant}',body:'{"name":"QA_${sampleName}","secret":"${password}","id":"${name}"}',
     repeatVariables:[{name:'index',next:'1'},{name:'sampleName',next:'10'},{name:'name',next:'1',values:['test','service']}]}
   render(<RequestEditor request={request} postrail={{...controller(),library:{...library,environments:[environment]}}}/>)
   function hover(fieldName:string,token:string,expected:string) {
@@ -653,7 +653,8 @@ it('shows the environment value under the URL pointer and the request counter un
   hover('요청 URL','${sampleName}','환경 변수 · demo')
   hover('JSON 요청 본문','${sampleName}','요청 반복 변수 · 다음 값 10')
   hover('JSON 요청 본문','${name}','요청 반복 변수 · 다음 값 test')
-  hover('JSON 요청 본문','${password}','환경 변수 · actual-password')
+  hover('JSON 요청 본문','${password}','환경 변수 · ••••••••')
+  hover('요청 URL','${tenant}','환경 변수 · ••••••••')
 })
 
 it.each(['device','device/site'])('completes a URL token with the remaining name %s and its closing brace',remaining=>{
@@ -851,4 +852,17 @@ it('offers env_index for the fixed counter and keeps Ctrl+S scoped to active req
   await waitFor(()=>expect(c.mutate).toHaveBeenCalledWith(expect.objectContaining({type:'request.content',request:expect.objectContaining({body})})))
   expect(c.start).not.toHaveBeenCalled()
   app.unmount()
+})
+
+it('blocks secret origins in the editor but allows protected variable paths',async()=>{
+  const c=controller()
+  const env={...library.environments[0],variables:{deviceUrl:'https://test.invalid',site:''},secretNames:['site'],storedSecrets:['site']}
+  const request={...first,url:'https://${site}.example.test/'}
+  render(<RequestEditor request={request} postrail={{...c,library:{...library,environments:[env]}}}/>)
+  expect(screen.getByLabelText('요청 URL')).toHaveAccessibleDescription(/비밀값/)
+  await act(async()=>fireEvent.click(screen.getByRole('button',{name:'보내기'})))
+  expect(c.start).not.toHaveBeenCalled()
+  fireEvent.change(screen.getByLabelText('요청 URL'),{target:{value:'${deviceUrl}/${site}'}})
+  await act(async()=>fireEvent.click(screen.getByRole('button',{name:'보내기'})))
+  expect(c.start).toHaveBeenCalledOnce()
 })

@@ -1,8 +1,9 @@
+import {lockedSecretsMessage,secretNames} from '../../shared/postrail-secrets'
 import {tr} from '../../shared/locale'
 import {randomUUID} from 'node:crypto'
 import {draftProblems, type PrDraftProblem} from '../../shared/postrail-console'
 import {dialog, ipcMain, safeStorage, session, type BrowserWindow, type IpcMainInvokeEvent} from 'electron'
-import {isPostRailMethod, type PrEnv, type PrMutation} from '../../shared/postrail'
+import {isPostRailMethod, type PrEnv, type PrLibrary, type PrMutation} from '../../shared/postrail'
 import {postRailChannel, postRailChanged, type PostRailChange} from '../../shared/postrail-api'
 import {postRailBusy, type PrStart} from '../../shared/postrail-run'
 import {isTrustedSender} from '../ipc-core'
@@ -12,6 +13,18 @@ import {postRailTransferDialogs} from './transfer-dialogs'
 import type {PostRailFetch} from './transport'
 
 class CommandError extends Error {}
+
+// All ordinary IPC replies, including writes, keep protected values in main.
+function publicLibrary(library:PrLibrary):PrLibrary {
+  return {...library,environments:library.environments.map(env=>{
+    const names=secretNames(env)
+    if (!names.length) return env
+    const variables={...env.variables}
+    const storedSecrets=names.filter(name=>variables[name]!=='')
+    for (const name of names) variables[name]=''
+    return {...env,variables,secretNames:names,storedSecrets}
+  })}
+}
 
 function validAttemptId(value: unknown): value is string {
   return typeof value === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value)
@@ -34,7 +47,8 @@ function authSettings(env: PrEnv) {
   ])
 }
 
-export function registerPostRailIpc(window: BrowserWindow, rendererUrl: string, profile: string, blocked: () => boolean) {
+export function registerPostRailIpc(window: BrowserWindow, rendererUrl: string, profile: string, blocked: () => boolean,
+    protector:ConstructorParameters<typeof PostRailStore>[1]=safeStorage) {
   let store: PostRailStore | undefined
   let runner: PostRailRunner | undefined
   const transports = new Map<string, PostRailFetch>()
@@ -44,7 +58,7 @@ export function registerPostRailIpc(window: BrowserWindow, rendererUrl: string, 
   let shutdownWork: Promise<void> | undefined
 
   const transfer = postRailTransferDialogs(window)
-  const getStore = () => store ??= new PostRailStore(profile, safeStorage)
+  const getStore = () => store ??= new PostRailStore(profile, protector)
 
   function notify(change: PostRailChange) {
     if (closing || window.isDestroyed() || window.webContents.isDestroyed()) return
@@ -174,15 +188,17 @@ export function registerPostRailIpc(window: BrowserWindow, rendererUrl: string, 
       }
     }
     notify('library')
-    return library
+    return publicLibrary(library)
   }
 
   ipcMain.handle(postRailChannel, async (event, method: unknown, ...args: unknown[]) => {
     try {
-      checkOpen(event, method === 'exportLibrary' || method === 'previewImport' || method === 'applyImport' || method === 'mutate' || method === 'logout' || method === 'chooseFile' || method === 'clearConsole')
+      checkOpen(event, method === 'exportLibrary' || method === 'previewImport' || method === 'unlockImport' ||
+        method === 'applyImport' || method === 'mutate' || method === 'logout' || method === 'chooseFile' || method === 'clearConsole')
       switch (method) {
-        case 'exportLibrary': if (args.length<=1) return await transfer.export(getStore(),()=>checkOpen(event,true),args[0]); break
+        case 'exportLibrary': if (args.length<=2) return await transfer.export(getStore(),()=>checkOpen(event,true),args[0],args[1]); break
         case 'previewImport': if (!args.length) return await transfer.preview(getStore(),()=>checkOpen(event,true)); break
+        case 'unlockImport': if (args.length===2) return await transfer.unlock(getStore(),args[0],args[1],()=>checkOpen(event,true)); break
         case 'cancelImport': if (args.length===1) return transfer.cancel(args[0]); break
         case 'applyImport': {
           if (args.length!==2) break
@@ -195,7 +211,15 @@ export function registerPostRailIpc(window: BrowserWindow, rendererUrl: string, 
           notify('library')
           return
         }
-        case 'read': if (!args.length) return getStore().read(); break
+        case 'read': if (!args.length) return publicLibrary(getStore().read()); break
+        case 'revealSecret': {
+          const [id,name]=args
+          if (closing || blocked() || args.length!==2 || typeof id!=='string' || typeof name!=='string') break
+          const env=getStore().read().environments.find(item=>item.id===id)
+          if (!env || !secretNames(env).includes(name)) break
+          if (env.secretsLocked) throw new CommandError(lockedSecretsMessage)
+          return env.variables[name]
+        }
         case 'chooseFile': {
           const [id,retainedIds=[]] = args
           if (args.length <= 2 && typeof id === 'string' && Array.isArray(retainedIds) && retainedIds.every(ref=>typeof ref==='string')) {
@@ -244,7 +268,8 @@ export function registerPostRailIpc(window: BrowserWindow, rendererUrl: string, 
       throw new CommandError('잘못된 PostRail 명령입니다.')
     } catch (error) {
       if (error instanceof CommandError || error instanceof PostRailRunError || error instanceof PostRailStoreError) {
-        throw Error(error.message)
+        const fileOperation = method==='exportLibrary' || method==='previewImport' || method==='unlockImport' || method==='applyImport'
+        throw Error(fileOperation ? tr(error.message) : error.message)
       }
       throw Error('PostRail 작업을 완료할 수 없습니다.')
     }

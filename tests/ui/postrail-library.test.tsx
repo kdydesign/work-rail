@@ -3,6 +3,7 @@ import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {useState} from 'react'
 import {PostRailStore} from '../../src/main/postrail/store'
+import {createPostRailProtector} from '../fixtures/postrail-protector'
 import {act, fireEvent, render, screen, waitFor} from '@testing-library/react'
 import {expect, it, vi} from 'vitest'
 import type {PrEnv, PrLibrary, PrMutation, PrRequest} from '../../src/shared/postrail'
@@ -69,11 +70,10 @@ it('keeps a group when its delete confirmation is dismissed and toggles the save
   await waitFor(()=>expect(postrail.mutate).toHaveBeenCalledWith({type:'request.favorite',id:'r',favorite:false}))
 })
 
-it('edits password as an ordinary variable, retaining validation for index and duplicate names', async () => {
+it('protects password input automatically, retaining completion and name validation', async () => {
   const postrail=controller()
   render(<EnvironmentManagerButton postrail={postrail}/>)
   click('환경 관리')
-  expect(screen.getByText('변수 값은 이 PC에 평문으로 저장됩니다.')).toBeVisible()
   const firstValue=screen.getByLabelText('변수 값')
   expect(firstValue.compareDocumentPosition(screen.getByRole('button',{name:'변수 추가'})) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   click('변수 추가')
@@ -86,6 +86,8 @@ it('edits password as an ordinary variable, retaining validation for index and d
     expect(postrail.mutate).not.toHaveBeenCalled()
   }
   fireEvent.change(name,{target:{value:'password'}})
+  expect(screen.getAllByLabelText('변수 값')[1]).toHaveAttribute('type','password')
+  expect(screen.getByRole('button',{name:/password.*자동 보호/})).toBeDisabled()
   fireEvent.change(screen.getAllByLabelText('변수 값')[1],{target:{value:'test-password'}})
   tab('로그인 설정')
   expect(screen.queryByLabelText('비밀번호')).toBeNull()
@@ -99,7 +101,7 @@ it('edits password as an ordinary variable, retaining validation for index and d
   await act(async()=>click('저장'))
   const command=postrail.mutate.mock.lastCall?.[0]
   expect(command).toEqual({type:'env.batch',saves:[{environment:{...environment,
-    variables:{deviceUrl:'https://dev.test',password:'test-password'},loginBody:expect.any(String)}}],deletedIds:[]})
+    secretNames:['password'],variables:{deviceUrl:'https://dev.test',password:'test-password'},loginBody:expect.any(String)}}],deletedIds:[]})
   if (command?.type==='env.batch') expect(JSON.parse(command.saves[0].environment.loginBody)).toEqual({password:'${password}'})
 })
 
@@ -157,9 +159,9 @@ it('starts an added environment with one variable row and validates a value ente
   })}],deletedIds:[]})
 })
 
-it('shows a pending password migration only in the affected environment and preserves it on unrelated edits', async () => {
+it('locks only the environment awaiting password migration', async () => {
   const postrail=controller()
-  const qa={...environment,id:'qa',name:'QA',passwordMigrationPending:true,loginBody:'{"pwd":"${password}"}'}
+  const qa={...environment,id:'qa',name:'QA',passwordMigrationPending:true,secretsLocked:true,loginBody:'{"pwd":"${password}"}'}
   const data={...library,environments:[environment,qa]}
   postrail.reloadLibrary.mockResolvedValue(data)
   render(<EnvironmentManagerButton postrail={{...postrail,library:data}}/>)
@@ -168,25 +170,19 @@ it('shows a pending password migration only in the affected environment and pres
   expect(screen.queryByText(/비밀번호 이관/)).toBeNull()
   click('QA')
   expect(screen.getByText(/비밀번호 이관/)).toBeVisible()
-  change('환경 이름','QA 2')
+  expect(screen.getByLabelText('환경 이름')).toBeDisabled()
+  click('개발')
+  change('환경 이름','개발 2')
   await act(async()=>click('저장'))
-  expect(postrail.mutate).toHaveBeenCalledWith({type:'env.batch',saves:[{environment:{...qa,name:'QA 2'}}],deletedIds:[]})
+  expect(postrail.mutate).toHaveBeenCalledWith({type:'env.batch',saves:[{environment:{...environment,name:'개발 2'}}],deletedIds:[]})
 })
 
-async function openPendingEnvironment(env:PrEnv) {
-  const postrail=controller()
-  const data={...library,environments:[{...env,passwordMigrationPending:true}]}
-  postrail.reloadLibrary.mockResolvedValue(data)
-  render(<EnvironmentManagerButton postrail={{...postrail,library:data}}/>)
-  click('환경 관리')
-  await screen.findByText(/비밀번호 이관/)
-  return postrail
-}
-
-it('validates login references when deleting a visible pending password and sends its original value on save', async () => {
-  const env={...environment,variables:{...environment.variables,password:'previous'},
+it('validates login references before deleting a stored password', async () => {
+  const env={...environment,variables:{...environment.variables,password:''},secretNames:['password'],storedSecrets:['password'],
     loginBody:'{"credentials":{"pass":"${password}"}}',loginHeaders:{'X-Login':'${password}'}}
-  const postrail=await openPendingEnvironment(env)
+  const postrail=controller()
+  render(<EnvironmentManagerButton postrail={{...postrail,library:{...library,environments:[env]}}}/>)
+  click('환경 관리')
   click('password 변수 삭제')
   await act(async()=>click('저장'))
   expect(postrail.mutate).not.toHaveBeenCalled()
@@ -195,33 +191,19 @@ it('validates login references when deleting a visible pending password and send
   change('로그인 본문 (JSON)','')
   click('로그인 헤더 1행 삭제')
   await act(async()=>click('저장'))
-  expect(postrail.mutate).toHaveBeenCalledWith({type:'env.batch',deletedIds:[],saves:[{pendingPasswordBeforeEdit:'previous',
-    environment:{...env,passwordMigrationPending:true,variables:environment.variables,loginBody:'',loginHeaders:{}}}]})
-})
-
-it.each([[null,''],['','replacement']] as const)('distinguishes an absent pending password from an empty string when changing it', async (before,after) => {
-  const vars={...environment.variables}
-  if (before!==null) vars.password=before
-  const postrail=await openPendingEnvironment({...environment,variables:vars})
-  if (before===null) {
-    click('변수 추가')
-    fireEvent.change(screen.getAllByLabelText('변수 이름').at(-1)!,{target:{value:'password'}})
-  }
-  fireEvent.change(screen.getAllByLabelText('변수 값').at(-1)!,{target:{value:after}})
-  await act(async()=>click('저장'))
-  expect(postrail.mutate).toHaveBeenCalledWith({type:'env.batch',saves:[{pendingPasswordBeforeEdit:before,
-    environment:{...environment,passwordMigrationPending:true,variables:{...environment.variables,password:after}}}],deletedIds:[]})
+  expect(postrail.mutate).toHaveBeenCalledWith({type:'env.batch',deletedIds:[],saves:[{environment}]})
 })
 
 it('rechecks locked passwords on either entry to the manager and keeps open drafts across library refreshes', async () => {
   const postrail=controller()
-  const locked={...environment,passwordMigrationPending:true}
-  const before={...library,environments:[locked]}
-  const after={...library,environments:[{...environment,variables:{...environment.variables,password:'migrated'}}]}
+  const locked={...environment,passwordMigrationPending:true,secretsLocked:true}
+  const before={...library,environments:[locked,{...environment,id:'qa',name:'QA'}]}
+  const after={...library,environments:[{...environment,variables:{...environment.variables,password:''},secretNames:['password'],storedSecrets:['password']}]}
   postrail.reloadLibrary.mockResolvedValueOnce(before).mockResolvedValueOnce(after)
   const view=render(<EnvironmentManagerButton postrail={{...postrail,library:before}}/>)
   click('환경 관리')
   await screen.findByText(/비밀번호 이관/)
+  click('QA')
   change('환경 이름','편집 중')
   view.rerender(<EnvironmentManagerButton postrail={{...postrail,library:after}}/>)
   expect(screen.getByLabelText('환경 이름')).toHaveValue('편집 중')
@@ -232,14 +214,14 @@ it('rechecks locked passwords on either entry to the manager and keeps open draf
   tab('변수')
   expect(screen.queryByText(/비밀번호 이관/)).toBeNull()
   expect(screen.getByDisplayValue('password')).toBeVisible()
-  expect(screen.getByDisplayValue('migrated')).toBeVisible()
+  expect(screen.getAllByLabelText('변수 값')[1]).toHaveAttribute('placeholder','••••••••')
   expect(postrail.reloadLibrary).toHaveBeenCalledTimes(2)
 })
 
 it('keeps the pending environment available if refreshing its library fails', async () => {
   const postrail=controller()
   postrail.reloadLibrary.mockRejectedValueOnce(Error('read failed'))
-  const data={...library,environments:[{...environment,passwordMigrationPending:true}]}
+  const data={...library,environments:[{...environment,passwordMigrationPending:true,secretsLocked:true}]}
   render(<EnvironmentManagerButton postrail={{...postrail,library:data}}/>)
   click('환경 관리')
   expect(await screen.findByRole('alert')).toHaveTextContent(/읽/)
@@ -249,8 +231,7 @@ it('keeps the pending environment available if refreshing its library fails', as
 
 it('commits sidebar edits, moves requests to 미분류 on group deletion and removes only the confirmed environment', async () => {
   const directory=mkdtempSync(join(tmpdir(),'postrail-library-ui-'))
-  const vault={isEncryptionAvailable:()=>false,encryptString:()=>{throw Error()},decryptString:()=>{throw Error()}}
-  const store=new PostRailStore(directory,vault)
+  const store=new PostRailStore(directory,createPostRailProtector())
   const submit=async (name='저장')=>{click(name); await waitFor(()=>expect(screen.queryByRole('dialog')).toBeNull())}
   function Workspace() {
     const [data,setData]=useState(()=>store.read())
@@ -300,14 +281,13 @@ it('commits sidebar edits, moves requests to 미분류 on group deletion and rem
 
 it('copies current variable and login drafts into an independent unauthenticated environment', async () => {
   const postrail=controller()
-  const source={...environment,passwordMigrationPending:true,tokenPath:'response.session',skipCertificateVerification:true}
+  const source={...environment,tokenPath:'response.session',skipCertificateVerification:true}
   const data={...library,environments:[source,{...environment,id:'qa',name:'QA'}]}
   postrail.reloadLibrary.mockResolvedValue(data)
   const run={phase:'completed' as const,environmentName:'',environmentId:'',requestName:'',requestId:'',runId:'',
     total:'1',completed:'1',failed:'0',uncertain:'0',message:'',authenticatedEnvironmentIds:['dev']}
   render(<EnvironmentManagerButton postrail={{...postrail,library:data,run}}/>)
   click('환경 관리')
-  await screen.findByText(/비밀번호 이관/)
   change('변수 값','https://draft.test')
   tab('로그인 설정')
   change('로그인 헤더 1행 키','X-Source')
@@ -316,7 +296,6 @@ it('copies current variable and login drafts into an independent unauthenticated
   click('개발 복사')
   expect(screen.getByLabelText('환경 이름')).toHaveFocus()
   expect(screen.getByLabelText('환경 이름')).toHaveValue('개발 복사본')
-  expect(screen.queryByText(/비밀번호 이관/)).toBeNull()
   tab('로그인 설정')
   expect(screen.queryByRole('button',{name:'저장된 토큰 비우기'})).toBeNull()
   expect(screen.getByLabelText('로그인 헤더 1행 값')).toHaveValue('draft')
@@ -326,7 +305,6 @@ it('copies current variable and login drafts into an independent unauthenticated
   change('변수 값','https://copy.test')
   click('개발')
   expect(screen.getByLabelText('변수 값')).toHaveValue('https://draft.test')
-  expect(screen.getByText(/비밀번호 이관/)).toBeVisible()
   await act(async()=>click('저장'))
   expect(postrail.mutate).toHaveBeenCalledWith({type:'env.batch',deletedIds:[],saves:[
     {environment:{...source,variables:{deviceUrl:'https://draft.test'},loginHeaders:{'X-Source':'draft'}}},

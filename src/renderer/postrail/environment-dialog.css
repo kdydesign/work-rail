@@ -29,13 +29,19 @@ dialog.pr-environment-dialog[open] { display: flex; flex-direction: column; }
 .pr-login-views button[aria-pressed=true] {
   color: var(--text); background: var(--selected-control); border-color: var(--selected-border);
 }
-.pr-environment-fields { padding: 12px 16px; display: flex; flex-direction: column; min-height: 0; min-width: 0; overflow: hidden; }
+.pr-environment-dialog .pr-environment-fields { padding: 12px 16px; display: flex; flex-direction: column; min-height: 0; min-width: 0; overflow: hidden; }
 .pr-environment-scroll { min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; padding-right: 4px; }
 .pr-environment-tabs { display: flex; gap: 8px; flex-shrink: 0; border-bottom: 1px solid var(--control-border); margin-bottom: 10px; }
 .pr-environment-tabs button { border: none; border-bottom: 2px solid transparent; border-radius: 0; padding: 6px 10px; }
 .pr-environment-tabs button[aria-selected=true] { color: var(--text); font-weight: 650; border-bottom-color: var(--accent); }
 .pr-environment-tabs button:hover:enabled { background: var(--hover); }
 .pr-variable-heading { font-size: 12px; color: var(--muted); }
+.pr-env-rows[data-variables=true] .pr-variable {
+  grid-template-columns: minmax(0,.8fr) minmax(0,1fr) repeat(3,30px);
+}
+.pr-env-rows[data-variables=true] .pr-variable-remove { grid-column: -2; grid-row: 1; }
+.pr-env-rows .pr-variable-icon[aria-pressed=true] { background: var(--selected-control); border-color: var(--selected-border); color: var(--accent-text,var(--text)); }
+.pr-env-rows .pr-variable-icon:hover:enabled { background-color: var(--hover); }
 .pr-env-rows > .pr-variable-icon { margin-left: auto; }
 .pr-env-rows small[role=alert] { grid-column: 1/-1; }
 .pr-env-tls { display: grid; gap: 5px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--control-border); }
@@ -64,7 +70,7 @@ dialog.pr-environment-dialog[open] { display: flex; flex-direction: column; }
 .pr-env-field .pr-template { --pr-template-pad: 6px 10px; }
 @media (max-width: 600px) {
   .pr-environment-dialog .pr-environment-grid { grid-template-columns: 155px minmax(0,1fr); }
-  .pr-environment-fields { padding: 8px; }
+  .pr-environment-dialog .pr-environment-fields { padding: 8px; }
   .pr-env-pair { grid-template-columns: 1fr; gap: 0; }
 }
 @media (max-width: 450px) {

@@ -188,7 +188,7 @@ it('retains an unsaved request body through filtering and a committed group move
   }
 })
 
-it('shows the plaintext export warning and requires an explicit update for matching import IDs', async () => {
+it('offers only ordinary values for team sharing and requires an explicit update for matching import IDs', async () => {
   const api = {
     exportLibrary:vi.fn().mockResolvedValue(undefined), applyImport:vi.fn().mockResolvedValue(undefined), cancelImport:vi.fn().mockResolvedValue(undefined),
     previewImport:vi.fn().mockResolvedValue({token:'confirmed',errors:[],rows:[{kind:'request',id:request.id,name:request.name,existing:true,
@@ -196,14 +196,18 @@ it('shows the plaintext export warning and requires an explicit update for match
   }
   vi.stubGlobal('postRail',api)
   try {
-    render(<Sidebar postrail={{library:{...library,environments:[{...env,variables:{apiKey:"private-test-value"}}]},mutate:vi.fn()}} selectedId={request.id} onSelect={vi.fn()}/>)
+    const dev = {...env, variables:{apiKey:'',internal:'',BASE_URL:'private-test-value'}, secretNames:['internal']}
+    render(<Sidebar postrail={{library:{...library,environments:[dev]},mutate:vi.fn()}} selectedId={request.id} onSelect={vi.fn()}/>)
     fireEvent.click(button('JSON 내보내기'))
     const exp = screen.getByRole('dialog',{name:'PostRail JSON 내보내기'})
     expect(within(exp).getByRole('radio',{name:'팀 공유용'})).toBeChecked()
     expect(within(exp).queryByText('private-test-value')).toBeNull()
     const warning = within(exp).getByRole('alert')
     expect(warning).toHaveTextContent(/반복 키의 값 목록/)
-    const key = within(exp).getByRole('checkbox',{name:'apiKey'})
+    expect(within(exp).queryByRole('checkbox',{name:'apiKey'})).toBeNull()
+    expect(within(exp).queryByRole('checkbox',{name:'internal'})).toBeNull()
+    expect(exp).toHaveTextContent(/비밀값.*이름만/)
+    const key = within(exp).getByRole('checkbox',{name:'BASE_URL'})
     fireEvent.click(key)
     expect(warning).toHaveTextContent(/변수 값 1개.*평문/)
     expect(exp).not.toHaveTextContent('private-test-value')
@@ -211,17 +215,8 @@ it('shows the plaintext export warning and requires an explicit update for match
     expect(warning).not.toHaveTextContent(/변수 값 1개/)
     fireEvent.click(key)
     fireEvent.click(within(exp).getByRole('button',{name:'내보내기'}))
-    await waitFor(()=>expect(api.exportLibrary).toHaveBeenCalledWith({mode:'team',includeVariables:[{environmentId:'dev',name:'apiKey'}]}))
+    await waitFor(()=>expect(api.exportLibrary).toHaveBeenCalledWith({mode:'team',includeVariables:[{environmentId:'dev',name:'BASE_URL'}]}))
     await waitFor(()=>expect(exp).not.toBeInTheDocument())
-    fireEvent.click(button('JSON 내보내기'))
-    const backup = screen.getByRole('dialog',{name:'PostRail JSON 내보내기'})
-    expect(within(backup).getByRole('checkbox',{name:'apiKey'})).not.toBeChecked()
-    fireEvent.click(within(backup).getByRole('radio',{name:'전체 백업'}))
-    expect(within(backup).getByRole('alert')).toHaveTextContent(/평문/)
-    expect(within(backup).getByText(/비밀번호.*API 키.*인증 헤더/)).toBeVisible()
-    fireEvent.click(within(backup).getByRole('button',{name:'내보내기'}))
-    await waitFor(()=>expect(api.exportLibrary).toHaveBeenCalledWith({mode:'backup'}))
-    await waitFor(()=>expect(backup).not.toBeInTheDocument())
     fireEvent.click(button('JSON 가져오기'))
     const preview = await screen.findByRole('dialog',{name:'PostRail JSON 가져오기'})
     const submit = within(preview).getByRole('button',{name:'가져오기'})

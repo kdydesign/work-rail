@@ -1,3 +1,4 @@
+import {lockedSecretsMessage} from '../../shared/postrail-secrets'
 import {randomUUID} from 'node:crypto'
 import type {PrEnv, PrFile, PrLibrary, PrRequest} from '../../shared/postrail'
 import {environmentLoginErrors} from '../../shared/postrail-environment'
@@ -91,7 +92,9 @@ function portableEnv(input:unknown):PortableEnvironment {
     typeof name!=='string' || !Object.hasOwn(env.variables,name) || env.variables[name]!==''))) {
     invalid('이름과 값을 확인하세요.')
   }
-  const errors = environmentLoginErrors(env)
+  // A legacy origin may need to be reassigned after automatic protection. Restoring
+  // its definition does not authorize dispatch; the editor and runner guard origins.
+  const errors = environmentLoginErrors(env,'restore')
   for (const key of ['apiOrigin','loginUrl'] as const) {
     // An exported address template can only be resolved after entering local values.
     if (errors[key] === '올바른 HTTP 또는 HTTPS URL을 입력하세요.' &&
@@ -107,6 +110,7 @@ function portableEnv(input:unknown):PortableEnvironment {
 export function encodeLibrary(library:PortableLibrary, input?:unknown) {
   validateRowCount(library.groups.length + library.requests.length + library.environments.length)
   const options = exportOptions(input)
+  if (options.mode==='backup' && library.environments.some(env=>env.secretsLocked)) invalid(lockedSecretsMessage)
   if (options.mode==='backup' && library.environments.some(env=>env.passwordMigrationPending)) {
     invalid('환경 관리에서 이전 비밀번호를 복원한 뒤 내보내세요.')
   }

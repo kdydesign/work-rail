@@ -53,6 +53,11 @@ export interface PrEnv {
   id: string
   name: string
   variables: Record<string, string>
+  /** Effective protected keys. Their values are empty in library IPC responses. */
+  secretNames?: string[]
+  /** Renderer-only presence flags, never a substitute for secret contents. */
+  storedSecrets?: string[]
+  secretsLocked?: boolean
   apiOrigin: string
   loginUrl: string
   loginHeaders: Record<string, string>
@@ -74,8 +79,8 @@ export interface PrLibrary {
 
 export interface PrEnvSave {
   environment: PrEnv
-  /** Compare an explicit password edit with the value shown while migration was pending. */
-  pendingPasswordBeforeEdit?: string | null
+  /** Preserve existing masked values by name in the same environment. */
+  keepSecrets?: string[]
 }
 
 export type PrMutation =

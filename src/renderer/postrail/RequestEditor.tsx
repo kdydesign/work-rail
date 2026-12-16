@@ -303,7 +303,7 @@ export function RequestEditor({postrail,request,active=true,onDirtyChange,onOpen
     if (await postrail.start(sending,environment.id,String(count))) fileCheck.current=null
   }
 
-  return <EnvironmentVariables.Provider value={environment?.variables}>
+  return <EnvironmentVariables.Provider value={environment}>
     <div className="workrail-surface pr-compose">
       <div className="pr-request-name">
         {request && <span>{library.groups.find(g=>g.id===request.groupId)?.name ?? tr("미분류")} /</span>}

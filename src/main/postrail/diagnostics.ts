@@ -1,3 +1,4 @@
+import {secretNames, sensitiveName} from '../../shared/postrail-secrets'
 import {multipartQuoted} from './body'
 import type {PreparedRun} from './prepare'
 import type {PrEnv} from '../../shared/postrail'
@@ -5,7 +6,6 @@ import type {PrEnv} from '../../shared/postrail'
 const mask = '••••'
 const maxScan = 128 * 1024
 const omitted = '… 안전하게 검사할 수 있는 크기를 넘어 오류 원문을 생략했습니다.'
-export const sensitiveName = /password|passwd|passphrase|authorization|cookie|credential|secret|token|(?:api|private)[-_ ]?key|session[-_ ]?id|^(?:pw|pwd|auth)$/i
 
 function credentialSpellings(secrets:string[]) {
   const terms = new Set<string>()
@@ -15,6 +15,14 @@ function credentialSpellings(secrets:string[]) {
     terms.add(JSON.stringify(secret).slice(1,-1))
     terms.add(encodeURIComponent(Buffer.from(secret, 'utf8').toString('utf8')))
     terms.add(new URLSearchParams([['',secret]]).toString().slice(1))
+    // Whole URL templates preserve separators such as / that form fields encode.
+    if (/[^A-Za-z0-9._~-]/.test(secret)) {
+      const url = new URL('https://example.invalid')
+      url.pathname = '/'+secret
+      url.search = '?'+secret
+      if (url.pathname.length > 1) terms.add(url.pathname.slice(1))
+      if (url.search.length > 1) terms.add(url.search.slice(1))
+    }
   }
   return [...terms].sort((a,b) => b.length - a.length)
 }
@@ -144,7 +152,7 @@ function collectLoginValues(env:PrEnv, values:string[], sensitive:(name:string)=
 }
 
 export function loginCredentialNames(env:PrEnv) {
-  const names = new Set([env.tokenHeader.toLowerCase()])
+  const names = new Set([env.tokenHeader.toLowerCase(),...secretNames(env).map(key=>key.toLowerCase())])
   for (const name of Object.keys(env.loginHeaders)) {
     if (!/^(?:content-type|accept(?:-.*)?|user-agent|cache-control)$/i.test(name)) names.add(name.toLowerCase())
   }
@@ -156,7 +164,11 @@ function addHeaderCredential(values:string[], value:string) {
 }
 
 export function requestCredentials(run:PreparedRun) {
-  const values = [run.env.variables.password ?? '']
+  // Fetch trims HTTP whitespace, including on headers whose own names are public.
+  const values = secretNames(run.env).flatMap(name=>{
+    const value = run.env.variables[name]
+    return [value,value.replace(/^[ \t]+|[ \t]+$/g,'')]
+  })
   const names = loginCredentialNames(run.env)
   const sensitive = (name:string) => sensitiveName.test(name) || names.has(name.toLowerCase())
   for (const [name,value] of run.headers) {

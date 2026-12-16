@@ -10,9 +10,9 @@ import {EnvironmentVariables,TemplateField} from './TemplateField'
 
 type TextField='loginUrl'|'apiOrigin'|'tokenPath'|'tokenHeader'|'tokenPrefix'
 
-export function EnvironmentLogin({draft,variables,errors,loginErrors,update,updateEnv,advanced,setAdvanced,hasToken,clearToken}:{
+export function EnvironmentLogin({draft,environment,errors,loginErrors,update,updateEnv,advanced,setAdvanced,hasToken,clearToken}:{
   draft:EnvironmentDraft
-  variables:Record<string,string>
+  environment:EnvironmentDraft['environment']
   errors?:LoginErrors
   loginErrors:Record<LoginObjectField,RowErrors>
   update:(patch:Partial<EnvironmentDraft>)=>void
@@ -34,7 +34,7 @@ export function EnvironmentLogin({draft,variables,errors,loginErrors,update,upda
         : <input {...attributes} value={value} spellCheck={false} onChange={event=>updateEnv(key,event.target.value)}/>}</label>
       {error && <small role="alert" id={'err-'+key}>{postRailDiagnostic(error)}</small>}</div>
   }
-  return <EnvironmentVariables.Provider value={variables}><div className="pr-environment-login">
+  return <EnvironmentVariables.Provider value={environment}><div className="pr-environment-login">
     <section className="pr-env-default">
       <label htmlFor={defaultId} className="pr-login-switch"><Switch id={defaultId} checked={draft.environment.defaultUseAuth!==false}
         aria-describedby={defaultId+'-note'} onCheckedChange={checked=>updateEnv('defaultUseAuth',checked)}/>{tr("환경 로그인 사용")}</label>
@@ -53,7 +53,7 @@ export function EnvironmentLogin({draft,variables,errors,loginErrors,update,upda
       <div className="pr-env-pair">
         {draft.explicitOrigin ? field('apiOrigin',tr("토큰을 보낼 서버"),'${API_URL}') :
           <label className="pr-field">{tr("토큰을 보낼 서버")}<output aria-label={tr("토큰을 보낼 서버")} className="pr-origin">
-            {resolvePostRailTokenOrigin({...draft.environment,apiOrigin:'',variables}) || tr("로그인 URL에서 자동 설정")}</output></label>}
+            {resolvePostRailTokenOrigin(environment) || tr("로그인 URL에서 자동 설정")}</output></label>}
         {field('tokenPath',tr("토큰 JSON 경로"),'data.token')}
       </div>
       <details className="pr-env-details" open={advanced} onToggle={e=>setAdvanced(e.currentTarget.open)}>

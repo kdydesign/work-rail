@@ -5,6 +5,7 @@
 
 | 확인할 내용 | 기준과 읽을 문서 |
 | --- | --- |
+| PostRail 비밀값과 PostRail·DeviceRail 백업 (2.4.0) | [저장·전송·복원 경계](../design/architecture.md#postrail-비밀값과-암호화-백업-240) · [요청과 환경 이전](../release/user-guide.md#postrail-요청과-환경을-json으로-옮기기) · [장비와 매크로 이전](../release/user-guide.md#등록-장비와-매크로를-옮기기) |
 | TermRail 서버 그룹·패널, PostRail 그룹·본문 도구, TermRail·FileRail 서버 복제와 DeviceRail 매크로 복제 (2.4.0) | [선택한 시안·복제 기준·검증 경로](../superpowers/plans/2026-12-14-workrail-240.md) |
 | PostRail 반복 횟수와 DeviceRail 서버 순서·복사 (2.3.0) | [저장과 실행 경계](../design/architecture.md#postrail-반복-요청과-devicerail-서버-목록-230) · [반복 POST 예시](../release/user-guide.md#postrail에서-반복-post-보내기) · [서버 설정 복사](../release/user-guide.md#서버-순서-바꾸기와-등록-설정-복사하기) |
 | 모든 메뉴의 드롭다운·팝업·순서 변경 손잡이와 PostRail 편집 화면 | [공통 UI 기준](../design/shared-controls.md) · [PostRail 2.3.0 편집 화면](../design/postrail-230-controls.md) |

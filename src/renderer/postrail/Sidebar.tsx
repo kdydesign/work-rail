@@ -1,5 +1,7 @@
 import {CertificateWarning} from './CertificateWarning'
 import { tr } from '../../shared/locale'
+import {hasSecretOrigin} from '../../shared/postrail-environment'
+import {postRailDiagnostic} from '../../shared/postrail-display'
 import {primaryShortcut} from '../shortcut'
 import {useId, useLayoutEffect, useRef, useState, type KeyboardEvent} from 'react'
 import {createPortal} from 'react-dom'
@@ -272,12 +274,13 @@ function LibraryDialog({editor, library, onClose, onDelete, save}: {
   const nameErrorId = useId()
   const urlErrorId = useId()
   const environment=library.environments.find(env=>env.id===library.environmentId)
-  const urlError = variableIssue(url,environment,'URL')
+  const secretOrigin=environment && hasSecretOrigin(url,environment)
+  const urlError = variableIssue(url,environment,'URL') || (secretOrigin ? '비밀값은 URL에 넣을 수 없습니다.' : '')
   const removing = editor.kind === 'deleteGroup' || editor.kind === 'deleteRequest'
   const noun = editor.kind === 'group' || editor.kind === 'deleteGroup' ? tr("그룹") : tr("요청")
   const title = noun + (removing ? tr(" 삭제") : request || group ? tr(" 수정") : tr(" 추가"))
   async function submit() {
-    if (busy) return
+    if (busy || (editor.kind==='request' && secretOrigin)) return
     setBusy(true)
     let command: PrMutation
     switch (editor.kind) {
@@ -334,10 +337,10 @@ function LibraryDialog({editor, library, onClose, onDelete, save}: {
                   options={[...library.groups.map(item=>({value:'group:'+item.id,label:item.name})),{value:'ungrouped',label:tr("미분류")}]}/>
               </div>
             </div>
-            <EnvironmentVariables.Provider value={environment?.variables}><label className="pr-field">URL<TemplateField completeVariables required pattern=".*\S.*" value={url}
+            <EnvironmentVariables.Provider value={environment}><label className="pr-field">URL<TemplateField completeVariables required pattern=".*\S.*" value={url}
               aria-label="URL" aria-invalid={!!urlError} aria-describedby={urlError ? urlErrorId : undefined}
               className="pr-library-url" placeholder="${deviceUrl}/api/samples" onValueChange={setUrl}/></label></EnvironmentVariables.Provider>
-            {urlError && <p id={urlErrorId} className="pr-error">{urlError}</p>}
+            {urlError && <p id={urlErrorId} className="pr-error">{postRailDiagnostic(urlError)}</p>}
           </>}
         </>}
         {error && <p id={nameErrorId} role="alert">{error}</p>}

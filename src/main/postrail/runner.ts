@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import {PostRailConsole} from './console'
-import {loginCredentialNames, requestCredentials, sensitiveName} from './diagnostics'
+import {sensitiveName} from '../../shared/postrail-secrets'
+import {loginCredentialNames, requestCredentials} from './diagnostics'
 import {safeDraftMessage, type PrDraftProblem} from '../../shared/postrail-console'
 import { isPostRailMethod, type PrEnv, type PrFile, type PrLibrary, type PrMethod } from '../../shared/postrail'
 import { postRailBusy, validPostRailCount, type PrDetail, type PrRow, type PrRunState, type PrStart } from '../../shared/postrail-run'

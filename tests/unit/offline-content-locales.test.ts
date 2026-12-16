@@ -50,6 +50,31 @@ describe.each(['ko','en','ja','zh-CN'] as AppLocale[])('offline content in %s',l
       }
     } finally {setLocale(previous)}
   })
+  it('documents protected variables and each backup option in help and the 2.4.0 release',()=>{
+    const previous=getLocale()
+    try {
+      setLocale(locale)
+      const articles=localizedHelpArticles(locale,false)
+      const topics=(query:string)=>searchHelp(query,articles).map(result=>result.article.id)
+      const {menus}=localizedReleaseNote(releaseNotes.find(note=>note.version==='2.4.0')!,locale)
+      const post=menus.postrail!.map(item=>item.text).join(' ')
+      const device=menus.devicerail!.map(item=>item.text).join(' ')
+      const duration={ko:'10초',en:'10 seconds',ja:'10 秒','zh-CN':'10 秒'}[locale]
+      expect(topics(duration)).toContain('postrail-environments')
+      expect(post).toContain(duration)
+      for(const label of ['팀 공유용','전체 백업']){
+        expect(topics(tr(label))).toContain('postrail-transfer')
+        expect(post).toContain(tr(label))
+      }
+      for(const label of ['암호화 백업','구버전용 평문']){
+        expect(topics(tr(label))).toContain('device-transfer')
+        expect(device).toContain(tr(label))
+      }
+      for(const query of [tr('백업 암호'),'1024']){
+        expect(topics(query)).toEqual(expect.arrayContaining(['postrail-transfer','device-transfer']))
+      }
+    } finally {setLocale(previous)}
+  })
   it('finds the area capture instructions by shortcut and connects them to Home',()=>{
     for(const mac of [false,true]){
       const articles=localizedHelpArticles(locale,mac)

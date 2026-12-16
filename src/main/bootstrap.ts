@@ -78,6 +78,7 @@ export interface BootstrapOptions {
   developmentMember?: boolean
   createUpdates?: typeof createUpdateService
   sharingTransport?: Partial<SharingTransport>
+  postRailProtector?:Parameters<typeof registerPostRailIpc>[4]
   sharingSecrets?: (profile:string)=>Promise<ProtectedSecrets>
   sharingClock?: ()=>number
   changeSender?: ReminderSender
@@ -218,7 +219,7 @@ export async function bootstrap(launch: DesktopLaunch, options: BootstrapOptions
   const unregisterLocale = registerLocaleIpc(window, rendererUrl, language, () => installPending || appMutationBarrier.blocked(),
     () => { refreshCaptureTasks(); nodeMaintenance.updateLocale(); if (tray) updateSharingTray(tray, sharing?.getState()) })
   const fileRailIpc = registerFileRailIpc(window, rendererUrl, profile, () => installPending || appMutationBarrier.blocked())
-  const postRailIpc = registerPostRailIpc(window, rendererUrl, profile, () => installPending || appMutationBarrier.blocked())
+  const postRailIpc = registerPostRailIpc(window, rendererUrl, profile, () => installPending || appMutationBarrier.blocked(), options.postRailProtector)
   const termRailSsh = new TermRailSshService(join(profile, 'termrail-known-hosts.json'))
   const termRailIpc = registerTermRailSshIpc(termRailSsh,
     (event, method) => isTrustedSender(event, window, rendererUrl) &&

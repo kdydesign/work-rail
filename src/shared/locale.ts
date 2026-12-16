@@ -1,3 +1,6 @@
+import secretUI from './locales/secret-ui'
+import backupCrypto from './locales/backup-crypto'
+import backupUI from './locales/backup-ui'
 import {deviceMacroCopyMessages} from './locales/device-macro-copy'
 import type {AppLocale} from './locale-preference'
 import postRailGroups from './locales/postrail-groups'
@@ -18,7 +21,7 @@ import fileRailAddress from './locales/filerail-address'
 import fileRailService from './locales/filerail-service'
 
 type Catalog = Readonly<Record<string, readonly [string, string, string]>>
-const catalogs: Catalog[] = [language, secondary, nodeMac, notices, layout, forms, common, fileRail, fileRailService, fileRailAddress, postRailSecurity, workspaceTools, deviceMacroCopyMessages, areaCapture, postRailGroups, postRailRepeat, postRailCount]
+const catalogs: Catalog[] = [language, secondary, nodeMac, notices, layout, forms, common, fileRail, fileRailService, fileRailAddress, postRailSecurity, workspaceTools, deviceMacroCopyMessages, areaCapture, postRailGroups, postRailRepeat, postRailCount, backupCrypto, backupUI, secretUI]
 const positions = {en: 0, ja: 1, 'zh-CN': 2} as const
 let locale: AppLocale = 'ko'
 

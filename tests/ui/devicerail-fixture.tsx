@@ -1,4 +1,4 @@
-import type {DeviceImportPreview, DeviceImportReplacement} from '../../src/shared/device-transfer'
+import type {DeviceImportReplacement} from '../../src/shared/device-transfer'
 import { render } from '@testing-library/react'
 import { afterEach, vi } from 'vitest'
 import type { DeviceConsolePage, DeviceObservation, DeviceRailApi, DeviceSnapshot, RailDevice } from '../../src/shared/device-rail'
@@ -30,8 +30,9 @@ export function deviceBridge(value = snapshot()) {
     return structuredClone({device:committed, health, macroState:value.macroState[committed.id] ?? {runs:[]}})
   }
   const api = {
-    exportDevices: vi.fn(async (_ids:string[]) => {}),
-    previewDeviceImport: vi.fn(async ():Promise<DeviceImportPreview|null> => null),
+    exportDevices: vi.fn<DeviceRailApi['exportDevices']>(async () => {}),
+    previewDeviceImport: vi.fn<DeviceRailApi['previewDeviceImport']>(async () => null),
+    unlockDeviceImport: vi.fn<DeviceRailApi['unlockDeviceImport']>(),
     applyDeviceImport: vi.fn(async (_token:string,_replacements:DeviceImportReplacement[]) => {}),
     cancelDeviceImport: vi.fn(async (_token:string) => {}),
     snapshot: vi.fn(async () => structuredClone(value)),

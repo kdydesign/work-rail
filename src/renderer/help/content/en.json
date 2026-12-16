@@ -225,15 +225,27 @@
   },
   "device-transfer": {
     "title": "Move devices and macros with JSON",
-    "intro": "Choose which devices to transfer. Use version 1.8.0 or later on the receiving computer. It can also read version 1 files.",
+    "intro": "Choose the devices to move from the DeviceRail server list. Use WorkRail 2.4.0 or later on the receiving computer to open encrypted backups.",
     "steps": [
       {
-        "title": "Export devices",
-        "text": "Select devices by name and address. Format 2 includes service definitions, alert choices and macro bodies. Transfer startup files and credentials separately. Check the macro count for the selected devices. Any passwords or API keys typed into commands are saved in plain text."
+        "title": "Select devices",
+        "text": "Choose Export JSON, select devices by name and address, and check the macro count. The file includes service names, methods and targets, SSH and service alert settings, and macro commands. Startup files and SSH credentials are excluded."
+      },
+      {
+        "title": "Set a backup password",
+        "text": "Encrypted backup is the default. Enter a backup password of 8 to 1024 characters twice. Include at least one non-space character. WorkRail does not save the password. If you lose it, you cannot restore this file."
+      },
+      {
+        "title": "Export for an older version",
+        "text": "Choose Plain text for older versions only if you need format 2 JSON. Anyone with the file can read the server addresses and macro commands. Check the commands for passwords and API keys you typed directly."
+      },
+      {
+        "title": "Preview the file",
+        "text": "Choose Import JSON on the receiving computer. Enter the original backup password to preview an encrypted file. You can still import plain JSON in formats 1 and 2."
       },
       {
         "title": "Review duplicates",
-        "text": "Import JSON and check the new, duplicate and invalid entries. Duplicates are skipped by default. Before replacing, check affected services and removed macros."
+        "text": "Check the new, duplicate and invalid entries. Duplicates are skipped by default. Before replacing a device, check which services and alerts will change and which macros will be removed."
       },
       {
         "title": "Verify on the new computer",
@@ -350,23 +362,27 @@
         "text": "In Manage environments, add QA. On the Variables tab, enter BASE_URL and the API address in the first blank row. Use + to add id and password if needed. The repeat key index is reserved."
       },
       {
+        "title": "Protect and view values",
+        "text": "PostRail automatically protects variables with names it recognizes as passwords, API keys or tokens, including existing values. Use the padlock on any other row to protect it. Hover over ${BASE_URL} in a request to see the address. The value of ${password} stays hidden, but autocomplete and login still work. To see it for 10 seconds, choose the eye icon in Manage environments → Variables."
+      },
+      {
         "title": "Configure TLS on the Variables tab",
         "text": "New environments verify HTTPS certificates for login and API calls. Enabling Skip SSL certificate verification also accepts self-signed, expired or mismatched certificates. Existing environments and Home favorites use the setting saved for the selected environment. A shield warning appears in Manage environments, the PostRail environment selector and Home favorites when verification is off."
       },
       {
         "title": "Use a variable",
-        "text": "Select the environment, then use ${BASE_URL}/status in the request URL. For an undefined variable, check the selected environment and spelling."
+        "text": "Select the environment, then use ${BASE_URL}/status in the request URL. Use only ordinary variables for the protocol, host and port. You cannot use ${password} anywhere in a URL. For an undefined variable, check the selected environment and spelling."
       },
       {
         "title": "Duplicate an environment",
-        "text": "In Manage environments, choose the Duplicate icon beside the environment you want to copy. The new draft includes its variable values, login configuration and TLS settings. Review the name and server address, then choose Save. The copy obtains its own token on its first authenticated request."
+        "text": "Choose Duplicate next to the environment name. The draft keeps ordinary variable values and the login and TLS settings. Check the name and server address, enter the protected values for the new environment and choose Save. The copy gets its own token on the first authenticated request."
       },
       {
         "title": "Delete an environment or discard changes",
         "text": "Choose Delete beside the environment, check its name and confirm. Save applies all additions, edits and deletions together. Clicking outside keeps the editor open. If you choose Close with unsaved changes, you can keep editing or discard them in the center of the window."
       }
     ],
-    "note": "Environment variables, including passwords, are stored as plain text on this computer. If a legacy login password is awaiting migration to password, unlock the OS credential store and reopen environment management."
+    "note": "WorkRail encrypts protected values using the secure storage on this computer. A login password saved in an older version moves to the password variable in the same environment. If migration is pending, unlock the operating system’s secure storage and reopen Manage environments."
   },
   "postrail-login": {
     "title": "Choose authentication and reuse tokens",
@@ -542,12 +558,20 @@
     "intro": "Use the JSON controls under the request library to move requests and environments to another computer.",
     "steps": [
       {
-        "title": "Export saved data",
-        "text": "Save your edits, then open JSON export. Team sharing includes only the variable values you select for each environment and lists attachments by name. Review request text and repeat key lists before sharing. Lists for keys recognized as credentials, such as password, use •••• in place of each value. Reenter them after import. If you select full backup, anyone with the JSON can read saved variable values and credentials. Check the selected value count before sharing. The selected values are saved in plain text."
+        "title": "Create a Team sharing file",
+        "text": "Save your changes and choose Export JSON. Team sharing, the default, includes only the names of protected variables. It writes the ordinary values you select for each environment in plain text. Check the value count, request bodies and repeat key lists before sharing. Values for repeat keys recognized as credentials, such as password, appear as ••••. Enter them again after import. Only attachment names are included."
+      },
+      {
+        "title": "Encrypt a Full backup",
+        "text": "Choose Full backup to include protected values, credentials entered directly and attachment paths. Enter a backup password of 8 to 1024 characters twice. Include at least one non-space character. WorkRail does not save the password. If you lose it, you cannot restore this file."
+      },
+      {
+        "title": "Preview on another computer",
+        "text": "Choose Import JSON and select the file. Enter the original backup password to preview an encrypted file. You can still import plain JSON in format 1. Cancelling or entering the wrong password leaves your data unchanged. The same applies if an encrypted backup has been tampered with."
       },
       {
         "title": "Compare matching IDs",
-        "text": "New IDs are added. Matching IDs are skipped unless you select them for replacement. Compare the next repeat numbers. Variables listed as omitted will have empty values. Replacing an environment also clears its local values for those variables."
+        "text": "New IDs are added. Matching IDs are skipped unless you select them for replacement. Compare the next repeat numbers. Variables listed as omitted will have empty values. Replacing an environment also clears its local values for those variables. Enter any missing values in Manage environments."
       },
       {
         "title": "Reopen on the destination",
