@@ -1,3 +1,4 @@
+import {PlanWarning} from '../components/StatusNotice'
 import { tr } from '../../shared/locale'
 import {Download, Upload} from 'lucide-react'
 import {useEffect, useRef, useState} from 'react'
@@ -46,6 +47,8 @@ export function DeviceTransfer({rail, reportError}:{rail:DeviceRailController; r
     pending.current = null
     setPreview(null)
   }
+  const macroCount = exporting ? rail.snapshot.devices.reduce((total,device)=>
+    total + (checked.includes(device.id) ? device.macros.length : 0), 0) : 0
   const additions = preview?.rows.filter(row => !row.matches.length).length ?? 0
   return <>
     <button type="button" className="workrail-control" disabled={!rail.ready || picking} onClick={() => void pick()}>
@@ -56,7 +59,10 @@ export function DeviceTransfer({rail, reportError}:{rail:DeviceRailController; r
     {exporting && api && <DeviceDialog title={tr("장비 JSON 내보내기")} confirm={tr("내보내기")} disabled={!checked.length}
       onClose={() => setExporting(false)} onSubmit={() => api.exportDevices(checked)}>
       <p>{tr("내보낼 장비를 선택하세요. 이 파일을 가져올 PC에는 WorkRail 1.8.0 이상이 필요합니다.")}</p>
-      <p>{tr("매크로 본문은 그대로 파일에 포함됩니다. 본문에 민감한 정보가 있는지 확인하세요.")}</p>
+      <PlanWarning>
+        <strong>{tr("선택한 장비의 매크로 {0}개와 서버 정보가 평문으로 저장됩니다.", macroCount)}</strong>
+        <p>{tr("시작 파일은 제외됩니다. 매크로 본문에 비밀번호나 API 키를 직접 입력했는지 확인하세요.")}</p>
+      </PlanWarning>
       <div className="device-transfer-list">{rail.snapshot.devices.map(device =>
         <label key={device.id}><input type="checkbox" checked={checked.includes(device.id)} onChange={() => toggle(device.id)}/>
           <span>{device.name} · {endpoint(device.host,device.port)}</span>

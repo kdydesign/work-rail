@@ -229,7 +229,7 @@
     "steps": [
       {
         "title": "Export devices",
-        "text": "Select devices by name and address. Format 2 includes service definitions, alert choices and macro bodies. Transfer startup files and credentials separately."
+        "text": "Select devices by name and address. Format 2 includes service definitions, alert choices and macro bodies. Transfer startup files and credentials separately. Check the macro count for the selected devices. Any passwords or API keys typed into commands are saved in plain text."
       },
       {
         "title": "Review duplicates",
@@ -351,7 +351,7 @@
       },
       {
         "title": "Configure TLS on the Variables tab",
-        "text": "New environments verify HTTPS certificates for login and API calls. Enabling Skip SSL certificate verification also accepts self-signed, expired or mismatched certificates. Existing environments and Home favorites use the setting saved for the selected environment."
+        "text": "New environments verify HTTPS certificates for login and API calls. Enabling Skip SSL certificate verification also accepts self-signed, expired or mismatched certificates. Existing environments and Home favorites use the setting saved for the selected environment. A shield warning appears in Manage environments, the PostRail environment selector and Home favorites when verification is off."
       },
       {
         "title": "Use a variable",
@@ -543,7 +543,7 @@
     "steps": [
       {
         "title": "Export saved data",
-        "text": "Save your edits, then open JSON export. Team sharing includes only the variable values you select for each environment and lists attachments by name. Review request text and repeat key lists before sharing. Lists for keys recognized as credentials, such as password, use •••• in place of each value. Reenter them after import. If you select full backup, anyone with the JSON can read saved variable values and credentials."
+        "text": "Save your edits, then open JSON export. Team sharing includes only the variable values you select for each environment and lists attachments by name. Review request text and repeat key lists before sharing. Lists for keys recognized as credentials, such as password, use •••• in place of each value. Reenter them after import. If you select full backup, anyone with the JSON can read saved variable values and credentials. Check the selected value count before sharing. The selected values are saved in plain text."
       },
       {
         "title": "Compare matching IDs",

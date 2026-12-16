@@ -1,5 +1,11 @@
 # 진행 상태
 
+2026-12-16 **WorkRail 2.4.0 · 1차 보안 개선.** [PostRail](../release/user-guide.md#postrail로-rest-요청-보내기)과 Home에서 인증서 검증 예외를 표시한다. PostRail 팀 공유는 선택한 변수 값의 개수, 전체 백업은 평문 저장 범위를 안내한다. [DeviceRail](../release/user-guide.md#devicerail에서-장비-확인하기)은 선택한 장비의 매크로 수와 명령 본문 포함 여부를 안내한다. 내보내기 형식과 로그인·전송 정책은 유지한다.
+
+[의존성 및 워크플로 점검](../harness/validation.md#의존성과-빌드-권한-점검)에서 운영 의존성 경고는 2개에서 0개로, 전체는 높음 1개·중간 13개에서 중간 10개로 줄었다. 남은 항목은 빌드 도구가 사용하는 [glob 권고](https://github.com/advisories/GHSA-c6wh-w8c3-cv3g) 한 건과 연결된다. 기존 `@electron/asar`와 `rimraf`가 콜백 API를 사용하므로 호환되는 상위 도구가 나오면 다시 검토한다.
+
+Linux x64와 Node 24.22.1에서 `ec27fd8`에 변경을 적용해 확인했다. 로컬 `npm ci`의 Electron 헤더 요청이 프록시 403으로 차단되어 이 환경의 설치 절차에 따라 잠금 파일과 SQLite 사전 빌드 모듈을 사용했다. 일회용 로컬 HTTP 서버의 예제로 `node-gyp` 13.2.0과 `tar` 8.1.9의 다운로드·해제·체크섬 확인을 검증했다. `npm run verify:app`에서 타입·릴리즈 46건·세 시간대 단위 검사(각 1,186건 통과, 8건 제외) 이후 PlanRail 알림 편집 UI 검사가 두 번 5초를 넘겨 중단됐다. 해당 파일 단독 검사 3건과 전체 UI 순차 검사(`npm run test:ui -- --maxWorkers=1`) 629건을 통과했다. 제품 빌드, Electron 네이티브 106건, E2E 183건(Windows 전용 녹화 1건 제외)을 각각 실행해 통과했다.
+
 2026-12-15 **WorkRail 2.4.0 · PostRail 본문 변수와 편집기.** [POST 내장 변수](../release/user-guide.md#postrail에서-반복-post-보내기)에 범위를 지정하는 무작위 정수와 MAC 주소를 추가했다. 기본 반복 키 `env_index`와 기존 `index`는 환경별 다음 번호를 공유한다. [편집기 검사](../../tests/e2e/postrail-controls.spec.ts)에서 스크롤한 입력란의 커서 옆 자동완성, Ctrl+S 요청 저장, 요청 추가 창의 마지막 HTTP 메서드까지 클릭할 수 있는지 확인했다. [로컬 HTTP 검사](../../tests/e2e/postrail.spec.ts)에서 JSON 숫자와 문자열, MAC 표기와 두 인덱스 표기의 값이 일치하는지 검증했다.
 
 Linux x64와 Node 24.22.1에서 `a6e8fd1`에 변경을 적용한 작업 트리로 `npm run verify:app` 전 단계를 통과했다. 타입·릴리즈, 세 시간대 단위 검사(각 1,186건 통과, 8건 제외), UI 627건, 제품 빌드, 네이티브 106건, Electron 183건을 확인했다. Windows 전용 영역 녹화 1건과 Windows·macOS 설치본은 로컬 검증 범위에서 제외했다.

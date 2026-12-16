@@ -1,0 +1,16 @@
+.pr-certificate-warning {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  vertical-align: middle;
+  margin-inline-end: 4px;
+  color: var(--warning-text);
+  font-size: 11px;
+  font-weight: 600;
+}
+.pr-certificate-warning svg { flex: none; }
+.pr-env-choice > span { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+.pr-env-choice .pr-certificate-warning { margin-inline-end: 0; }
+@media (max-width: 620px) {
+  .pr-env-choice .pr-certificate-warning span { display: none; }
+}

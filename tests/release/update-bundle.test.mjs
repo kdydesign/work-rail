@@ -78,7 +78,7 @@ test('rejects a numeric releaseDate before producing a ZIP the importer would re
 })
 test('Actions offers a flat directly importable LAN update artifact, without a nested ZIP', async () => {
  const workflow=await readFile('.github/workflows/app.yml','utf8')
- const section=load(workflow).jobs.app.steps.find(step=>step.uses==='actions/upload-artifact@v4'&&step.with.name.startsWith('WorkRail-LAN-UPDATE-'))?.with.path
+ const section=load(workflow).jobs.app.steps.find(step=>step.uses?.startsWith('actions/upload-artifact@')&&step.with.name.startsWith('WorkRail-LAN-UPDATE-'))?.with.path
  assert.ok(section,'Dedicated LAN artifact missing')
  assert.deepEqual(section.trim().split('\n').sort(), [
    'release/*.exe', 'release/*.exe.blockmap', 'release/*.exe.sha256',

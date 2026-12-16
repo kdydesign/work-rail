@@ -1,4 +1,5 @@
 import {postRailDiagnostic} from '../../shared/postrail-display'
+import {PlanWarning} from '../components/StatusNotice'
 import { tr } from '../../shared/locale'
 import {useEffect, useRef, useState} from 'react'
 import type {PrLibrary} from '../../shared/postrail'
@@ -32,11 +33,16 @@ function ExportDialog({library,onClose}:{library:PrLibrary;onClose:()=>void}) {
       <label><input type="radio" name="export-mode" checked={mode==='team'} onChange={()=>setMode('team')}/>{tr("팀 공유용")}</label>
       <label><input type="radio" name="export-mode" checked={mode==='backup'} onChange={()=>setMode('backup')}/>{tr("전체 백업")}</label>
     </div>
-    {mode==='backup' ? <>
+    {mode==='backup' ? <PlanWarning>
+      <strong>{tr("전체 백업은 평문 JSON으로 저장됩니다.")}</strong>
       <p>{tr("파일을 받은 사람이 비밀번호, API 키, 직접 입력한 인증 헤더와 환경 변수의 실제 값을 읽을 수 있습니다.")}</p>
       <p>{tr("첨부파일의 이름과 경로가 포함됩니다.")}</p>
-    </> : <>
+    </PlanWarning> : <>
       <p>{tr("선택한 변수 값만 포함합니다. 첨부 경로와 직접 입력한 로그인 정보는 제외됩니다. 공유 전에 요청 URL, 헤더와 본문을 확인하세요.")}</p>
+      <PlanWarning>
+        {!!included.length && <strong>{tr("선택한 환경 변수 값 {0}개가 평문으로 저장됩니다.", included.length)}</strong>}
+        <p>{tr("요청 본문과 반복 키의 값 목록에 비밀번호나 API 키를 직접 입력했는지 확인하세요.")}</p>
+      </PlanWarning>
       {!!withVariables.length && <div className="device-transfer-list">
         <strong>{tr("값을 포함할 환경 변수")}</strong>
         {withVariables.map(env=><fieldset key={env.id}><legend>{env.name}</legend>

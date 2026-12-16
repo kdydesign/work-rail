@@ -37,6 +37,14 @@ function Dashboard({ saved = library, currentRun = null, error = '', submitting 
 }
 const widget = () => within(screen.getByRole('region', { name: 'PostRail 즐겨찾기' }))
 
+it('shows the SSL exception beside the Home execution environment', () => {
+  const view = render(<Dashboard saved={{...library,environments:[{...library.environments[0],skipCertificateVerification:true}]}}/>)
+  const warning = () => widget().queryByRole('img',{name:/SSL 인증서 검증 꺼짐/})
+  expect(warning()).toBeVisible()
+  view.rerender(<Dashboard/>)
+  expect(warning()).toBeNull()
+})
+
 it('shows the first five saved favorites in group order and promotes the next when a star is removed', () => {
   const open = vi.fn()
   const view = render(<Dashboard open={open} />)

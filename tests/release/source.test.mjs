@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, writeFile, readFile, mkdir, rm } from "node:fs/promises";
+import { readdir, mkdtemp, writeFile, readFile, mkdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { execFileSync } from "node:child_process";
@@ -51,9 +51,23 @@ test("refuses to mix existing installer outputs into a new release", async (t) =
     /empty|previous|output/i,
   );
 });
+test("Actions pin external steps and leave no checkout credentials for build scripts", async () => {
+  for (const file of await readdir(".github/workflows")) {
+    if (!/\.ya?ml$/.test(file)) continue;
+    const workflow = load(await readFile(join(".github/workflows",file), "utf8"));
+    assert.deepEqual(workflow.permissions, { contents: "read" }, file);
+    for (const job of Object.values(workflow.jobs)) {
+      for (const {uses, with: inputs} of job.steps) {
+        if (!uses || uses.startsWith("./")) continue;
+        assert.match(uses, /@[0-9a-f]{40}$/, file);
+        if (uses.startsWith("actions/checkout@")) assert.equal(inputs?.["persist-credentials"], false, file);
+      }
+    }
+  }
+});
 test("Actions names each distribution artifact for the exact build source", async () => {
   const workflow = load(await readFile(".github/workflows/app.yml", "utf8"));
-  const uploads = workflow.jobs.app.steps.filter(step => step.uses === "actions/upload-artifact@v4");
+  const uploads = workflow.jobs.app.steps.filter(step => step.uses?.startsWith("actions/upload-artifact@"));
   const artifactFor = path => uploads.find(step => step.with.path.split("\n").includes(path))?.with.name;
   assert.deepEqual([
     artifactFor("release/*-update.zip"),

@@ -1,3 +1,4 @@
+import {CertificateWarning} from './CertificateWarning'
 import { tr } from '../../shared/locale'
 import {primaryShortcut} from '../shortcut'
 import {useId, useLayoutEffect, useRef, useState, type KeyboardEvent} from 'react'
@@ -32,6 +33,8 @@ export function Sidebar({postrail, selectedId, onSelect}: {
   onSelect: (id:string) => void
 }) {
   const library = postrail.library
+  const sslWarningId = useId()
+  const skipVerification = library.environments.find(env=>env.id===library.environmentId)?.skipCertificateVerification
   const [menu, setMenu] = useState<CommandMenuState | null>(null)
   const [editor, setEditor] = useState<AnchoredEditor | null>(null)
   const [collapsed, setCollapsed] = useState<Set<string | null>>(new Set())
@@ -152,8 +155,8 @@ export function Sidebar({postrail, selectedId, onSelect}: {
     setDropTarget(undefined)
   }
   return <aside className="pr-sidebar" aria-label={tr("PostRail 요청 목록")}>
-    <div className="pr-env-choice"><span>{tr("환경")}</span>
-      <Select compact label={tr("실행 환경 선택")} escapeClipping disabled={!library?.environments.length}
+    <div className="pr-env-choice"><span>{tr("환경")}{skipVerification && <CertificateWarning id={sslWarningId} showLabel/>}</span>
+      <Select compact label={tr("실행 환경 선택")} aria-describedby={skipVerification ? sslWarningId : undefined} escapeClipping disabled={!library?.environments.length}
         value={library?.environmentId ?? 'none'} onChange={id => void save({type:'env.select',id})}
         options={library?.environments.length ? library.environments.map(env => ({value:env.id,label:env.name}))
           : [{value:'none',label:tr("환경 없음")}]}/>

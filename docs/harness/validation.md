@@ -21,6 +21,12 @@ Windows 명령은 [배포 정책](../release/policy.md)과 [Windows 검증 기�
 설치본 생성은 dirty checkout·기존 출력물을 거부한다. 출력은 보존·이동한 뒤 실행하며 강제로 덮어쓰지 않는다.
 검증용 다음 버전은 같은 코드·같은 DB 스키마의 fixture이며 새 기능이나 스키마 업그레이드의 검증이 아니다.
 
+## 의존성과 빌드 권한 점검
+
+- `npm audit --package-lock-only`와 `npm audit --package-lock-only --omit=dev`로 전체와 운영 의존성을 구분한다. 두 명령은 npm 보안 권고 조회가 필요하다. 같은 권고가 여러 상위 패키지에 표시되므로 최초 의존 경로와 실제 사용 API를 확인한다. Electron은 개발 의존성이지만 설치본에 런타임이 포함된다.
+- [의존성 버전 지정](../../package.json)의 `node-gyp`과 `tar`는 함께 확인한다. `node-gyp` 12가 사용하는 스트림 방식은 `tar` 8과 호환되지 않는다. 상위 빌드 도구를 갱신하면 `npm ci`와 `npm ls node-gyp tar semver minimatch`로 설치와 해석 결과를 확인하고 불필요한 버전 지정은 제거한다. 패키지 생성과 업데이트 검사는 위 표를 따른다.
+- GitHub Actions는 공식 릴리즈의 커밋 SHA 40자와 버전 주석을 함께 갱신한다. [릴리즈 검사](../../tests/release/source.test.mjs)는 워크플로의 읽기 권한, 외부 단계의 SHA 고정과 체크아웃 인증 정보 미보존을 확인한다. 서명·공증 작업은 npm 캐시를 재사용하지 않는다.
+
 ## Home과 작업 패널 편집 (2.1.0)
 
 Home 위젯의 기본 폭, 작은 창에서의 배치와 키보드·마우스 편집은 [Home 화면 검사](../../tests/e2e/node-presentation.spec.ts)에서 확인한다. [터미널 세션 검사](../../tests/e2e/termrail-ssh.spec.ts)는 탭을 합친 뒤 기존 SSH 연결과 스크롤 기록, 양쪽 세션의 입력을 확인한다. [장비 매크로 검사](../../tests/e2e/devicerail-detail-scroll.spec.ts)는 출력이 계속될 때 매크로 패널 안에서만 스크롤되는지 검증한다. [FileRail 화면 검사](../../tests/ui/filerail.test.tsx)와 [Home의 파일 서버 검사](../../tests/ui/home-filerail.test.tsx)는 서버 삭제 중 표시, 부분 실패 이후 남은 항목과 재시도를 확인한다.

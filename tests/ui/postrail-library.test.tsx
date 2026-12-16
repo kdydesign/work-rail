@@ -134,6 +134,9 @@ it('verifies TLS and inherits login for new environments and preserves saved TLS
   view.rerender(<EnvironmentManagerButton postrail={{...postrail,library:saved}}/>)
   click('환경 관리')
   expect(policy()).toBeChecked()
+  expect(screen.getByRole('img',{name:/SSL 인증서 검증 꺼짐/})).toBeVisible()
+  fireEvent.click(policy())
+  expect(screen.queryByRole('img',{name:/SSL 인증서 검증 꺼짐/})).toBeNull()
 })
 
 it('starts an added environment with one variable row and validates a value entered without a name',async()=>{

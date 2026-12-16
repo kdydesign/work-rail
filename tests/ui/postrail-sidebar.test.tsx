@@ -51,6 +51,19 @@ it('selects a run environment with the project picker keyboard controls', async 
   await waitFor(()=>expect(mutate).toHaveBeenCalledWith({type:'env.select',id:'qa'}))
 })
 
+it('warns only for the active environment with SSL verification disabled', () => {
+  const qa = {...library,environments:[env,{...env,id:'qa',name:'QA',skipCertificateVerification:true}]}
+  const renderRail = (environmentId:string) => <Sidebar postrail={{library:{...qa,environmentId},mutate:vi.fn()}} selectedId={null} onSelect={vi.fn()}/>
+  const view = render(renderRail('dev'))
+  const warning = () => screen.queryByRole('img',{name:/SSL 인증서 검증 꺼짐/})
+  expect(warning()).toBeNull()
+  view.rerender(renderRail('qa'))
+  expect(warning()).toBeVisible()
+  expect(screen.getByRole('combobox',{name:'실행 환경 선택'})).toHaveAccessibleDescription(/SSL 인증서 검증 꺼짐/)
+  view.rerender(renderRail('dev'))
+  expect(warning()).toBeNull()
+})
+
 async function dropOnGroup(rowName:string, groupName:string) {
   const data = new Map<string,string>()
   const dataTransfer = {setData:(key:string,v:string)=>data.set(key,v), getData:(key:string)=>data.get(key)??''}
@@ -188,7 +201,15 @@ it('shows the plaintext export warning and requires an explicit update for match
     const exp = screen.getByRole('dialog',{name:'PostRail JSON 내보내기'})
     expect(within(exp).getByRole('radio',{name:'팀 공유용'})).toBeChecked()
     expect(within(exp).queryByText('private-test-value')).toBeNull()
-    fireEvent.click(within(exp).getByRole('checkbox',{name:'apiKey'}))
+    const warning = within(exp).getByRole('alert')
+    expect(warning).toHaveTextContent(/반복 키의 값 목록/)
+    const key = within(exp).getByRole('checkbox',{name:'apiKey'})
+    fireEvent.click(key)
+    expect(warning).toHaveTextContent(/변수 값 1개.*평문/)
+    expect(exp).not.toHaveTextContent('private-test-value')
+    fireEvent.click(key)
+    expect(warning).not.toHaveTextContent(/변수 값 1개/)
+    fireEvent.click(key)
     fireEvent.click(within(exp).getByRole('button',{name:'내보내기'}))
     await waitFor(()=>expect(api.exportLibrary).toHaveBeenCalledWith({mode:'team',includeVariables:[{environmentId:'dev',name:'apiKey'}]}))
     await waitFor(()=>expect(exp).not.toBeInTheDocument())
@@ -196,6 +217,7 @@ it('shows the plaintext export warning and requires an explicit update for match
     const backup = screen.getByRole('dialog',{name:'PostRail JSON 내보내기'})
     expect(within(backup).getByRole('checkbox',{name:'apiKey'})).not.toBeChecked()
     fireEvent.click(within(backup).getByRole('radio',{name:'전체 백업'}))
+    expect(within(backup).getByRole('alert')).toHaveTextContent(/평문/)
     expect(within(backup).getByText(/비밀번호.*API 키.*인증 헤더/)).toBeVisible()
     fireEvent.click(within(backup).getByRole('button',{name:'내보내기'}))
     await waitFor(()=>expect(api.exportLibrary).toHaveBeenCalledWith({mode:'backup'}))

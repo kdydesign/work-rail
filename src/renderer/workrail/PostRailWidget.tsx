@@ -1,4 +1,5 @@
 import {postRailDiagnostic, postRailFileSelectionError} from '../../shared/postrail-display'
+import {CertificateWarning} from '../postrail/CertificateWarning'
 import { tr } from '../../shared/locale'
 import { ChevronRight, LoaderCircle, Play } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
@@ -76,7 +77,7 @@ export function PostRailWidget({postrail,onOpen,onResult}: {
   return <section className="workrail-surface workrail-widget postrail-home-widget" aria-labelledby="postrail-home-heading">
     <HomeWidgetHeading tool="postrail" id="postrail-home-heading">
       {environment && <div className="postrail-home-environment">
-        <div><small>{tr("사용 중인 환경")}</small> <strong>{environment.name}</strong></div>
+        <div>{environment.skipCertificateVerification && <CertificateWarning/>}<small>{tr("사용 중인 환경")}</small> <strong>{environment.name}</strong></div>
         <small>{!run ? tr("인증 상태 확인 중") : authenticated ? tr("인증됨") : environment.loginUrl.trim() ? tr("로그인 필요") : tr("로그인 미설정")}</small>
       </div>}
     </HomeWidgetHeading>

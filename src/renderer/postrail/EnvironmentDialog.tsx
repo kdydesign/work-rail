@@ -1,4 +1,5 @@
 import {postRailDiagnostic} from '../../shared/postrail-display'
+import {CertificateWarning} from './CertificateWarning'
 import { tr } from '../../shared/locale'
 import {useEffect, useId, useLayoutEffect, useMemo, useRef, useState} from 'react'
 import type {PrEnv, PrLibrary} from '../../shared/postrail'
@@ -189,8 +190,10 @@ function EnvironmentEditor({postrail,anchor,onClose,initialTab='variables',libra
           {drafts.map(item=>{
             const name=environmentLabel(item)
             return <div key={item.key} className="pr-environment-row" data-selected={editing===item.key}>
-              <button type="button" className="pr-environment-name" aria-pressed={editing===item.key} title={name}
-                onClick={()=>{setEditing(item.key);setFailed('')}}>{name}</button>
+              <button type="button" className="pr-environment-name" aria-label={name} aria-pressed={editing===item.key} title={name}
+                onClick={()=>{setEditing(item.key);setFailed('')}}>
+                {item.environment.skipCertificateVerification && <CertificateWarning/>}{name}
+              </button>
               <button type="button" className="pr-env-row-action" aria-label={tr("{0} 복사",name)} title={tr("{0} 복사",name)}
                 onClick={()=>append(copyEnvironmentDraft(item,drafts))}><Copy size={15} aria-hidden="true"/></button>
               <button type="button" className="pr-env-row-action" aria-label={tr("{0} 삭제",name)} title={tr("{0} 삭제",name)}
