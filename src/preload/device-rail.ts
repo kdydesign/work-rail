@@ -2,10 +2,9 @@ import {contextBridge, ipcRenderer} from 'electron'
 import {deviceRailChanged, deviceRailChannel, type DeviceRailApi} from '../shared/device-rail'
 
 const deviceRail: DeviceRailApi = {
-  exportDevices: (ids,options) => ipcRenderer.invoke(deviceRailChannel,'exportDevices',ids,options),
-  previewDeviceImport: () => ipcRenderer.invoke(deviceRailChannel,'previewDeviceImport'),
-  unlockDeviceImport: (token,password) => ipcRenderer.invoke(deviceRailChannel,'unlockDeviceImport',token,password),
-  applyDeviceImport: (token,replacements) => ipcRenderer.invoke(deviceRailChannel,'applyDeviceImport',token,replacements),
+  exportDevices: password => ipcRenderer.invoke(deviceRailChannel,'exportDevices',password),
+  openDeviceImport: () => ipcRenderer.invoke(deviceRailChannel,'openDeviceImport'),
+  applyDeviceImport: (token,password) => ipcRenderer.invoke(deviceRailChannel,'applyDeviceImport',token,password),
   cancelDeviceImport: token => ipcRenderer.invoke(deviceRailChannel,'cancelDeviceImport',token),
   snapshot: () => ipcRenderer.invoke(deviceRailChannel,'snapshot'),
   pickStartup: (id,macroId,editorId) => ipcRenderer.invoke(deviceRailChannel,'pickStartup',id,macroId,editorId),

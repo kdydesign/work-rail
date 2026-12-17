@@ -1,49 +1,28 @@
 import type {BrowserWindow} from 'electron'
-import {tr} from '../../shared/locale'
 import {backupTransfer} from '../backup-transfer'
 import type {DeviceService} from './service'
 import {DeviceInputError} from './store'
-import {encodeDevices, previewImport, selectImport} from './transfer'
-
-function checkIds(input:unknown):string[] {
-  if (!Array.isArray(input) || !input.every(id => typeof id === 'string' && id.length > 0 && id.length <= 128) ||
-      new Set(input).size !== input.length) throw new DeviceInputError(tr("선택한 장비 목록을 확인하세요."))
-  return input
-}
-
-function exportOptions(input:unknown) {
-  if (input && typeof input === 'object' && 'mode' in input && !Array.isArray(input)) {
-    if (input.mode === 'legacy' && Object.keys(input).length === 1) return {mode:'legacy'} as const
-    if (input.mode === 'encrypted' && 'password' in input && Object.keys(input).length === 2) {
-      return {mode:'encrypted',password:input.password} as const
-    }
-  }
-  throw new DeviceInputError(tr('내보내기 옵션을 확인하세요.'))
-}
+import {decodeDevices, deviceTargets, encodeDevices, mergeDevices} from './transfer'
 
 export function deviceTransferDialogs(window:BrowserWindow) {
-  const transfer = backupTransfer(window,'DeviceRail',DeviceInputError,
-    (service:DeviceService,json) => previewImport(json,service.snapshot().devices))
+  const transfer = backupTransfer(window,'DeviceRail',DeviceInputError,decodeDevices,deviceTargets)
   return {
-    async export(service:DeviceService, ids:unknown, checkOpen:()=>void, options:unknown) {
-      const protection = exportOptions(options)
-      const selected = checkIds(ids)
-      if (!selected.length) throw new DeviceInputError(tr("내보낼 장비를 선택하세요."))
-      const devices = new Map(service.snapshot().devices.map(device => [device.id,device]))
-      const json = encodeDevices(selected.map(id => {
-        const device = devices.get(id)
-        if (!device) throw new DeviceInputError(tr("등록된 장비를 찾을 수 없습니다."))
-        return device
-      }))
-      return transfer.save(checkOpen,protection,()=>json)
+    export(service:DeviceService,password:unknown,check:()=>void) {
+      return transfer.save(check,password,()=>encodeDevices(service.snapshot().devices))
     },
-    preview:transfer.preview,
-    unlock:transfer.unlock,
+    open(service:DeviceService,check:()=>void) {
+      return transfer.open(check,()=>service.snapshot().devices)
+    },
     cancel:transfer.cancel,
-    apply(service:DeviceService, token:unknown, replacements:unknown) {
-      transfer.apply(token,plan => {
-        const values = selectImport(plan,replacements,service.snapshot().devices)
+    reset:transfer.reset,
+    apply(service:DeviceService,token:unknown,password:unknown,check:()=>void) {
+      return transfer.apply(token,password,check,(incoming,checkRevision)=>{
+        const current = service.snapshot().devices
+        checkRevision(current)
+        const values = mergeDevices(incoming,current)
+        const updated = values.filter(device=>device.id).length
         service.importDevices(values)
+        return {added:values.length-updated,updated}
       })
     },
   }

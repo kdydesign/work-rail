@@ -65,7 +65,7 @@ export function decodeTransfer(kind:BackupKind,bytes:Buffer):string|EncryptedBac
   try { json = new TextDecoder('utf-8',{fatal:true}).decode(bytes) }
   catch { throw new BackupError(tr('UTF-8 형식의 JSON 파일을 선택하세요.')) }
   let doc:unknown
-  try { doc = JSON.parse(json) } catch { /* Keep plain JSON errors in the existing import preview. */ }
+  try { doc = JSON.parse(json) } catch { /* Each tool validates its own legacy JSON format. */ }
   if (doc && typeof doc === 'object' && ('ciphertext' in doc || ('format' in doc && doc.format === format))) {
     const fields = doc as Record<string,unknown>
     const salt = base64(fields.salt,16)

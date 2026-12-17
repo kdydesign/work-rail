@@ -4,6 +4,25 @@ import { expect, it } from 'vitest'
 import type { DeviceMacroRun } from '../../src/shared/device-rail'
 import { device, observation, setup, snapshot } from './devicerail-fixture'
 
+it.each([
+  ['장비 삭제', '장비 삭제'],
+  ['작업 경로 삭제', '매크로 삭제'],
+  ['검증 API 복사', '장비 등록'],
+  ['작업 경로 복제', '매크로 복제'],
+])('keeps the %s dialog open on backdrop clicks and cancels on Escape', async (action,title) => {
+  const user = userEvent.setup()
+  const {api} = setup()
+  const opener = await screen.findByRole('button',{name:action})
+  await user.click(opener)
+  const dialog = screen.getByRole('dialog',{name:title})
+  await user.click(document.querySelector<HTMLElement>('.workrail-dialog-overlay')!)
+  expect(dialog).toBeVisible()
+  await user.keyboard('{Escape}')
+  expect(dialog).not.toBeInTheDocument()
+  expect(api.save).not.toHaveBeenCalled()
+  expect(api.remove).not.toHaveBeenCalled()
+})
+
 it('shows separate observations, stale times and unconfigured services and opens favorites without running a command', async () => {
   const { open, api, ssh } = setup()
   const home = within(screen.getByRole('region', { name: 'DeviceRail 즐겨찾기' }))

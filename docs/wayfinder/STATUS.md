@@ -1,6 +1,10 @@
 # 진행 상태
 
-2026-12-16 **WorkRail 2.4.0 · 2차 보안 개선.** [PostRail 환경 관리](../release/user-guide.md#postrail-환경에-로그인과-https-설정하기)에서 자동 인식하거나 직접 지정한 비밀값을 운영체제 보호 저장소로 암호화한다. 환경 복사와 팀 공유에서는 비밀값을 제외한다. [PostRail 전체 백업](../release/user-guide.md#postrail-요청과-환경을-json으로-옮기기)과 [DeviceRail 기본 백업](../release/user-guide.md#등록-장비와-매크로를-옮기기)은 암호로 보호한다. 기존 평문 파일도 가져올 수 있다. [저장·전송·복원 경계](../design/architecture.md#postrail-비밀값과-암호화-백업-240) · [구현 계획](../superpowers/plans/2026-12-16-protected-transfers.md)
+2026-12-17 **WorkRail 2.4.0 · DeviceRail과 PostRail 전체 백업.** [장비와 매크로](../release/user-guide.md#등록-장비와-매크로를-옮기기)와 [요청과 환경](../release/user-guide.md#postrail-요청과-환경을-json으로-옮기기)은 메뉴별로 전체를 암호화해 내보낸다. 가져올 때 한 번 확인하고 일치하는 항목을 갱신하며 새 항목을 추가한다. PC에만 있는 항목은 유지한다. 기존 평문 파일은 가져올 수 있다. DeviceRail 팝업은 배경을 눌러도 유지한다. PostRail 환경 목록을 넓히고 변경 사항 폐기 창의 두 버튼을 오른쪽에 배치했다. [저장·복원 기준](../design/architecture.md#postrail-비밀값과-암호화-백업-240) · [구현 계획](../superpowers/plans/2026-12-17-full-backups.md)
+
+`79a735d` 기반 변경 작업 트리에서 Linux x64, Node 24.22.1과 일회성 프로필로 검사했다. `verify:app` 일곱 단계가 통과했다. 릴리즈 검사 46건, 화면 검사 651건, 네이티브 검사 106건, Electron 검사 185건이 통과했고 Windows 전용 녹화 검사 1건은 제외했다. 복원 대상별 변경 검사와 파일 검증을 보완한 뒤 `npm run test:tz`를 다시 실행해 UTC·뉴욕·서울에서 각각 1,222건 통과와 8건 제외를 확인했다. Windows·macOS 설치본과 실제 OS 보호 저장소는 이 로컬 검사 범위에 포함하지 않았다.
+
+2026-12-16 **WorkRail 2.4.0 · 2차 보안 개선.** [PostRail 환경 관리](../release/user-guide.md#postrail-환경에-로그인과-https-설정하기)에서 자동 인식하거나 직접 지정한 비밀값을 운영체제 보호 저장소로 암호화한다. 환경을 복사할 때 비밀값을 제외한다. 당시 제공한 팀 공유용 내보내기는 이후 전체 백업으로 통합됐다. [PostRail 전체 백업](../release/user-guide.md#postrail-요청과-환경을-json으로-옮기기)과 [DeviceRail 기본 백업](../release/user-guide.md#등록-장비와-매크로를-옮기기)은 암호로 보호한다. 기존 평문 파일도 가져올 수 있다. [저장·전송·복원 경계](../design/architecture.md#postrail-비밀값과-암호화-백업-240) · [구현 계획](../superpowers/plans/2026-12-16-protected-transfers.md)
 
 검증은 `2247325` 기반 변경 작업 트리에서 Linux x64, Node 24.22.1과 일회성 프로필로 진행했다. `verify:app`은 타입·릴리즈 검사 46건과 UTC 단위 검사를 마친 뒤 뉴욕 시간대 묶음의 120초 제한에서 중단됐다. 이후 같은 검사 항목을 단계별로 실행했다. 세 시간대 단위 검사(각 1,222건 통과·8건 제외), 화면 검사(645건), 제품 빌드, 가상 화면에서 네이티브 검사와 Electron 검사(184건 통과·1건 제외)를 확인했다. 뉴욕 TermRail 입력 간격, 메뉴·알림 화면, PlanRail 툴팁과 Electron 시작 시간 초과 2건은 개별 재실행에서 통과했다. 이 기록은 통합 명령 단일 실행의 성공을 의미하지 않는다. 실제 Windows·macOS 키체인은 검증 범위에서 제외했다.
 

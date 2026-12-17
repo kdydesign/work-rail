@@ -11,7 +11,7 @@
       "postrail": [
         "A warning icon in PostRail and Home marks environments with SSL verification off.",
         "PostRail automatically protects existing and new variables named for passwords, API keys and tokens. Use the padlock in Manage environments → Variables to protect others. Requests hide these values. Use the eye icon to see a value for 10 seconds. Reenter protected values after duplicating an environment.",
-        "Team sharing includes only the names of protected variables. Check the selected value count, request bodies and repeat lists. Full backup now encrypts your data. You need the same backup password to restore it on another computer. If you lose the password, you cannot restore the file.",
+        "Full PostRail backup encrypts secrets and attachment paths. Import all updates matching IDs and keeps local-only entries. The environment list is wider and the discard buttons are grouped on the right.",
         "Generate random integers in POST bodies with ${env_num_100} (0–100) or ${env_num_1_10} (1–10). Generate addresses with ${env_mac}, ${env_ipv4} or ${env_ipv6}. Hover over ? beside Repeat request for examples.",
         "Save request changes with Ctrl+S (⌘S on Mac). The default repeat key is now ${env_index}. Existing ${index} references use the same counter.",
         "Variable suggestions open next to the caret. The Add request dialog now shows the full HTTP method list.",
@@ -21,7 +21,7 @@
         "The Format buttons now show only an icon. In requests, look to the right of Content-Type as before. In responses, look to the right of the copy icon."
       ],
       "devicerail": [
-        "Export JSON defaults to Encrypted backup. If you lose the password, you cannot restore the file. Choosing Plain text for older versions lets anyone with the file read server details and macro commands. Check the macro count and commands for the selected devices. Startup files and SSH credentials are excluded.",
+        "Full DeviceRail backup encrypts all devices and macros. It excludes startup files and SSH credentials. Import all updates matching devices and adds new ones. Clicking outside a dialog keeps it open.",
         "Reorder macros for each server by dragging the handle beside a name or using the Up and Down arrow keys on the handle. Results move with the macro.",
         "Click the Duplicate icon on a macro, choose another server and select Save. Only the name and commands are copied. The copy excludes credentials, startup files and results. Reselect any required startup file on the target server."
       ],

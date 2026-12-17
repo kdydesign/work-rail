@@ -4,19 +4,19 @@ import { useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { IconButton } from '../components/Icon'
 import { deviceError } from './useDeviceRail'
 
-export function DeviceDialog({ title, children, confirm, disabled, danger, keepOpenOnOutside, showCloseButton, discardMessage, className, focusAfterSubmit, validate, onSubmit, onClose }: {
+export function DeviceDialog({ title, children, confirm, disabled, danger, showCloseButton, discardMessage, className, focusAfterSubmit, validate, onSubmit, onSubmitError, onClose }: {
   title: string
   children: ReactNode
   confirm: string
   disabled?: boolean
   danger?: boolean
-  keepOpenOnOutside?: boolean
   showCloseButton?: boolean
   discardMessage?: string
   className?: string
   focusAfterSubmit?: () => void
   validate?: (form: HTMLFormElement) => boolean
   onSubmit: () => Promise<void>
+  onSubmitError?: (message: string) => void
   onClose: () => void
 }) {
   const [busy, setBusy] = useState(false)
@@ -37,7 +37,8 @@ export function DeviceDialog({ title, children, confirm, disabled, danger, keepO
       submitted.current = true
       onClose()
     } catch (cause) {
-      setError(deviceError(cause))
+      const report = onSubmitError ?? setError
+      report(deviceError(cause))
     } finally {
       pending.current = false
       setBusy(false)
@@ -53,9 +54,9 @@ export function DeviceDialog({ title, children, confirm, disabled, danger, keepO
   return <Dialog.Root open onOpenChange={open => { if (!open) requestClose() }}>
     <Dialog.Portal>
       <Dialog.Overlay className="workrail-dialog-overlay"
-        onPointerDown={keepOpenOnOutside ? event => event.preventDefault() : undefined}/>
+        onPointerDown={event => event.preventDefault()}/>
       <Dialog.Content data-slot="dialog-content" className={'workrail-dialog glass-popup device-dialog' + (className ? ' ' + className : '')} aria-describedby={undefined}
-        onPointerDownOutside={keepOpenOnOutside ? event => event.preventDefault() : undefined}
+        onPointerDownOutside={event => event.preventDefault()}
         onCloseAutoFocus={event => {
           event.preventDefault()
           const canRestoreOpener = opener instanceof HTMLElement && opener.isConnected
@@ -82,7 +83,7 @@ export function DeviceDialog({ title, children, confirm, disabled, danger, keepO
         </form>
         {confirmDiscard && <AlertDialog.Root open onOpenChange={open => { if (!open) setConfirmDiscard(false) }}>
           <AlertDialog.Portal>
-            <AlertDialog.Overlay className="workrail-dialog-overlay device-discard-overlay"/>
+            <AlertDialog.Overlay className="workrail-dialog-overlay device-discard-overlay" onPointerDown={event => event.preventDefault()}/>
             <AlertDialog.Content className="workrail-dialog glass-popup device-dialog device-discard-dialog" onCloseAutoFocus={event => {
               event.preventDefault()
               if (returnFocus.current?.isConnected) returnFocus.current.focus()

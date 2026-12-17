@@ -1,4 +1,5 @@
-export interface LockedImport {locked:true; token:string}
+export interface BackupFile {token:string; locked:boolean; fileName:string}
+export interface ImportCounts {added:number; updated:number}
 
 export function validBackupPassword(input:unknown):input is string {
   // Unpaired surrogates would silently become the same replacement character in UTF-8.

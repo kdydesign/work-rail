@@ -48,7 +48,7 @@ export function MacroCopyDialog({ device, macro, rail, report, close }: {
     await rail.save({...target, macros:[...target.macros, copy]})
     report(tr("‘{0}’에 ‘{1}’ 매크로를 저장했습니다.", target.name, name))
   }
-  return <DeviceDialog title={tr("매크로 복제")} confirm={tr("저장")} className="device-macro-copy" showCloseButton keepOpenOnOutside
+  return <DeviceDialog title={tr("매크로 복제")} confirm={tr("저장")} className="device-macro-copy" showCloseButton
     disabled={disabled} onSubmit={submit} onClose={close}>
     <div className="device-macro-target">
       <h3>{tr("매크로 이름")}</h3>
@@ -154,7 +154,7 @@ export function DeviceEditor({ device = blank, save, close }: {
     await save({...draft, name: draft.name.trim(), host: draft.host.trim(), port: Number(sshPort),
       location: device.location, macros: device.macros, service: {kind:'none'}, services})
   }
-  return <DeviceDialog title={device.id ? tr("장비 수정") : tr("장비 등록")} confirm={tr("저장")} showCloseButton className="device-named-editor" keepOpenOnOutside={!device.id} validate={validate} onSubmit={submit} onClose={close}>
+  return <DeviceDialog title={device.id ? tr("장비 수정") : tr("장비 등록")} confirm={tr("저장")} showCloseButton className="device-named-editor" validate={validate} onSubmit={submit} onClose={close}>
     <div className="device-editor-identity">
       <div><label>{tr("장비 이름")}<input autoFocus maxLength={256} {...attrs('name', draft.name, name => update({name}))}/></label>{error('name')}</div>
       <div><label>{tr("SSH 주소")}<input autoCapitalize="none" spellCheck={false} maxLength={253} {...attrs('host', draft.host, host => update({host}))}/></label>{error('host')}</div>
@@ -266,7 +266,7 @@ export function MacroEditor({ device, macro, save, close }: {
     if (attachment.kind === 'selected') await save({...device,macros},{macroId,editorId})
     else await save({...device,macros})
   }
-  return <DeviceDialog title={macro ? tr("매크로 수정") : tr("매크로 추가")} confirm={tr("저장")} showCloseButton keepOpenOnOutside
+  return <DeviceDialog title={macro ? tr("매크로 수정") : tr("매크로 추가")} confirm={tr("저장")} showCloseButton
     className="device-macro-editor" discardMessage={dirty ? tr("저장하지 않은 매크로 변경사항이 있습니다.") : undefined} disabled={changingFile} onSubmit={submit} onClose={close}>
     <section className="device-macro-target" aria-labelledby="device-macro-target-heading">
       <h3 id="device-macro-target-heading">{tr("대상 서버")}</h3>

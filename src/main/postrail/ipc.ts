@@ -193,23 +193,22 @@ export function registerPostRailIpc(window: BrowserWindow, rendererUrl: string, 
 
   ipcMain.handle(postRailChannel, async (event, method: unknown, ...args: unknown[]) => {
     try {
-      checkOpen(event, method === 'exportLibrary' || method === 'previewImport' || method === 'unlockImport' ||
+      checkOpen(event, method === 'exportLibrary' || method === 'openImport' ||
         method === 'applyImport' || method === 'mutate' || method === 'logout' || method === 'chooseFile' || method === 'clearConsole')
       switch (method) {
-        case 'exportLibrary': if (args.length<=2) return await transfer.export(getStore(),()=>checkOpen(event,true),args[0],args[1]); break
-        case 'previewImport': if (!args.length) return await transfer.preview(getStore(),()=>checkOpen(event,true)); break
-        case 'unlockImport': if (args.length===2) return await transfer.unlock(getStore(),args[0],args[1],()=>checkOpen(event,true)); break
+        case 'exportLibrary': if (args.length===1) return await transfer.export(getStore(),args[0],()=>checkOpen(event,true)); break
+        case 'openImport': if (!args.length) return await transfer.open(getStore(),()=>checkOpen(event,true)); break
         case 'cancelImport': if (args.length===1) return transfer.cancel(args[0]); break
         case 'applyImport': {
-          if (args.length!==2) break
-          const changes = transfer.apply(getStore(),args[0],args[1],runner?.state())
+          if (args.length!==1 && args.length!==2) break
+          const {counts,environmentIds} = await transfer.apply(getStore(),args[0],args[1],()=>checkOpen(event,true),()=>runner?.state())
           approval?.abort()
-          for (const env of changes.environments) {
-            transports.delete(env.id)
-            runner?.invalidateEnvironment(env.id)
+          for (const id of environmentIds) {
+            transports.delete(id)
+            runner?.invalidateEnvironment(id)
           }
           notify('library')
-          return
+          return counts
         }
         case 'read': if (!args.length) return publicLibrary(getStore().read()); break
         case 'revealSecret': {
@@ -268,16 +267,17 @@ export function registerPostRailIpc(window: BrowserWindow, rendererUrl: string, 
       throw new CommandError('잘못된 PostRail 명령입니다.')
     } catch (error) {
       if (error instanceof CommandError || error instanceof PostRailRunError || error instanceof PostRailStoreError) {
-        const fileOperation = method==='exportLibrary' || method==='previewImport' || method==='unlockImport' || method==='applyImport'
+        const fileOperation = method==='exportLibrary' || method==='openImport' || method==='applyImport'
         throw Error(fileOperation ? tr(error.message) : error.message)
       }
-      throw Error('PostRail 작업을 완료할 수 없습니다.')
+      throw Error(tr('PostRail 작업을 완료할 수 없습니다.'))
     }
   })
 
   function shutdown(): Promise<void> {
     if (shutdownWork) return shutdownWork
     closing = true
+    transfer.reset()
     approval?.abort()
     clearTimeout(runTimer)
     shutdownWork = Promise.resolve(runner?.shutdown()).finally(() => store?.close())
@@ -289,7 +289,7 @@ export function registerPostRailIpc(window: BrowserWindow, rendererUrl: string, 
     runner?.stop()
   }
 
-  return {shutdown, stopDispatch, dispose() {
+  return {shutdown, stopDispatch, resetDocument:transfer.reset, dispose() {
     ipcMain.removeHandler(postRailChannel)
     void shutdown().catch(() => { /* The shutdown caller receives the same failure. */ })
   }}

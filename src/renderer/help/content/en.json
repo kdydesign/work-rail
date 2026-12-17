@@ -225,31 +225,31 @@
   },
   "device-transfer": {
     "title": "Move devices and macros with JSON",
-    "intro": "Choose the devices to move from the DeviceRail server list. Use WorkRail 2.4.0 or later on the receiving computer to open encrypted backups.",
+    "intro": "Move all devices and macros in one encrypted file. Use WorkRail 2.4.0 or later on the receiving computer.",
     "steps": [
       {
-        "title": "Select devices",
-        "text": "Choose Export JSON, select devices by name and address, and check the macro count. The file includes service names, methods and targets, SSH and service alert settings, and macro commands. Startup files and SSH credentials are excluded."
+        "title": "Full DeviceRail backup",
+        "text": "Choose Export JSON above the server list. The backup contains all device addresses, services, alert settings, favorites and macro commands. It excludes startup files and SSH credentials."
       },
       {
-        "title": "Set a backup password",
-        "text": "Encrypted backup is the default. Enter a backup password of 8 to 1024 characters twice. Include at least one non-space character. WorkRail does not save the password. If you lose it, you cannot restore this file."
+        "title": "Choose a backup password",
+        "text": "Enter a password of 8–1024 characters twice, then choose a save location. Include at least one non-space character. WorkRail does not store the password. If you lose it, you cannot restore the backup."
       },
       {
-        "title": "Export for an older version",
-        "text": "Choose Plain text for older versions only if you need format 2 JSON. Anyone with the file can read the server addresses and macro commands. Check the commands for passwords and API keys you typed directly."
+        "title": "Import all",
+        "text": "Choose Import JSON and select a file. Enter the backup password and click Import all to apply it immediately. For older plain JSON files (versions 1 and 2), confirm without a password."
       },
       {
-        "title": "Preview the file",
-        "text": "Choose Import JSON on the receiving computer. Enter the original backup password to preview an encrypted file. You can still import plain JSON in formats 1 and 2."
+        "title": "How devices match",
+        "text": "A matching SSH address and port replaces the device settings and macros. WorkRail adds new devices and keeps local-only devices. If several devices share an address and port, it also checks their names."
       },
       {
-        "title": "Review duplicates",
-        "text": "Check the new, duplicate and invalid entries. Duplicates are skipped by default. Before replacing a device, check which services and alerts will change and which macros will be removed."
+        "title": "If an import stops",
+        "text": "Check the names of devices that could not be matched. If a macro is running on an affected device, wait for it to finish and try again. Failed imports leave existing data unchanged."
       },
       {
-        "title": "Verify on the new computer",
-        "text": "Open device details after importing. Check targets and macros. Reattach each required startup file in the macro editor."
+        "title": "Check the restored devices",
+        "text": "Check the counts and device details. Edit any macro that needs a startup file, select the file again and save."
       }
     ]
   },
@@ -558,20 +558,20 @@
     "intro": "Use the JSON controls under the request library to move requests and environments to another computer.",
     "steps": [
       {
-        "title": "Create a Team sharing file",
-        "text": "Save your changes and choose Export JSON. Team sharing, the default, includes only the names of protected variables. It writes the ordinary values you select for each environment in plain text. Check the value count, request bodies and repeat key lists before sharing. Values for repeat keys recognized as credentials, such as password, appear as ••••. Enter them again after import. Only attachment names are included."
+        "title": "Full PostRail backup",
+        "text": "Save your changes, then choose Export JSON. The encrypted backup includes groups, requests, environments, counters, value lists, secrets and credentials entered directly. It stores attachment paths only."
       },
       {
-        "title": "Encrypt a Full backup",
-        "text": "Choose Full backup to include protected values, credentials entered directly and attachment paths. Enter a backup password of 8 to 1024 characters twice. Include at least one non-space character. WorkRail does not save the password. If you lose it, you cannot restore this file."
+        "title": "Choose a backup password",
+        "text": "Enter a password of 8–1024 characters twice, then choose a save location. Include at least one non-space character. WorkRail does not store the password. If you lose it, you cannot restore the backup."
       },
       {
-        "title": "Preview on another computer",
-        "text": "Choose Import JSON and select the file. Enter the original backup password to preview an encrypted file. You can still import plain JSON in format 1. Cancelling or entering the wrong password leaves your data unchanged. The same applies if an encrypted backup has been tampered with."
+        "title": "Import all",
+        "text": "Choose Import JSON, select the file and enter the backup password. Import all adds new entries and overwrites matching types and IDs, including repeat counters. Local-only entries stay in place."
       },
       {
-        "title": "Compare matching IDs",
-        "text": "New IDs are added. Matching IDs are skipped unless you select them for replacement. Compare the next repeat numbers. Variables listed as omitted will have empty values. Replacing an environment also clears its local values for those variables. Enter any missing values in Manage environments."
+        "title": "Import an older file",
+        "text": "Plain JSON files (version 1) are still supported. Updating an environment from a legacy shared file clears values omitted from that file. Check the server address in the environment manager and reenter any missing values."
       },
       {
         "title": "Reopen on the destination",

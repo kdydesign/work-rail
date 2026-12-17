@@ -169,17 +169,32 @@ test('keeps the environment manager open on backdrop clicks and centers the disc
   await launcher.click()
   const editor = page.getByRole('dialog', {name:'환경 관리', exact:true})
   await expect(editor).toBeVisible()
+  await page.setViewportSize({width:1080,height:740})
+  await expect(editor).toHaveCSS('width','840px')
+  await expect(editor.locator('.pr-environment-list')).toHaveCSS('width','220px')
   await page.mouse.click(2, 2)
   await expect(editor).toBeVisible()
 
+  await editor.getByLabel('환경 이름').fill('배송 연동 사전 검증 및 부하 테스트')
+  const longName=editor.locator('.pr-environment-name').filter({hasText:'배송 연동 사전 검증 및 부하 테스트'})
+  await expect(longName).toBeVisible()
+  expect(await longName.evaluate(el=>el.scrollWidth<=el.clientWidth+1 && el.scrollHeight<=el.clientHeight+1)).toBe(true)
+  await page.screenshot({path:test.info().outputPath('environment-width.png')})
   await editor.getByLabel('환경 이름').fill('QA draft')
   await page.mouse.click(2, 2)
   await expect(editor.getByLabel('환경 이름')).toHaveValue('QA draft')
   await editor.getByRole('button', {name:'닫기', exact:true}).click()
   const prompt = page.getByRole('dialog', {name:'변경 사항 폐기'})
   await expect(prompt.getByRole('button', {name:'계속 편집'})).toBeFocused()
+  await page.screenshot({path:test.info().outputPath('environment-discard.png')})
   for (const size of [{width:1000,height:700},{width:600,height:480}]) {
     await page.setViewportSize(size)
+    await expect.poll(()=>prompt.evaluate(el=>{
+      const buttons=el.querySelectorAll('.editor-actions button')
+      const edit=buttons[0].getBoundingClientRect()
+      const discard=buttons[1].getBoundingClientRect()
+      return edit.right <= discard.left && el.getBoundingClientRect().right-discard.right < 30
+    })).toBe(true)
     await expect.poll(() => prompt.evaluate(el => {
       const {left, right, top, bottom} = el.getBoundingClientRect()
       return Math.max(Math.abs(left + right - innerWidth), Math.abs(top + bottom - innerHeight))

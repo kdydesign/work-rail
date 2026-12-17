@@ -335,10 +335,6 @@
 @media (max-height: 700px) {
   .device-console .pr-console-log { height: clamp(36px,8vh,48px); }
 }
-.device-transfer-list { display: grid; gap: 8px; max-height: 45vh; overflow: auto; overflow-wrap: anywhere; }
-.device-transfer-list label { display: flex; align-items: baseline; gap: 8px; color: var(--text); }
-.device-transfer-list section { display: grid; gap: 4px; padding: 6px; border-bottom: 1px solid var(--control-border); }
-.device-transfer-list section p { font-size: 12px; color: var(--muted); }
 
 .device-dialog.device-macro-editor {
   width: min(508px, calc(100vw - 24px));

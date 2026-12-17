@@ -329,6 +329,16 @@ it('copies the initial empty row, numbers repeated copies and saves only retaine
   })}],deletedIds:[]})
 })
 
+it('keeps the full name and its actions accessible for long environment names', () => {
+  const name = '배송 연동 사전 검증 및 부하 테스트'.repeat(3)
+  const postrail = controller()
+  render(<EnvironmentManagerButton postrail={{...postrail,library:{...library,environments:[{...environment,name}]}}}/>)
+  click('환경 관리')
+  expect(screen.getByRole('button',{name})).toHaveAttribute('title',name)
+  expect(screen.getByRole('button',{name:name+' 복사'})).toBeEnabled()
+  expect(screen.getByRole('button',{name:name+' 삭제'})).toBeEnabled()
+})
+
 it('retains two environment drafts during selection and failed saves, and confirms discard by name', async () => {
   const postrail=controller()
   const qa={...environment,id:'qa',name:'QA'}
@@ -348,6 +358,8 @@ it('retains two environment drafts during selection and failed saves, and confir
   click('닫기')
   expect(screen.getByRole('dialog')).toHaveTextContent('개발 2')
   expect(screen.getByRole('dialog')).toHaveTextContent('QA 2')
+  expect(screen.getByRole('button',{name:'계속 편집'})).toHaveFocus()
+  expect(screen.getByRole('dialog')).toHaveTextContent(/저장하지 않은 변경 사항은 복구할 수 없습니다/)
   click('계속 편집')
   expect(screen.getByLabelText('환경 이름')).toHaveValue('개발 2')
 })

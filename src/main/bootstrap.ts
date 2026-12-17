@@ -253,8 +253,12 @@ export async function bootstrap(launch: DesktopLaunch, options: BootstrapOptions
     open: () => { if (!exiting && !appMutationBarrier.blocked()) show() },
   }, new TermRailStartupFiles(profile,safeStorage,'devicerail-startup'))
   window.webContents.on('render-process-gone',deviceRailIpc.resetDocument)
+  window.webContents.on('render-process-gone',postRailIpc.resetDocument)
   window.webContents.on('did-start-navigation',details => {
-    if (details.isMainFrame && !details.isSameDocument) deviceRailIpc.resetDocument()
+    if (details.isMainFrame && !details.isSameDocument) {
+      deviceRailIpc.resetDocument()
+      postRailIpc.resetDocument()
+    }
   })
   let evaluateReminders = () => {}
   let updates:UpdateService|undefined,updateRoutes:UpdateRoutes|undefined,uiReady=false

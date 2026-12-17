@@ -88,16 +88,15 @@ export function registerDeviceRailIpc(window:BrowserWindow, rendererUrl:string, 
       const [deviceId] = args
       switch (method) {
         case 'exportDevices':
-          if (args.length === 2) return await transfer.export(service,args[0],() => checkOpen(event,true),args[1])
+          if (args.length === 1) return await transfer.export(service,args[0],() => checkOpen(event,true))
           break
-        case 'previewDeviceImport':
-          if (!args.length) return await transfer.preview(service,() => checkOpen(event,true))
-          break
-        case 'unlockDeviceImport':
-          if (args.length === 2 && isId(args[0])) return await transfer.unlock(service,args[0],args[1],() => checkOpen(event,true))
+        case 'openDeviceImport':
+          if (!args.length) return await transfer.open(service,() => checkOpen(event,true))
           break
         case 'applyDeviceImport':
-          if (args.length === 2 && isId(args[0])) return transfer.apply(service,args[0],args[1])
+          if ((args.length === 1 || args.length === 2) && isId(args[0])) {
+            return await transfer.apply(service,args[0],args[1],() => checkOpen(event,true))
+          }
           break
         case 'cancelDeviceImport':
           if (args.length === 1 && isId(args[0])) return transfer.cancel(args[0])
@@ -198,12 +197,14 @@ export function registerDeviceRailIpc(window:BrowserWindow, rendererUrl:string, 
     if (closing) return
     closing = true
     clearTimeout(changeTimer)
+    transfer.reset()
     for (const prompt of approvals.values()) prompt.abort()
     service?.close()
   }
 
   return {
     resetDocument: () => {
+      transfer.reset()
       for (const prompt of approvals.values()) prompt.abort()
       service?.clearStartupDrafts()
     },

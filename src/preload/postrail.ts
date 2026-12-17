@@ -2,10 +2,9 @@ import {contextBridge, ipcRenderer} from 'electron'
 import {postRailChannel, postRailChanged, type PostRailApi, type PostRailChange} from '../shared/postrail-api'
 
 const postRail: PostRailApi = {
-  exportLibrary: (options,password) => ipcRenderer.invoke(postRailChannel, 'exportLibrary', options, password),
-  previewImport: () => ipcRenderer.invoke(postRailChannel, 'previewImport'),
-  unlockImport: (token,password) => ipcRenderer.invoke(postRailChannel, 'unlockImport', token, password),
-  applyImport: (token, updates) => ipcRenderer.invoke(postRailChannel, 'applyImport', token, updates),
+  exportLibrary: password => ipcRenderer.invoke(postRailChannel,'exportLibrary',password),
+  openImport: () => ipcRenderer.invoke(postRailChannel,'openImport'),
+  applyImport: (token,password) => ipcRenderer.invoke(postRailChannel,'applyImport',token,password),
   cancelImport: token => ipcRenderer.invoke(postRailChannel, 'cancelImport', token),
   clearConsole: () => ipcRenderer.invoke(postRailChannel, 'clearConsole'),
   consoleSince: after => ipcRenderer.invoke(postRailChannel, 'console', after),

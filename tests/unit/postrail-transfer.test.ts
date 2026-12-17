@@ -6,7 +6,7 @@ import {DatabaseSync} from 'node:sqlite'
 import {afterEach, beforeEach, expect, it, vi} from 'vitest'
 import {PostRailRunner} from '../../src/main/postrail/runner'
 import {PostRailStore} from '../../src/main/postrail/store'
-import {encodeLibrary, previewLibrary, selectLibrary, type PortableLibrary} from '../../src/main/postrail/transfer'
+import {encodeLibrary, decodeLibrary, type PortableLibrary} from '../../src/main/postrail/transfer'
 
 let protector:ReturnType<typeof createPostRailProtector>
 let folder:string
@@ -39,9 +39,8 @@ it('keeps PUT and its body mode across backup, import and duplication',()=>{
   const data=source()
   data.requests[0].method='PUT'
   data.requests[0].savedRepeatCount=null
-  const preview=previewLibrary(encodeLibrary(data,{mode:'backup'}),store.readTransfer())
-  expect(preview.preview.errors).toEqual([])
-  store.importLibrary(current=>selectLibrary(preview,[],current))
+  const importedData=decodeLibrary(encodeLibrary(data))
+  store.importLibrary(()=>importedData)
   const request=store.read().requests[0]
   expect(request).toMatchObject({method:'PUT',bodyMode:'multipart'})
   const copy=store.mutate({type:'request.duplicate',id:request.id,groupId:null}).requests.at(-1)!
@@ -51,9 +50,8 @@ it('keeps PUT and its body mode across backup, import and duplication',()=>{
 it('restores file hints, explicit auth policy, favorites and named counters without granting local file access',async ()=>{
   const data=source()
   writeFileSync(data.requests[0].attachments[0].path!,'local fixture')
-  const preview=previewLibrary(encodeLibrary(data,{mode:'backup'}),store.readTransfer())
-  expect(preview.preview.errors).toEqual([])
-  store.importLibrary(current=>selectLibrary(preview,[],current))
+  const importedData=decodeLibrary(encodeLibrary(data))
+  store.importLibrary(()=>importedData)
   expect(store.readTransfer()).toMatchObject(data)
   const request=store.read().requests[0]
   expect(request).not.toHaveProperty('attachments')
@@ -90,12 +88,13 @@ it('restores file hints, explicit auth policy, favorites and named counters with
 it('exports reordered groups and appends new imported groups without moving existing groups',()=>{
   const [a,b] = ['A','B'].map(name=>store.mutate({type:'group.save',name}).groups.at(-1)!)
   store.mutate({type:'group.move',id:b.id,targetId:a.id})
-  const backup = JSON.parse(encodeLibrary(store.readTransfer(),{mode:'backup'}))
+  const backup = JSON.parse(encodeLibrary(store.readTransfer()))
   expect(backup.groups).toEqual([b,a])
   const renamed = {...a,name:'Updated'}
   const added = [{id:'d',name:'D'},{id:'c',name:'C'}]
-  const plan = previewLibrary(JSON.stringify({...backup,groups:[...added,renamed,b]}),store.readTransfer())
-  store.importLibrary(current=>selectLibrary(plan,[{kind:'group',id:a.id}],current))
+  const file=JSON.stringify({...backup,groups:[...added,renamed]})
+  store.importLibrary(()=>decodeLibrary(file))
+  store.importLibrary(()=>decodeLibrary(file))
   expect(store.read().groups).toEqual([b,renamed,...added])
 })
 
@@ -103,16 +102,21 @@ it('rolls back newly inserted groups, environments and files when applying a lat
   const data=source()
   const duplicate={...data.requests[0],id:'oops'}
   data.requests.push(duplicate)
-  const preview=previewLibrary(encodeLibrary(data,{mode:'backup'}),store.readTransfer())
-  expect(preview.preview.errors).toEqual([])
+  const importedData=decodeLibrary(encodeLibrary(data))
   const db=new DatabaseSync(join(folder,'postrail.sqlite'))
   try {
     db.exec("CREATE TRIGGER reject_import BEFORE INSERT ON requests WHEN NEW.id='oops' BEGIN SELECT RAISE(ABORT, 'fixture'); END")
     const before=store.readTransfer()
-    expect(()=>store.importLibrary(current=>selectLibrary(preview,[],current))).toThrow('fixture')
+    expect(()=>store.importLibrary(()=>importedData)).toThrow('fixture')
     expect(store.readTransfer()).toEqual(before)
     expect(db.prepare('SELECT COUNT(*) AS n FROM request_files').get()?.n).toBe(0)
   } finally {db.close()}
+})
+
+it('refuses to export an attachment path that could not be restored',()=>{
+  const data=source()
+  data.requests[0].attachments[0].path=join(folder,'bad\tdirectory','sample.bin')
+  expect(()=>encodeLibrary(data)).toThrow(/경로/)
 })
 
 it('rejects dangling attachment grants, relative paths, invalid counters and repeated IDs before application',()=>{
@@ -125,9 +129,7 @@ it('rejects dangling attachment grants, relative paths, invalid counters and rep
   ]) {
     const data=source()
     corrupt(data)
-    const preview=previewLibrary(encodeLibrary(data,{mode:'backup'}),store.readTransfer())
-    expect(preview.preview.errors).toHaveLength(1)
-    expect(()=>store.importLibrary(current=>selectLibrary(preview,[],current))).toThrow()
+    expect(()=>store.importLibrary(()=>decodeLibrary(encodeLibrary(data)))).toThrow()
     expect(store.read().groups).toEqual([])
   }
 })
@@ -137,8 +139,8 @@ it('rechecks the imported attachment before reserving the next multipart iterati
   const path=data.requests[0].attachments[0].path!
   writeFileSync(path,'fixture')
   data.requests[0].parts!.push({kind:'text',name:'sampleName',value:'${sampleName}',mime:'',enabled:true})
-  const preview=previewLibrary(encodeLibrary(data,{mode:'backup'}),store.readTransfer())
-  store.importLibrary(current=>selectLibrary(preview,[],current))
+  const importedData=decodeLibrary(encodeLibrary(data))
+  store.importLibrary(()=>importedData)
   const transport=vi.fn(async()=>{
     if (transport.mock.calls.length===1) {
       rmSync(path)
@@ -165,64 +167,31 @@ it('rechecks the imported attachment before reserving the next multipart iterati
 })
 
 
-it('shares usable templates and only explicitly selected local values for each environment',()=>{
-  const data = source()
-  const env = data.environments[0]
-  env.variables.BASE_URL = 'https://private.test'
-  env.loginUrl = '${BASE_URL}/login'
-  env.apiOrigin = '${BASE_URL}'
-  env.loginBody = '{"password":"${password}","account":{"id":"private-login"}}'
-  env.loginHeaders['X-Login'] = 'private-login-header'
-  env.loginHeaders['Content-Type'] = 'application/json; charset=UTF-8'
-  env.loginHeaders['X-Pair'] = '${apiKey}:${password}'
-  data.environments.push({...env,id:'other',variables:{...env.variables,apiKey:'other-private-key'}})
-  const request = data.requests[0]
-  request.headers = {Authorization:'test-auth','X-API-Key':'Bearer ${apiKey}'}
-  request.headerRows = [{name:'Authorization',value:'private-disabled-header',enabled:false}]
-  request.url += '?api_key=private-query&query=${sampleName}'
-  request.queryRows = [{name:'api_key',value:'private-query',raw:'api_key=private-query',enabled:true}]
-  request.body = '{"credentials":{"password":"private-body"},"sample":"${sampleName}"}'
-  const original = structuredClone(data)
-  const team = encodeLibrary(data,{mode:'team',includeVariables:[{environmentId:'qa',name:'apiKey'}]})
-  const json = JSON.parse(team)
-  expect(team).not.toContain('test-api-key')
-  for (const secret of ['test-password','https://private.test','other-private-key','private-login','private-query','test-auth','private-disabled-header','private-body',folder]) {
-    expect(team).not.toContain(secret)
-  }
-  expect(json.requests[0].headers['X-API-Key']).toBe('Bearer ${apiKey}')
-  expect(json.environments[0].variables).toEqual({password:'',apiKey:'',BASE_URL:''})
-  expect(json.environments[0].loginHeaders).toMatchObject({'Content-Type':'application/json; charset=UTF-8','X-Pair':'${apiKey}:${password}'})
-  expect(JSON.parse(json.environments[0].loginBody).password).toBe('${password}')
-  expect(JSON.parse(json.requests[0].body).sample).toBe('${sampleName}')
-  expect(json.requests[0].attachments).toEqual([{id:'selected',name:'sample.bin'}])
-  const plan = previewLibrary(team,store.readTransfer())
-  expect(plan.preview.errors).toEqual([])
-  store.importLibrary(current=>selectLibrary(plan,[],current))
+it('accepts legacy team templates and clears omitted variables on a matching environment update',()=>{
+  const data=source()
+  store.importLibrary(()=>data)
+  const env=data.environments[0]
+  env.variables={apiKey:'',password:'',BASE_URL:''}
+  Object.assign(env,{omittedVariables:['apiKey','password','BASE_URL']})
+  env.loginUrl='${BASE_URL}/login'
+  env.apiOrigin='${BASE_URL}'
+  const legacy=JSON.stringify({format:'PostRail',version:1,...data})
+  store.importLibrary(()=>decodeLibrary(legacy))
   expect(store.read().environments[0].loginUrl).toBe('${BASE_URL}/login')
-  expect(data).toEqual(original)
+  expect(store.read().environments[0].variables).toEqual(env.variables)
+  expect(store.read().environments[0]).not.toHaveProperty('omittedVariables')
+  env.variables.password='not omitted'
+  expect(()=>decodeLibrary(JSON.stringify({format:'PostRail',version:1,...data}))).toThrow()
 })
 
-it('previews omitted variables and leaves them blank on a matching environment update',()=>{
-  const data = source()
-  const local = structuredClone(data)
-  local.environments[0].variables = {apiKey:'local-key',password:'local-password'}
-  data.environments[0].variables.apiKey = ''
-  const plan = previewLibrary(encodeLibrary(data,{mode:'team',includeVariables:[{environmentId:'qa',name:'apiKey'}]}),local)
-  const updated = selectLibrary(plan,[{kind:'environment',id:'qa'}],local)
-  expect(plan.preview.rows.find(row=>row.id==='qa')?.omittedVariables).toEqual(['password','apiKey'])
-  expect(updated.environments[0].variables).toEqual({apiKey:'',password:''})
+it('preserves numeric precision and repeat placeholders in full backups',()=>{
+  const data=source()
+  const body='{"id":18014398509481983,"n":${index},"password":"literal","password":"${password}"}'
+  data.requests[0].body=body
+  expect(JSON.parse(encodeLibrary(data)).requests[0].body).toBe(body)
 })
 
-
-it('preserves numeric precision and repeat placeholders while removing literals under credential keys',()=>{
-  const data = source()
-  const body = '{"id":18014398509481983,"n":${index},"password":"hidden-duplicate","password":"${password}"}'
-  data.requests[0].body = body
-  const shared = JSON.parse(encodeLibrary(data)).requests[0].body
-  expect(shared).toBe(body.replace('hidden-duplicate',''))
-})
-
-it('redacts custom login header names throughout shared requests and retains literal values in full backups',()=>{
+it('retains literal values and attachment paths in the encrypted backup payload',()=>{
   const data = source()
   const env = data.environments[0]
   env.loginHeaders = {'X-Login':'login-literal',Accept:'application/json'}
@@ -237,30 +206,17 @@ it('redacts custom login header names throughout shared requests and retains lit
   request.pathValues = {'X-Login':'path-literal'}
   request.parts = [{name:'X-Login',enabled:true,value:'part-literal',kind:'text',mime:''}]
   request.formRows = [{name:'X-Login',enabled:true,value:'form-literal'}]
-  const team = JSON.parse(encodeLibrary(data))
-  expect(JSON.stringify(team)).not.toContain('-literal')
-  expect(team.requests[0].headers.Accept).toBe('application/json')
-  const backup = JSON.parse(encodeLibrary(data,{mode:'backup'}))
+  const backup = JSON.parse(encodeLibrary(data))
   expect(backup.requests).toEqual(data.requests)
   expect(backup.environments[0].loginHeaders).toEqual(env.loginHeaders)
 })
 
-it('keeps ordered repeat lists in backups and masks protected lists in team files and import previews',()=>{
+it('keeps ordered repeat lists in full backups',()=>{
   const data=source()
   const rows=data.requests[0].repeatVariables!
   rows.push({name:'name',next:'1',values:['test','service','test']},
     {name:'password',next:'1',values:['list-secret','another-secret','third-secret']})
-  const plan=previewLibrary(encodeLibrary(data,{mode:'backup'}),data)
-  expect(plan.preview.errors).toEqual([])
-  expect(plan.incoming?.requests[0].repeatVariables).toEqual(rows)
-  const row=plan.preview.rows.find(item=>item.kind==='request')!
-  expect(row.fileNext).toContainEqual({name:'name',next:'1',valueCount:3})
-  expect(JSON.stringify(plan.preview)).not.toContain('list-secret')
-  const team=encodeLibrary(data,{mode:'team',includeVariables:[]})
-  expect(team).not.toContain('list-secret')
-  const shared=previewLibrary(team,store.readTransfer())
-  expect(shared.preview.errors).toEqual([])
-  expect(shared.incoming?.requests[0].repeatVariables).toContainEqual(rows[2])
+  expect(decodeLibrary(encodeLibrary(data)).requests[0].repeatVariables).toEqual(rows)
 })
 
 it('rejects invalid repeat lists before applying an import',()=>{
@@ -269,11 +225,9 @@ it('rejects invalid repeat lists before applying an import',()=>{
     ...[[],[1],[' '],['a\nb'],'abc',null].map(values=>({name:'name',next:'1',values})),
   ]) {
     const data=source()
-    const json=JSON.parse(encodeLibrary(data,{mode:'backup'}))
+    const json=JSON.parse(encodeLibrary(data))
     json.requests[0].repeatVariables[row.name==='index' ? 0 : 1]=row
-    const plan=previewLibrary(JSON.stringify(json),store.readTransfer())
-    expect(plan.preview.errors).toHaveLength(1)
-    expect(plan.incoming).toBeUndefined()
+    expect(()=>decodeLibrary(JSON.stringify(json))).toThrow()
   }
 })
 
@@ -283,11 +237,9 @@ it('round-trips counters for other environments and retains original starting va
   store.importLibrary(()=>data)
   expect(store.reserveVariables('check',['index','sampleName'],'dev')).toEqual({index:'1',sampleName:'-2'})
   store.reserveVariables('check',['index','sampleName'],'qa')
-  const json=encodeLibrary(store.readTransfer(),{mode:'backup'})
+  const json=encodeLibrary(store.readTransfer())
   store.mutate({type:'request.delete',id:'check'})
-  const plan=previewLibrary(json,store.readTransfer())
-  expect(plan.preview.errors).toEqual([])
-  store.importLibrary(current=>selectLibrary(plan,[],current))
+  store.importLibrary(()=>decodeLibrary(json))
   expect(store.reserveVariables('check',['index','sampleName'],'qa')).toEqual({index:'14',sampleName:'-1'})
   expect(store.reserveVariables('check',['index','sampleName'],'dev')).toEqual({index:'2',sampleName:'-1'})
   const third=store.mutate({type:'env.save',environment:{...data.environments[0],id:'',name:'More'}}).environmentId!
@@ -301,23 +253,23 @@ it('rejects invalid, duplicate and unrelated counter overrides before import',()
     const data=source()
     data.environments.push({...data.environments[0],id:'dev',name:'Dev'})
     data.requests[0].counters=counters
-    expect(previewLibrary(encodeLibrary(data,{mode:'backup'}),store.readTransfer()).preview.errors).not.toHaveLength(0)
+    expect(()=>decodeLibrary(encodeLibrary(data))).toThrow()
   }
 })
 
-it('does not trust explicit team selections for protected values, even for newly marked custom names',()=>{
+it('backs up manually protected custom names and refuses locked or pending values',()=>{
   const data=source()
   const env=data.environments[0]
-  env.variables={...env.variables,custom:'test-tenant-123',site:'public',refresh_token:'test-credential'}
+  env.variables.custom='test-tenant-123'
   env.secretNames=['custom']
-  const json=encodeLibrary(data,{mode:'team',includeVariables:Object.keys(env.variables).map(name=>({name,environmentId:env.id}))})
-  expect(json).not.toMatch(/test-password|test-api-key|test-tenant-123|test-credential/)
-  const plan=previewLibrary(json,data)
-  expect(plan.preview.errors).toEqual([])
-  expect(plan.incoming!.environments[0].variables).toEqual({password:'',apiKey:'',custom:'',site:'public',refresh_token:''})
-  expect(plan.incoming!.environments[0].secretNames).toContain('custom')
+  const restored=decodeLibrary(encodeLibrary(data)).environments[0]
+  expect(restored.secretNames).toContain('custom')
+  expect(restored.variables).toEqual(env.variables)
   env.secretsLocked=true
-  expect(()=>encodeLibrary(data,{mode:'backup'})).toThrow(/보호 저장소/)
+  expect(()=>encodeLibrary(data)).toThrow(/보호 저장소/)
+  env.secretsLocked=false
+  env.passwordMigrationPending=true
+  expect(()=>encodeLibrary(data)).toThrow(/비밀번호/)
 })
 
 it('accepts old AUTH_URL templates and can restore even an environment requiring a new public origin',()=>{
@@ -326,15 +278,9 @@ it('accepts old AUTH_URL templates and can restore even an environment requiring
   env.variables.AUTH_URL='https://login.example.test'
   env.loginUrl='${AUTH_URL}/login'
   const plain=JSON.stringify({format:'PostRail',version:1,...data})
-  const legacy=previewLibrary(plain,store.readTransfer())
-  expect(legacy.preview.errors).toEqual([])
-  expect(legacy.incoming!.environments[0].secretNames).not.toContain('AUTH_URL')
+  expect(decodeLibrary(plain).environments[0].secretNames).not.toContain('AUTH_URL')
   env.secretNames=['AUTH_URL']
-  for (const json of [encodeLibrary(data,{mode:'backup'}),encodeLibrary(data)]) {
-    const plan=previewLibrary(json,store.readTransfer())
-    expect(plan.preview.errors).toEqual([])
-    expect(plan.incoming!.environments[0].secretNames).toContain('AUTH_URL')
-  }
+  expect(decodeLibrary(encodeLibrary(data)).environments[0].secretNames).toContain('AUTH_URL')
 })
 
 it('restores a shared login URL with a blank host and protected path variable',()=>{
@@ -343,7 +289,8 @@ it('restores a shared login URL with a blank host and protected path variable',(
   Object.assign(env.variables,{BASE_URL:'https://login.example.test',tenant:'test-tenant-123'})
   env.loginUrl='${BASE_URL}/auth/${tenant}'
   env.secretNames=['tenant']
-  const team=encodeLibrary(data)
-  expect(team).not.toContain('test-tenant-123')
-  expect(previewLibrary(team,store.readTransfer()).preview.errors).toEqual([])
+  env.variables.BASE_URL=''
+  env.variables.tenant=''
+  Object.assign(env,{omittedVariables:['BASE_URL','tenant']})
+  expect(decodeLibrary(JSON.stringify({format:'PostRail',version:1,...data})).environments[0].loginUrl).toBe(env.loginUrl)
 })

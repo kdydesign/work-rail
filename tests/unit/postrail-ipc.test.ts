@@ -85,7 +85,7 @@ describe('PostRail IPC', () => {
     const available=vi.spyOn(electron.safeStorage,'isEncryptionAvailable').mockReturnValue(false)
     setLocale('en')
     try {
-      await expect(invoke('exportLibrary',{mode:'backup'},'correct password')).rejects.toThrow(tr(lockedSecretsMessage))
+      await expect(invoke('exportLibrary','correct password')).rejects.toThrow(tr(lockedSecretsMessage))
       expect(readFileSync(filePath,'utf8')).toBe('prior backup')
     } finally {
       available.mockRestore()
@@ -93,8 +93,24 @@ describe('PostRail IPC', () => {
     }
   })
 
+  it('forgets the previous document’s pending file and localizes unexpected file errors',async()=>{
+    const path=join(dir,'group.json')
+    writeFileSync(path,JSON.stringify({format:'PostRail',version:1,environmentId:null,
+      groups:[{id:'g',name:'Imported'}],requests:[],environments:[]}))
+    electron.dialog.showOpenDialog.mockResolvedValue({canceled:false,filePaths:[path]})
+    const {token}=await invoke('openImport') as {token:string}
+    service.resetDocument()
+    await expect(invoke('applyImport',token)).rejects.toThrow(/다시 선택/)
+    expect((await invoke('read') as PrLibrary).groups).toEqual([])
+    electron.dialog.showOpenDialog.mockRejectedValueOnce(new Error('OS-specific details'))
+    setLocale('en')
+    try {
+      await expect(invoke('openImport')).rejects.toThrow('Could not complete the PostRail operation.')
+    } finally {setLocale('ko')}
+  })
+
   // The full round trip derives three scrypt keys in addition to native file I/O and durable SQLite commits.
-  it('moves saved library definitions through native JSON dialogs and compares counters before updating duplicates', {timeout:15_000}, async () => {
+  it('always encrypts all definitions, restores counters, and merges by ID with one confirmation', {timeout:15_000}, async () => {
     const {request:saved,environmentId} = await setup()
     const env = (await invoke('read') as PrLibrary).environments[0]
     await invoke('mutate',{type:'env.save', environment:{...env,variables:{password:'fixture-secret'}}})
@@ -106,15 +122,13 @@ describe('PostRail IPC', () => {
     await invoke('mutate',{type:'request.save', request:{...saved,groupId:group.id,method:'POST',bodyMode:'binary',binaryFile,savedRepeatCount:'2'}})
     const transfer = join(dir,'postrail.json')
     electron.dialog.showSaveDialog.mockResolvedValue({canceled:false,filePath:transfer})
-    await invoke('exportLibrary')
-    const team = readFileSync(transfer,'utf8')
-    expect(team).not.toContain('fixture-secret')
+    writeFileSync(transfer,'before')
     const password = 'backup test password'
-    await expect(invoke('exportLibrary',{mode:'backup'})).rejects.toThrow(/암호/)
-    await expect(invoke('exportLibrary',{mode:'backup'},' '.repeat(12))).rejects.toThrow(/암호/)
-    await expect(invoke('exportLibrary',undefined,password)).rejects.toThrow()
-    expect(readFileSync(transfer,'utf8')).toBe(team)
-    await invoke('exportLibrary',{mode:'backup'},password)
+    for(const args of [[],[{mode:'team',includeVariables:[]}],[{mode:'backup'}],[' '.repeat(12)],[undefined,password]]){
+      await expect(invoke('exportLibrary',...args)).rejects.toThrow()
+    }
+    expect(readFileSync(transfer,'utf8')).toBe('before')
+    await invoke('exportLibrary',password)
     const json = readFileSync(transfer,'utf8')
     expect(json).not.toContain('fixture-secret')
     expect(json).not.toContain(password)
@@ -125,52 +139,48 @@ describe('PostRail IPC', () => {
     await invoke('mutate',{type:'request.delete',id:saved.id})
     await invoke('mutate',{type:'env.delete',id:environmentId})
     electron.dialog.showOpenDialog.mockResolvedValue({canceled:false,filePaths:[transfer]})
-    const canceled = await invoke('previewImport') as {token:string}
-    expect(canceled).toEqual({locked:true,token:expect.any(String)})
+    const canceled = await invoke('openImport') as {token:string}
+    expect(canceled).toEqual({locked:true,fileName:'postrail.json',token:expect.any(String)})
     await invoke('cancelImport',canceled.token)
-    await expect(invoke('unlockImport',canceled.token,password)).rejects.toThrow()
+    await expect(invoke('applyImport',canceled.token,password)).rejects.toThrow()
     await expect(invoke('applyImport',canceled.token,[])).rejects.toThrow()
     expect((await invoke('read') as PrLibrary).requests).toHaveLength(0)
 
-    const locked = await invoke('previewImport') as {token:string}
+    const locked = await invoke('openImport') as {token:string}
     blocked = true
-    await expect(invoke('unlockImport',locked.token,password)).rejects.toThrow(/업데이트/)
+    await expect(invoke('applyImport',locked.token,password)).rejects.toThrow(/업데이트/)
     blocked = false
-    await expect(invoke('unlockImport',locked.token,'wrong password')).rejects.toThrow(/암호/)
+    await expect(invoke('applyImport',locked.token,'wrong password')).rejects.toThrow(/암호/)
     await expect(invoke('applyImport',locked.token,[])).rejects.toThrow()
     expect((await invoke('read') as PrLibrary).requests).toHaveLength(0)
-    const preview = await invoke('unlockImport',locked.token,password) as {token:string}
-    expect(JSON.stringify(preview)).not.toContain('fixture-secret')
-    expect(JSON.stringify(preview)).toContain(JSON.stringify(path))
-    expect(preview.token).not.toBe(locked.token)
-    await invoke('applyImport',preview.token,[])
+    await expect(invoke('applyImport',locked.token,password)).resolves.toEqual({added:3,updated:0})
+    await expect(invoke('applyImport',locked.token,password)).rejects.toThrow()
     const restored = await invoke('read') as PrLibrary
     expect(restored.groups.filter(g=>g.name==='QA')).toHaveLength(2)
     expect(restored.environmentId).toBe(environmentId)
     expect(restored.environments[0].variables.password).toBe('')
     await expect(invoke('revealSecret',environmentId,'password')).resolves.toBe('fixture-secret')
     expect(restored.requests[0]).toMatchObject({id:saved.id,groupId:group.id,binaryFile,savedRepeatCount:'2'})
-    const doc = JSON.parse(team)
+    const doc = {format:'PostRail',version:1,environmentId:null,environments:[],groups:[group],
+      requests:[{...restored.requests[0],attachments:[binaryFile]}]}
     doc.requests[0].nextIndex = '13'
     const index = doc.requests[0].repeatVariables?.find((row:{name:string})=>row.name==='index')
     if (index) index.next = '13'
     writeFileSync(transfer,JSON.stringify(doc))
-    type Preview = {token:string,rows:{kind:string,id:string,existing:boolean,localNext?:unknown,fileNext?:unknown}[]}
-    const again = await invoke('previewImport') as Preview
-    expect(again.rows.find(r=>r.id===saved.id)).toMatchObject({existing:true,localNext:[{name:'index',next:'1'}],fileNext:[{name:'index',next:'13'}]})
-    await invoke('applyImport',again.token,[])
+    const stale=await invoke('openImport') as {token:string}
+    expect(stale).toEqual({locked:false,fileName:'postrail.json',token:expect.any(String)})
     expect((await invoke('read') as PrLibrary).requests[0].nextIndex).toBe('1')
-    const stale = await invoke('previewImport') as Preview
     await invoke('mutate',{type:'request.metadata',id:saved.id,name:'changed'})
-    await expect(invoke('applyImport',stale.token,[{kind:'request',id:saved.id}])).rejects.toThrow()
-    const latest = await invoke('previewImport') as Preview
-    await invoke('applyImport',latest.token,[{kind:'request',id:saved.id}])
+    await expect(invoke('applyImport',stale.token)).rejects.toThrow()
+    const latest=await invoke('openImport') as {token:string}
+    const unrelated = (await invoke('mutate',{type:'group.save',name:'Local changes'}) as PrLibrary).groups.at(-1)!
+    await expect(invoke('applyImport',latest.token,[])).rejects.toThrow()
+    await expect(invoke('applyImport',latest.token)).resolves.toEqual({added:0,updated:2})
     expect((await invoke('read') as PrLibrary).requests).toMatchObject([{id:saved.id,name:saved.name,nextIndex:'13'}])
+    expect((await invoke('read') as PrLibrary).groups).toContainEqual(unrelated)
     doc.requests[0].groupId = 'missing-group'
     writeFileSync(transfer,JSON.stringify(doc))
-    const invalid = await invoke('previewImport') as {token:string,errors:string[]}
-    expect(invalid.errors.length).toBeGreaterThan(0)
-    await expect(invoke('applyImport',invalid.token,[])).rejects.toThrow()
+    await expect(invoke('openImport')).rejects.toThrow()
   })
 
   it('binds an imported request approval to the resolved origin, local variable names and environment', persistenceOptions, async () => {
@@ -185,8 +195,8 @@ describe('PostRail IPC', () => {
       requests:[{...request,attachments:[]}]}))
     electron.dialog.showOpenDialog.mockResolvedValue({canceled:false,filePaths:[path]})
     const importRequest = async () => {
-      const preview = await invoke('previewImport') as {token:string}
-      await invoke('applyImport',preview.token,[{kind:'request',id:request.id}])
+      const preview = await invoke('openImport') as {token:string}
+      await invoke('applyImport',preview.token)
     }
     await importRequest()
     const transport = vi.fn(async () => new Response('ok'))
@@ -369,6 +379,13 @@ describe('PostRail IPC', () => {
     await vi.waitFor(() => expect(transport).toHaveBeenCalledOnce())
     try {
       await expect(invoke('mutate', {type:'request.delete', id:input.request.id})).rejects.toThrow()
+      const path=join(dir,'busy.json')
+      writeFileSync(path,JSON.stringify({format:'PostRail',version:1,environmentId:null,environments:[],
+        groups:[{id:'new',name:'New'}],requests:[{...input.request,attachments:[]}]}))
+      electron.dialog.showOpenDialog.mockResolvedValue({canceled:false,filePaths:[path]})
+      const {token}=await invoke('openImport') as {token:string}
+      await expect(invoke('applyImport',token)).rejects.toThrow(/전송 중/)
+      expect((await invoke('read') as PrLibrary).groups).toEqual([])
     } finally {
       finish(new Response('done'))
     }

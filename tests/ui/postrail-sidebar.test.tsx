@@ -188,43 +188,23 @@ it('retains an unsaved request body through filtering and a committed group move
   }
 })
 
-it('offers only ordinary values for team sharing and requires an explicit update for matching import IDs', async () => {
-  const api = {
-    exportLibrary:vi.fn().mockResolvedValue(undefined), applyImport:vi.fn().mockResolvedValue(undefined), cancelImport:vi.fn().mockResolvedValue(undefined),
-    previewImport:vi.fn().mockResolvedValue({token:'confirmed',errors:[],rows:[{kind:'request',id:request.id,name:request.name,existing:true,
-      localNext:[{name:'sampleName',next:'13'}],fileNext:[{name:'sampleName',next:'10'},{name:'name',next:'1',valueCount:2}]}]}),
-  }
+it('offers one full backup from the sidebar without exposing names or values from the library', async () => {
+  const api = {exportLibrary:vi.fn().mockResolvedValue(undefined)}
   vi.stubGlobal('postRail',api)
   try {
     const dev = {...env, variables:{apiKey:'',internal:'',BASE_URL:'private-test-value'}, secretNames:['internal']}
     render(<Sidebar postrail={{library:{...library,environments:[dev]},mutate:vi.fn()}} selectedId={request.id} onSelect={vi.fn()}/>)
     fireEvent.click(button('JSON 내보내기'))
-    const exp = screen.getByRole('dialog',{name:'PostRail JSON 내보내기'})
-    expect(within(exp).getByRole('radio',{name:'팀 공유용'})).toBeChecked()
-    expect(within(exp).queryByText('private-test-value')).toBeNull()
-    const warning = within(exp).getByRole('alert')
-    expect(warning).toHaveTextContent(/반복 키의 값 목록/)
-    expect(within(exp).queryByRole('checkbox',{name:'apiKey'})).toBeNull()
-    expect(within(exp).queryByRole('checkbox',{name:'internal'})).toBeNull()
-    expect(exp).toHaveTextContent(/비밀값.*이름만/)
-    const key = within(exp).getByRole('checkbox',{name:'BASE_URL'})
-    fireEvent.click(key)
-    expect(warning).toHaveTextContent(/변수 값 1개.*평문/)
-    expect(exp).not.toHaveTextContent('private-test-value')
-    fireEvent.click(key)
-    expect(warning).not.toHaveTextContent(/변수 값 1개/)
-    fireEvent.click(key)
+    const exp = screen.getByRole('dialog',{name:'PostRail 전체 백업'})
+    expect(exp).toHaveTextContent(/그룹 2개, 요청 1개, 환경 1개를 암호화/)
+    expect(exp).toHaveTextContent(/비밀값과 첨부 경로가 포함됩니다.*첨부파일은 제외/)
+    expect(exp).not.toHaveTextContent(/apiKey|internal|BASE_URL|private-test-value|Fetch Notes|example.test/)
+    expect(within(exp).queryByRole('radio')).toBeNull()
+    expect(within(exp).queryByRole('checkbox')).toBeNull()
+    fireEvent.change(within(exp).getByLabelText('백업 암호'),{target:{value:'temporary'}})
+    fireEvent.change(within(exp).getByLabelText('백업 암호 확인'),{target:{value:'temporary'}})
     fireEvent.click(within(exp).getByRole('button',{name:'내보내기'}))
-    await waitFor(()=>expect(api.exportLibrary).toHaveBeenCalledWith({mode:'team',includeVariables:[{environmentId:'dev',name:'BASE_URL'}]}))
     await waitFor(()=>expect(exp).not.toBeInTheDocument())
-    fireEvent.click(button('JSON 가져오기'))
-    const preview = await screen.findByRole('dialog',{name:'PostRail JSON 가져오기'})
-    const submit = within(preview).getByRole('button',{name:'가져오기'})
-    expect(submit).toBeDisabled()
-    expect(within(preview).getByRole('row',{name:'sampleName 13 10'})).toBeVisible()
-    expect(within(preview).getByRole('row',{name:'name — 값 목록 (2)'})).toBeVisible()
-    fireEvent.click(within(preview).getByRole('checkbox',{name:/갱신/}))
-    fireEvent.click(submit)
-    await waitFor(()=>expect(api.applyImport).toHaveBeenCalledWith('confirmed',[{kind:'request',id:request.id}]))
+    expect(api.exportLibrary).toHaveBeenCalledExactlyOnceWith('temporary')
   } finally {vi.unstubAllGlobals()}
 })

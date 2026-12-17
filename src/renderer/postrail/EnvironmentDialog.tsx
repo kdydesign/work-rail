@@ -173,11 +173,14 @@ function EnvironmentEditor({postrail,anchor,onClose,initialTab='variables',libra
       setConfirmation(null)
     }
     return <PostRailPopup key="confirm" layout="confirmation" anchor={anchor} title={title} onClose={close} busy={busy}>
-      <p>{confirmation.kind==='discard' ? tr("{0} 환경의 변경 사항을 폐기할까요?", pending.map(environmentLabel).join(', ')) :
-        confirmation.kind==='delete' ? tr("‘{0}’ 환경을 삭제할까요? 저장하면 적용됩니다.", environmentLabel(confirmation.target)) :
-        tr("‘{0}’ 환경의 토큰을 즉시 비울까요? 이 환경의 인증 반복은 현재 회차 후 중지하며, 다음 인증 요청에서 다시 로그인합니다.", draft ? environmentLabel(draft) : '')}</p>
-      <div className="editor-actions"><button type="button" data-initial-focus disabled={busy} onClick={close}>
-        {confirmation.kind==='discard' ? tr("계속 편집") : tr("취소")}</button>
+      {confirmation.kind==='discard' ? <div className="glass-popup-body pr-discard">
+        <strong>{tr("{0} 환경의 변경 사항을 폐기할까요?", pending.map(environmentLabel).join(', '))}</strong>
+        <p className="pr-env-note">{tr("저장하지 않은 변경 사항은 복구할 수 없습니다.")}</p>
+      </div> : <p>{confirmation.kind==='delete' ? tr("‘{0}’ 환경을 삭제할까요? 저장하면 적용됩니다.", environmentLabel(confirmation.target)) :
+        tr("‘{0}’ 환경의 토큰을 즉시 비울까요? 이 환경의 인증 반복은 현재 회차 후 중지하며, 다음 인증 요청에서 다시 로그인합니다.", draft ? environmentLabel(draft) : '')}</p>}
+      <div className="editor-actions">
+        <button type="button" data-initial-focus disabled={busy} onClick={close}>
+          {confirmation.kind==='discard' ? tr("계속 편집") : tr("취소")}</button>
         <button type="button" className="danger" disabled={busy} onClick={()=>void confirm()}>
           {confirmation.kind==='discard' ? tr("폐기") : confirmation.kind==='delete' ? tr("삭제") : tr("비우기")}</button></div>
     </PostRailPopup>

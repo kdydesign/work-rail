@@ -165,6 +165,7 @@ export default {
   "서비스 알림 설정을 확인하세요.": ["Check the service notification settings.", "サービスの通知設定を確認してください。", "请检查服务通知设置。"],
   "장비 알림 설정을 확인하세요.": ["Check the device notification settings.", "機器の通知設定を確認してください。", "请检查设备通知设置。"],
   "파일 오류를 수정한 뒤 다시 가져오세요.": ["Fix the errors in the file and import it again.", "ファイルのエラーを修正して再度インポートしてください。", "请修复文件中的错误后重新导入。"],
+  "‘{0}’ 장비를 구분할 수 없습니다. 같은 주소와 포트를 사용하는 장비의 이름을 확인하세요.": ["Cannot match “{0}”. Check the names of devices sharing the same address and port.", "「{0}」を特定できません。同じアドレスとポートを使う機器の名前を確認してください。", "无法匹配设备“{0}”。请检查使用相同地址和端口的设备名称。"],
   "등록 장비가 변경되었습니다. 파일을 다시 선택하세요.": ["The registered devices changed. Select the file again.", "登録機器が変更されました。ファイルを選び直してください。", "已注册的设备有变更。请重新选择文件。"],
   "호스트 키를 확인할 수 없습니다. 다시 연결하세요.": ["Could not verify the host key. Reconnect.", "ホスト鍵を確認できませんでした。接続し直してください。", "无法验证主机密钥。请重新连接。"],
   " · 결과 확인 필요": [" · Check the result", " · 結果を要確認", " · 请确认结果"],

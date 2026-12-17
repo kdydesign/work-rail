@@ -87,9 +87,6 @@ dialog.postrail-popup:is(.pr-confirmation-dialog,.pr-request-dialog,.pr-values-d
 @media (max-width:620px) { .pr-sidebar { max-height: 220px; } }
 .pr-transfer-buttons { display: flex; flex-wrap: wrap; gap: 4px; padding-top: 6px; border-top: 1px solid var(--control-border); }
 .pr-transfer-buttons button { flex: 1 1 auto; max-width: 100%; overflow-wrap: anywhere; white-space: normal; font-size: 11px; }
-.pr-transfer-counters { border-collapse: collapse; text-align: start; font-size: 12px; }
-.pr-transfer-counters caption, .pr-transfer-counters th { text-align: start; }
-.pr-transfer-counters td, .pr-transfer-counters th { padding: 2px 5px; border-bottom: 1px solid var(--control-border); }
 
 dialog.postrail-popup:is(.pr-request-dialog,.pr-values-dialog) { max-width: calc(100vw - 24px); }
 /* Native modal overlays must stay in the dialog's top layer. Only the form scrolls. */

@@ -49,7 +49,7 @@ it.each([
  ['noderail','공식 배포 목록','비 LTS'],
  ['devicerail','장비 등록','SSH 주소'],
  ['devicerail','장비 이상 알림','두 번 연속'],
- ['devicerail','JSON','매크로 교체'],
+ ['devicerail','JSON','설정과 매크로를 덮어씁니다'],
 ] as const)('%s 목차에서 %s 글을 찾아 실제 조작과 결과를 읽는다',(menu,title,detail)=>{
  const articles=helpArticles.filter(article=>article.menu===menu&&article.title.includes(title))
  expect(articles.some(article=>article.steps.some(step=>step.text.includes(detail)))).toBe(true)
