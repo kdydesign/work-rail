@@ -115,7 +115,7 @@
       },
       {
         "title": "Take a screenshot",
-        "text": "Choose Screenshot or press Ctrl+Shift+S. Drag across the area and release to capture it as a PNG. Choose Previous area to take a screenshot of the last selection immediately. By default, the image is copied to the clipboard, ready to paste into a document or message. To keep a file, choose file output or both options in Capture settings before taking the screenshot."
+        "text": "Choose Screenshot or press Ctrl+Shift+S. Drag across the area and release to capture it as a PNG. Choose Previous area to take a screenshot of the last selection immediately. By default, the image is copied to the clipboard, ready to paste into a document or message. To keep a file, choose file output or both options in Capture settings before taking the screenshot. Press the shortcut again while saving to select the next area. The clipboard keeps the last image copied."
       },
       {
         "title": "Choose a format and folder",

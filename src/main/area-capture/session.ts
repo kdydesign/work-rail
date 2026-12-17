@@ -2,7 +2,7 @@ import type {CaptureAction, CaptureResult, CaptureSettings, CaptureState} from '
 import {openCaptureOutput} from './output'
 
 interface CaptureDevice<Region> {
-  select(action: CaptureAction, signal: AbortSignal): Promise<Region | null>
+  select(action: CaptureAction, signal: AbortSignal, includeCursor: boolean): Promise<Region | null>
   reveal(): void
   screenshot(region: Region, options: {includeCursor: boolean}, signal: AbortSignal): Promise<Uint8Array>
   record(region: Region, options: Pick<CaptureSettings, 'format' | 'preset'> & {includeCursor:boolean},
@@ -21,6 +21,8 @@ export class CaptureSession<Region> {
   private active?: AbortController
   private requestStop?: () => void
   private closing = false
+  private repeatScreenshot = false
+  private selectNext?: () => void
 
   constructor(private engine: CaptureDevice<Region>, private settings: () => CaptureSettings,
     private copyPng: (bytes:Uint8Array) => void | Promise<void>, private changed: () => void) {}
@@ -31,7 +33,11 @@ export class CaptureSession<Region> {
     if (this.closing) return this.read()
     if (this.state.phase !== 'idle') {
       if (action === 'record' && this.state.phase === 'recording') this.requestStop?.()
-      else this.engine.reveal()
+      else if (action === 'screenshot' && this.state.action === 'screenshot' && this.state.phase === 'saving') {
+        // Several key repeats during one frame request just one new selector.
+        if (this.selectNext) this.selectNext()
+        else this.repeatScreenshot = true
+      } else this.engine.reveal()
       return this.read()
     }
     const controller = new AbortController()
@@ -45,38 +51,72 @@ export class CaptureSession<Region> {
     const signal = controller.signal
     let result: CaptureResult | null = null
     try {
-      const region = await this.engine.select(action, signal)
+      const region = await this.engine.select(action, signal, settings.cursor)
       signal.throwIfAborted()
       if (region === null) return
-      if (action === 'screenshot') {
-        this.set({...this.state, phase:'saving'})
-        const bytes = await this.engine.screenshot(region, {includeCursor:settings.cursor}, signal)
-        signal.throwIfAborted()
-        result = await this.saveScreenshot(bytes, settings)
-      } else result = await this.record(region, settings, controller)
+      result = action === 'screenshot'
+        ? await this.screenshots(region, settings, signal)
+        : await this.record(region, settings, controller)
     } catch (error) {
       if (!this.closing || !signal.aborted) result = failed(signal.aborted ? signal.reason : error)
     } finally {
+      this.selectNext = undefined
+      this.repeatScreenshot = false
       this.requestStop = undefined
       this.active = undefined
       this.set({...idle, result})
     }
   }
 
+  private async screenshots(first: Region, settings: CaptureSettings, signal: AbortSignal) {
+    const capture = async (region: Region | null) => {
+      signal.throwIfAborted()
+      if (region === null) return null
+      this.set({...idle, action:'screenshot', phase:'saving'})
+      return this.engine.screenshot(region, {includeCursor:settings.cursor}, signal)
+    }
+    let bytes = await capture(first)
+    let result: CaptureResult | null = null
+    let earlierError: string | null = null
+    while (bytes) {
+      signal.throwIfAborted()
+      // Only expose another overlay once the previous screen is frozen. Let one
+      // subsequent selection and read overlap publication, never two writes.
+      let next: Promise<Uint8Array | null> | undefined
+      this.selectNext = () => {
+        this.selectNext = undefined
+        this.repeatScreenshot = false
+        this.set({...idle, action:'screenshot', phase:'selecting'})
+        next = this.engine.select('screenshot', signal, settings.cursor).then(capture)
+        void next.catch(() => {}) // Awaited below, including failures during the first write.
+      }
+      if (this.repeatScreenshot) this.selectNext()
+      result = await this.saveScreenshot(bytes, settings)
+      this.selectNext = undefined
+      if (!next) break
+      if (result.error) earlierError = result.error
+      bytes = await next
+    }
+    if (result?.status === 'saved' && earlierError) return {...result, status:'partial' as const, error:earlierError}
+    return result
+  }
+
   private async saveScreenshot(bytes: Uint8Array, settings: CaptureSettings): Promise<CaptureResult> {
     let file: string | null = null
     let copied = false
-    const errors: string[] = []
-    if (settings.png !== 'clipboard') {
-      try {
-        const output = await openCaptureOutput(settings.folder, 'png')
-        try { await output.write(bytes); file = await output.commit() }
-        finally { await output.discard() }
-      } catch (error) { errors.push(message(error)) }
+    const saveFile = async () => {
+      if (settings.png === 'clipboard') return
+      const output = await openCaptureOutput(settings.folder, 'png')
+      try { await output.write(bytes); file = await output.commit() }
+      finally { await output.discard() }
     }
-    if (settings.png !== 'file') {
-      try { await this.copyPng(bytes); copied = true } catch (error) { errors.push(message(error)) }
+    const copy = async () => {
+      if (settings.png === 'file') return
+      await this.copyPng(bytes)
+      copied = true
     }
+    const destinations = await Promise.allSettled([saveFile(), copy()])
+    const errors = destinations.flatMap(item => item.status === 'rejected' ? [message(item.reason)] : [])
     return {file, copied, status:errors.length ? file || copied ? 'partial' : 'failed' : 'saved',
       error:errors.join('\n') || null}
   }

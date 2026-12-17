@@ -102,7 +102,7 @@ export class CaptureSelectors {
     win.focus()
     return true
   }
-  async select(action: CaptureAction, signal: AbortSignal, onPainted: () => void,
+  async select(action: CaptureAction, signal: AbortSignal, onPainted: (() => void) | undefined,
     onConfirm: (region: CaptureRegion, win: BrowserWindow) => Promise<void>): Promise<CaptureRegion | null> {
     signal.throwIfAborted()
     this.lastAction = action
@@ -155,12 +155,12 @@ export class CaptureSelectors {
           this.visible.add(win)
           if (!primary) { win.showInactive(); return }
           win.show()
-          if (auxiliariesStarted || (action === 'screenshot' && !additional.length)) return
+          if (auxiliariesStarted || (!onPainted && !additional.length)) return
           const prepare = () => {
             if (done || confirming || win.isDestroyed()) return
             auxiliariesStarted = true
             if (additional.length) openNext()
-            onPainted()
+            onPainted?.()
           }
           void afterSelectorPaint(win).then(prepare)
         }

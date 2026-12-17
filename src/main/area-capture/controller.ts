@@ -27,7 +27,11 @@ export function registerAreaCapture({window, url, profile, blocked, onState}: Ca
   let chosenFolder: string | undefined
   let folderPicker: Promise<string | null> | undefined
   const session = new CaptureSession(engine, () => store.read(), async bytes => {
-    const png = new Blob([Buffer.from(bytes)], {type:'image/png'})
+    // Blob takes its own snapshot. Reuse the exact view for regular PNG buffers.
+    const view = bytes.buffer instanceof ArrayBuffer
+      ? new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+      : Uint8Array.from(bytes)
+    const png = new Blob([view], {type:'image/png'})
     try { await clipboard.write([new ClipboardItem({'image/png':png})]) }
     catch { throw new Error(tr('클립보드에 이미지를 복사하지 못했습니다.')) }
   }, stateChanged)

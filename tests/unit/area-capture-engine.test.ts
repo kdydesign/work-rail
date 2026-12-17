@@ -4,7 +4,7 @@ import type {CaptureRect, CaptureView} from '../../src/shared/capture-engine'
 
 const native = vi.hoisted(() => ({
   makeWindow:vi.fn(), outlineWindow:vi.fn(), showAtBounds:vi.fn(), authorizeWorker:vi.fn(),
-  revoke:vi.fn(), checkRegion:vi.fn(), denyCapturePermissions:vi.fn(),
+  revoke:vi.fn(), captureThumbnail:vi.fn(), checkRegion:vi.fn(), denyCapturePermissions:vi.fn(),
 }))
 vi.mock('electron', async () => {
   const {EventEmitter} = await import('node:events')
@@ -43,6 +43,7 @@ let engine: AreaCaptureEngine
 let windows: TestWindow[]
 beforeEach(() => {
   vi.clearAllMocks()
+  native.captureThumbnail.mockReset()
   windows = []
   displays = [display]
   const add = (config?: TestWindow['config']) => {
@@ -440,4 +441,90 @@ it.each(['render-process-gone', 'preload-error'])('continues after a HUD %s and 
   expect(onError).not.toHaveBeenCalled()
   expect(native.revoke).toHaveBeenCalledOnce()
   expect(windows.every(win => win.dead)).toBe(true)
+})
+
+it('preloads a cursor screenshot worker after paint without granting screen access until confirmation', async () => {
+  const signal = new AbortController().signal
+  const selection = engine.select('screenshot',signal,true)
+  const [selector] = windows
+  selector.commands.get('ready')!(1)
+  expect(selector.show).toHaveBeenCalledOnce()
+  expect(windows).toHaveLength(1)
+  await new Promise<void>(resolve => setImmediate(resolve))
+  expect(windows).toHaveLength(2)
+  const worker = windows[1]
+  expect(native.authorizeWorker).not.toHaveBeenCalled()
+  const png = Uint8Array.of(137,80,78,71,13,10,26,10)
+  worker.webContents.executeJavaScript.mockImplementation(async command=>{
+    if (command==='window.captureWorker.start()') await worker.commands.get('chunk')!(png)
+  })
+  selector.choose(region.rect)
+  await selection
+  vi.useFakeTimers()
+  const shot = engine.screenshot(region,{includeCursor:true},signal)
+  await vi.advanceTimersByTimeAsync(1)
+  expect(worker.webContents.executeJavaScript).not.toHaveBeenCalledWith('window.captureWorker.start()',true)
+  await vi.advanceTimersByTimeAsync(40)
+  await expect(shot).resolves.toEqual(png)
+  expect(native.authorizeWorker.mock.calls[0][0]).toBe(worker)
+  expect(windows).toHaveLength(2)
+  expect(native.revoke).toHaveBeenCalledOnce()
+  expect(worker.dead).toBe(true)
+  expect(selector.dead).toBe(false)
+})
+
+it('cancels the speculative screenshot worker without reading a display', async () => {
+  const selection = engine.select('screenshot',new AbortController().signal,true)
+  const [selector] = windows
+  selector.commands.get('ready')!(1)
+  await new Promise<void>(resolve => setImmediate(resolve))
+  expect(windows).toHaveLength(2)
+  selector.choose(null)
+  await expect(selection).resolves.toBeNull()
+  expect(windows[1].dead).toBe(true)
+  expect(native.authorizeWorker).not.toHaveBeenCalled()
+})
+
+it('returns the cropped cursor-free PNG directly without a worker or second encoding', async () => {
+  const signal = new AbortController().signal
+  const selection = engine.select('screenshot',signal,false)
+  windows[0].commands.get('ready')!(1)
+  await new Promise<void>(resolve => setImmediate(resolve))
+  expect(native.captureThumbnail).not.toHaveBeenCalled()
+  windows[0].choose(region.rect)
+  await selection
+  const bytes = Uint8Array.of(137,80,78,71,13,10,26,10)
+  native.captureThumbnail.mockResolvedValueOnce(bytes)
+  await expect(engine.screenshot(region,{includeCursor:false},signal)).resolves.toBe(bytes)
+  expect(native.captureThumbnail).toHaveBeenCalledOnce()
+  expect(windows).toHaveLength(1)
+  expect(native.authorizeWorker).not.toHaveBeenCalled()
+})
+
+it.each(['abort','display','timeout'])('stops waiting for a cursor-free capture on %s', async reason => {
+  vi.useFakeTimers()
+  const controller = new AbortController()
+  native.captureThumbnail.mockReturnValueOnce(new Promise(() => {}))
+  const shot = engine.screenshot(region,{includeCursor:false},controller.signal)
+  const rejection = expect(shot).rejects.toThrow()
+  if (reason !== 'abort') await vi.advanceTimersByTimeAsync(40)
+  if (reason === 'abort') controller.abort()
+  else if (reason === 'display') {
+    native.checkRegion.mockImplementation(() => { throw Error('Display changed') })
+    screen.emit('display-metrics-changed')
+  } else await vi.advanceTimersByTimeAsync(45000)
+  await rejection
+  expect(screen.listenerCount('display-removed')).toBe(0)
+  expect(screen.listenerCount('display-metrics-changed')).toBe(0)
+  expect(vi.getTimerCount()).toBe(0)
+})
+
+it('allows the desktop to repaint after hiding the selector before a cursor-free read', async () => {
+  vi.useFakeTimers()
+  const bytes = Uint8Array.of(137,80,78,71,13,10,26,10)
+  native.captureThumbnail.mockResolvedValueOnce(bytes)
+  const shot = engine.screenshot(region,{includeCursor:false},new AbortController().signal)
+  expect(native.captureThumbnail).not.toHaveBeenCalled()
+  await vi.advanceTimersByTimeAsync(40)
+  await expect(shot).resolves.toBe(bytes)
 })

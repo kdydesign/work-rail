@@ -84,7 +84,22 @@ async function source(region: CaptureRegion, preview: boolean) {
   return selected
 }
 
-export function authorizeWorker(win: BrowserWindow, options: EngineOptions, region: CaptureRegion, includeCursor: boolean, screenshot: boolean) {
+// Cursor-free captures already have a native preview. Crop it once before
+// encoding so the complete display never crosses the renderer boundary.
+export async function captureThumbnail(region: CaptureRegion) {
+  const {thumbnail} = await source(region, true)
+  checkRegion(region)
+  if (thumbnail.isEmpty()) throw new Error('Desktop preview unavailable')
+  const size = thumbnail.getSize()
+  const {rect, displayBounds} = region
+  const scaleX = size.width / displayBounds.width, scaleY = size.height / displayBounds.height
+  const left = Math.round(rect.x * scaleX), top = Math.round(rect.y * scaleY)
+  const right = Math.round((rect.x + rect.width) * scaleX), bottom = Math.round((rect.y + rect.height) * scaleY)
+  const cropped = thumbnail.crop({x:left, y:top, width:right - left, height:bottom - top})
+  return cropped.toPNG({scaleFactor:Math.max(...cropped.getScaleFactors(), 1)})
+}
+
+export function authorizeWorker(win: BrowserWindow, options: EngineOptions, region: CaptureRegion, includeCursor: boolean) {
   const ses = session.fromPartition(partition)
   const trusted = () => !win.isDestroyed() && win.webContents.getURL() === options.rendererUrl
   ses.setPermissionCheckHandler((contents, permission, _origin, details) =>
@@ -105,18 +120,10 @@ export function authorizeWorker(win: BrowserWindow, options: EngineOptions, regi
   if (!includeCursor) {
     let inFlight = false
     handle(win, options, 'thumbnail', async () => {
-      if ((!granted && !screenshot) || inFlight) throw new Error('Invalid capture state')
+      if (!granted || inFlight) throw new Error('Invalid capture state')
       inFlight = true
       try {
-        const {thumbnail} = await source(region, true)
-        if (thumbnail.isEmpty()) throw new Error('Desktop preview unavailable')
-        const size = thumbnail.getSize()
-        const {rect, displayBounds} = region
-        const scaleX = size.width / displayBounds.width, scaleY = size.height / displayBounds.height
-        const left = Math.round(rect.x * scaleX), top = Math.round(rect.y * scaleY)
-        const right = Math.round((rect.x + rect.width) * scaleX), bottom = Math.round((rect.y + rect.height) * scaleY)
-        const cropped = thumbnail.crop({x:left, y:top, width:right - left, height:bottom - top})
-        return cropped.toPNG({scaleFactor:Math.max(...cropped.getScaleFactors(), 1)})
+        return await captureThumbnail(region)
       } finally { inFlight = false }
     })
   }

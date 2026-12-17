@@ -71,7 +71,6 @@ export function createWorker(config: WorkerConfig, bridge: CaptureEngineBridge) 
   }
   async function begin() {
     // Calling this function from main with user activation authorizes only the display selected in the overlay.
-    if (config.action === 'screenshot' && !encoding.includeCursor) { await sample(true); return }
     const {displayBounds, scaleFactor} = region
     const constraints = {
       width: {ideal: Math.round(displayBounds.width * scaleFactor)},
