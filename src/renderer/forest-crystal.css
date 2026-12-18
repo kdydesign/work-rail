@@ -69,7 +69,7 @@ html, body { background: transparent; }
 .gantt-name .color-dot, .project-list-row > .color-dot { border-radius: 50%; background-image: radial-gradient(circle at 28% 22%, #ffffffb3, transparent 45%), linear-gradient(transparent,#0003); box-shadow: inset 0 1px 1px #fff9, 0 1px 2px #143c3240; }
 .gantt-navigation { background: transparent; padding: 10px 16px; border-top: 1px solid var(--border); }
 .gantt-navigation input { accent-color: var(--accent); }
-.gantt-bar, .calendar-bar {
+.calendar-bar {
   border-radius: 8px;
   border-top: 1px solid #ffffffa6;
   border-right: 1px solid color-mix(in srgb, currentColor 18%, transparent);
@@ -77,8 +77,60 @@ html, body { background: transparent; }
   background-image: linear-gradient(180deg,#ffffff88,#ffffff55 45%,#ffffff66);
   box-shadow: inset 0 1px 0 #ffffff45, 0 2px 3px #153f3020;
 }
-[data-theme="dark"] .gantt-bar, [data-theme="dark"] .calendar-bar { border-top-color:#dce4ed4d; background-image:linear-gradient(180deg,#171a2088,#171a2096 55%,#171a20a6); }
-.gantt-bar:hover:enabled, .calendar-bar:hover:enabled { filter: brightness(1.04); }
+[data-theme="dark"] .calendar-bar { border-top-color:#dce4ed4d; background-image:linear-gradient(180deg,#171a2088,#171a2096 55%,#171a20a6); }
+.calendar-bar:hover:enabled { filter: brightness(1.04); }
+/* Keep the full date hit area, with a 24px painted bar inside it. */
+.gantt-track .gantt-bar {
+  border: solid transparent;
+  border-width: 2px 0;
+  border-radius: 6px;
+  padding: 0;
+  overflow: visible;
+  background-image: none;
+  background-clip: padding-box;
+  box-shadow: none;
+  isolation: isolate;
+}
+.gantt-track .gantt-bar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 5px;
+  background-color: rgb(30 33 36 / 56%);
+  border: 1px solid color-mix(in srgb, var(--bar-color) 56%, #43484c);
+  box-shadow: inset 3px 0 var(--bar-color);
+  pointer-events: none;
+}
+.gantt-track .gantt-bar:hover:enabled { filter: none; }
+.gantt-track .gantt-bar:is(:hover:enabled, :focus-visible)::before {
+  background-color: rgb(30 33 36 / 44%);
+  border-color: color-mix(in srgb, var(--bar-color) 72%, white);
+}
+.gantt-bar-label {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  left: 9px;
+  width: max-content;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 18px;
+  font-weight: 500;
+}
+.gantt-bar-label[data-side="right"] { left: calc(100% + 7px); }
+.gantt-bar-label[data-side="left"] { left: auto; right: calc(100% + 7px); }
+.gantt-track .gantt-bar .resize-handle { z-index: 1; top: -2px; bottom: -2px; }
+.gantt-track .gantt-bar:hover .resize-handle { background: transparent; }
+.gantt-bar:is(:hover, :focus-visible) .resize-handle::after {
+  content: "";
+  position: absolute;
+  inset: 8px auto 8px 50%;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--text);
+  pointer-events: none;
+}
 .calendar-top { border-radius: 0; }
 .calendar-top { background: transparent; backdrop-filter: blur(var(--glass-blur)); }
 .workrail-node-table thead, .workrail-node-installed h3 {

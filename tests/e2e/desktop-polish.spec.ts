@@ -97,3 +97,45 @@ test('calendar title, navigation and weekdays stick together and navigation stil
   await p.locator('.calendar').getByRole('button', { name: '달력 다음 달', exact: true }).click();
   await expect(p.locator('.calendar h2')).toHaveText('2026-12 월간 달력');
 });
+
+test('Gantt shows a short label beside its dates and switches sides at the viewport edge', async ({desktop:{page}},info)=>{
+  const date=page.getByLabel('선택 날짜',{exact:true})
+  await date.fill('2026-12-01')
+  await date.press('Enter')
+  const bar=page.locator('[data-bar="3"]')
+  const label=bar.locator('.gantt-bar-label')
+  await expect(bar).toHaveAttribute('data-days','1')
+  await expect(bar).toHaveCSS('background-image','none')
+  await expect(label).toHaveText('운영 배포')
+  for(const [width,side] of [[1360,'right'],[820,'left']] as const){
+    await page.setViewportSize({width,height:800})
+    await expect(label).toHaveAttribute('data-side',side)
+    const rect=(await bar.boundingBox())!, text=(await label.boundingBox())!
+    expect(rect.width).toBeCloseTo(28,0)
+    expect(side==='right'?text.x-rect.x-rect.width:rect.x-text.x-text.width).toBeGreaterThan(0)
+    expect(await label.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true)
+    await expect(bar.locator('[data-resize]')).toHaveCount(2)
+    await page.screenshot({path:info.outputPath('gantt-'+side+'.png')})
+  }
+  await label.click()
+  await expect(page.getByLabel('일정 이름',{exact:true})).toHaveValue('운영 배포')
+})
+
+test('recomputes a one-day label after renaming it in the monthly calendar', async ({desktop:{page}}) => {
+  await page.setViewportSize({width:1360,height:800})
+  const date = page.getByLabel('선택 날짜',{exact:true})
+  await date.fill('2026-12-01')
+  await date.press('Enter')
+  const label = page.locator('[data-bar="3"] .gantt-bar-label')
+  await expect(label).toHaveAttribute('data-side','right')
+  await page.getByRole('button',{name:'달력',exact:true}).click()
+  await page.locator('.calendar [data-segment="3"]').click()
+  await page.getByLabel('일정 이름',{exact:true}).fill('운영 서버 배포 검증')
+  await page.getByRole('button',{name:'저장',exact:true}).click()
+  await page.getByRole('alertdialog').getByRole('button',{name:'변경',exact:true}).click()
+  await expect(page.locator('.calendar [data-segment="3"]')).toContainText('운영 서버 배포 검증')
+  await page.getByRole('button',{name:'간트',exact:true}).click()
+  await expect(label).toHaveText('운영 서버 배포 검증')
+  await expect(label).toHaveAttribute('data-side','right')
+  expect(await label.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true)
+})

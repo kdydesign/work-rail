@@ -21,11 +21,19 @@ WorkRail 2.4.0부터 Home, PlanRail, NodeRail, TermRail, PostRail, DeviceRail, F
 | --- | --- |
 | `flat` | 기본. 도구 아이콘, 화면 전환, 설정, 취소. 평소에는 배경·테두리를 감추고 가리킬 때 배경을 표시 |
 | `soft` | 목록에서 반복할 수 있는 사용·실행·SSH 열기·연결. 설치가 필요한 경우에만 보조형의 `outline` 변형을 사용 |
-| `solid` | 작업 영역마다 가장 중요한 하나의 동작. 저장, 보내기, 장비 등록, NodeRail 열기 |
+| `solid` | 작업 영역마다 가장 중요한 하나의 동작. 저장, 보내기, 장비 등록 |
 
 - 목록은 `size="compact"` 26px, 일반 도구는 `standard` 32px, 큰 작업은 `large` 40px을 최소 높이로 쓴다. 아이콘 전용은 `iconOnly`와 접근 가능한 이름을 지정하고 14·16·19px 아이콘을 사용한다. 캡처처럼 넓은 조작 영역은 더 크게 쓸 수 있다.
 - 위험한 동작에는 `tone="danger"`를 더한다. 편집 중 삭제 진입은 플랫, 삭제 확인은 강조형이다. Radix에서 요소 자체를 유지해야 할 때는 `data-wr-variant`, `data-wr-tone`을 사용한다. 키보드 초점은 2px로 표시한다.
 - [NodeRail과 Home 버전 작업](../../src/renderer/workrail/NodeVersionControls.tsx)은 같은 작업 열을 사용한다. **사용**은 민트 면과 전환 아이콘, **설치**는 투명 배경·회색 테두리와 다운로드 아이콘을 쓰며 최소 너비는 76px이다. **사용 중**은 체크 표시가 있는 읽기 전용 배지다.
+
+- Home에서 다른 메뉴를 여는 동작은 [HomeWidgetFooter](../../src/renderer/workrail/HomeWidget.tsx)를 사용한다. 가는 구분선 아래 오른쪽에 민트색 문구와 오른쪽 화살표를 두고, 전체 일정을 여는 경우에는 목적지를 구체적으로 표시한다.
+
+## Home 위젯과 간트 차트
+
+- [위젯별 크기](../../src/renderer/workrail/homeLayout.ts)의 가로 단위는 20열 중 한 열이고 세로 단위는 기본 높이 256px의 4분의 1인 64px이다. 각 위젯의 기본값과 상하한은 `widgetBounds`에 둔다. 영역 캡처는 기본 3칸이며 높이가 넉넉한 창에서는 FileRail 서버가 아래쪽 여유를 활용한다.
+- [Home 배치](../../src/renderer/workrail/HomeGrid.tsx)는 저장한 순서를 따른다. 옆 위젯의 크기를 유지하고, 공간이 모자라면 다음 줄로 옮긴다. 너비 1160px 미만에서는 높이만 조절한다. 예전 배치의 크기는 조절한 방향만 격자에 맞춘다.
+- [간트 막대](../../src/renderer/components/GanttView.tsx)는 프로젝트 색을 반투명하게 채우고 시작점에 3px 색선을 둔다. 표시 높이는 24px이고 클릭 영역은 28px이다. 이름 때문에 기간을 늘리지 않는다. 짧은 막대는 오른쪽에 이름을 두고, 오른쪽이 좁으면 더 넓은 왼쪽을 활용한다.
 
 ## 배지
 

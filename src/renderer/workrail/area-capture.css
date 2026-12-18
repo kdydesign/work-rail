@@ -1,4 +1,3 @@
-.home-tile[data-kind="capture"]:not([data-height]) { align-self: start; }
 .capture-widget {
   container-type: inline-size;
   display: flex;

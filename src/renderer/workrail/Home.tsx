@@ -113,7 +113,7 @@ export function Home({ fileWidgetRef, onFileEditChange, showPlan = true, showNod
           )}
           {phase === 'ready' && today.length === 0 && <p className="workrail-muted">{tr("오늘의 일정이 없습니다.")}</p>}
           {today.length > maxSchedules && <p className="workrail-muted">{tr("오늘 일정 {0}개 중 처음 {1}개를 표시합니다.", today.length, maxSchedules)}</p>}
-          <ActionButton variant="solid" className="workrail-control workrail-home-plan-link" onClick={onPlanrail}>{tr("PlanRail에서 전체 일정 보기")}</ActionButton>
+          <HomeWidgetFooter tool="planrail" label={tr("PlanRail에서 전체 일정 보기")} onOpen={onPlanrail}/>
         </section>,
         environment:showNode && <section className="workrail-surface workrail-home-node" aria-labelledby="workrail-home-node-heading">
           <HomeWidgetHeader className="workrail-card-heading" heading={<h3 id="workrail-home-node-heading">{tr("내 개발 환경")}</h3>}>
@@ -143,7 +143,7 @@ export function Home({ fileWidgetRef, onFileEditChange, showPlan = true, showNod
               {ready && !!state?.conflicts.length && <p className="workrail-note">{tr("Node 환경 충돌 {0}건을 확인해 주세요.", state.conflicts.length)}</p>}
             </>
           )}
-          <ActionButton variant="solid" className="workrail-control workrail-home-node-link" onClick={() => onNode('overview')}>{tr("NodeRail 열기")}</ActionButton>
+          <HomeWidgetFooter tool="node" onOpen={() => onNode('overview')}/>
         </section>,
         sharing:showPlan && <SharingWidget onOpen={onPlanrail} sharing={sharing} error={sharingError} onSettings={onSettings} version={version}/>,
         node:showNode && <HomeNodeWidget node={node} inventory={inventory} working={working} onNode={onNode}/>,

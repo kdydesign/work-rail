@@ -314,7 +314,7 @@ test('keeps the current panel in place during a manual inspection and exposes ke
   expect(await box(panel)).toEqual(panelBounds)
 })
 
-test('matches Home card heights while keeping PlanRail status fit to its contents', async ({ desktop }, info) => {
+test('aligns Home cards and uses the shared right-aligned navigation footer', async ({ desktop }, info) => {
   const { page } = desktop
   await page.setViewportSize({ width: 1440, height: 900 })
   await showWindowsNode(desktop)
@@ -335,9 +335,19 @@ test('matches Home card heights while keeping PlanRail status fit to its content
   expect(Math.abs(scheduleBounds.x + scheduleBounds.width - postBounds.x - postBounds.width)).toBeLessThanOrEqual(1)
   expect(statusBounds.width).toBeLessThanOrEqual(400)
   expect(statusBounds.width).toBeLessThan(gridBounds.width / 2)
-  expect(statusBounds.height).toBeLessThan(devBounds.height)
-  expect(buttonBounds.width).toBeGreaterThan(devBounds.width * .85)
-  expect(Math.abs(buttonBounds.x + buttonBounds.width / 2 - devBounds.x - devBounds.width / 2)).toBeLessThanOrEqual(1)
+  expect(statusBounds.height).toBe(256)
+  expect(devBounds.height).toBe(256)
+  expect(buttonBounds.width).toBeLessThan(devBounds.width / 2)
+  const sample = status.locator('.workrail-widget-open')
+  for (const card of [today,development]) {
+    const link = card.locator('.workrail-widget-open')
+    const [footer, action] = await Promise.all([box(card.locator('.workrail-widget-meta')),box(link)])
+    expect(action.x + action.width).toBeCloseTo(footer.x + footer.width, 0)
+    for (const prop of ['color','font-size','background-color']) {
+      await expect(link).toHaveCSS(prop,await sample.evaluate((el,p)=>getComputedStyle(el).getPropertyValue(p),prop))
+    }
+    await expect(link.locator('svg')).toBeVisible()
+  }
   await page.screenshot({ path: info.outputPath('home-presentation.png') })
 
   await page.setViewportSize({ width: 600, height: 760 })
@@ -580,6 +590,19 @@ test('keeps the compact dashboard and real status controls legible in dark, ligh
   const sharedSchedule = main.getByRole('region', { name: '오늘의 일정' }).getByRole('listitem')
     .filter({ has: page.getByText(today.schedules[0].name, { exact: true }) })
   await expect(sharedSchedule.getByText('공유', { exact: true })).toHaveAttribute('data-badge', 'shared')
+  // Simulate the space taken by a wrapped sync error and an offline notice on the shortest tile.
+  const visibleListHeight = await main.locator('.workrail-schedule-list').evaluate(list => {
+    const tile = list.closest<HTMLElement>('.home-tile')!
+    const notice = document.createElement('div')
+    notice.style.minHeight = '132px'
+    list.before(notice)
+    tile.style.height = '192px'
+    const height = list.clientHeight
+    notice.remove()
+    tile.style.removeProperty('height')
+    return height
+  })
+  expect(visibleListHeight).toBeGreaterThanOrEqual(56)
   await expect(status.getByText('공유 제공 중')).toBeVisible()
   await expect(status.getByRole('button', { name: '외 1명' })).toBeVisible()
   const widget = main.getByRole('region', { name: 'Node 작업' })
@@ -600,7 +623,7 @@ test('keeps the compact dashboard and real status controls legible in dark, ligh
   const active = menu.getByRole('button', { name: 'Home' })
   const cta = main.getByRole('region', {name:'내 개발 환경'}).getByRole('button', { name: 'NodeRail 열기' })
   await expect(cta).toHaveCSS('background-image', await active.evaluate(element => getComputedStyle(element).backgroundImage))
-  await expect(cta).toHaveCSS('background-color', 'rgb(105, 191, 180)')
+  await expect(cta).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
   await expect(active).toHaveCSS('background-color', 'rgba(105, 191, 180, 0.14)')
   const number = main.getByRole('region', { name: '내 개발 환경' }).getByText('24.22.3')
   await expect(number).toHaveCSS('font-family', await main.evaluate(element => getComputedStyle(element).fontFamily))
@@ -812,4 +835,68 @@ test('copies the Windows install history without diagnostic screen paths', async
   const panel = node.getByRole('region', { name: '작업 로그' })
   await expect(panel.getByRole('alert')).toHaveText(error.message)
   await panel.screenshot({ path: info.outputPath('node-log-help.png') })
+})
+
+test('Home snaps to 20 columns, wraps in order and leaves neighbouring sizes intact', async ({desktop:{page}},info)=>{
+  await page.setViewportSize({width:1440,height:960})
+  await page.getByRole('button',{name:'위젯 편집',exact:true}).click()
+  const tile = (id:string) => page.locator('.home-tile[data-widget="'+id+'"]')
+  const today = tile('today'), env = tile('environment')
+  const handle = today.locator('.home-resize')
+  const [first,second,grid] = await Promise.all([box(today),box(env),box(page.locator('.workrail-home-grid'))])
+  const step = (grid.width + 12) / 20
+  expect(second.y).toBe(first.y)
+  const grip = await box(handle)
+  const x = grip.x+grip.width/2, y = grip.y+grip.height/2
+  await page.mouse.move(x,y)
+  await page.mouse.down()
+  await page.mouse.move(x+step*.4,y+30)
+  expect(await box(today)).toEqual(first)
+  await page.mouse.move(x+step*.8,y+41)
+  await expect(today.locator('.home-size-preview')).toHaveText('14 / 20칸 · 320px')
+  await expect(page.locator('.home-size-hint')).toHaveText('오늘의 일정 · 8–15칸 · 192–512px')
+  expect((await box(today)).width).toBeCloseTo(first.width+step,0)
+  expect((await box(today)).height).toBe(first.height+64)
+  expect((await box(env)).y).toBeGreaterThan(first.y+first.height)
+  expect((await box(env)).x).toBe(first.x)
+  await page.screenshot({path:info.outputPath('home-snap.png')})
+  await page.mouse.up()
+  await expect(today.locator('.home-size-preview')).toHaveCount(0)
+  expect((await box(env)).width).toBeCloseTo(second.width,0)
+  expect((await box(env)).height).toBe(second.height)
+  await handle.press('ArrowLeft')
+  await handle.press('ArrowUp')
+  expect(await box(today)).toEqual(first)
+  expect(await box(env)).toEqual(second)
+  await page.mouse.move(x,y)
+  await page.mouse.down()
+  await page.mouse.move(x + step,y + 64)
+  await page.keyboard.press('Escape')
+  await page.mouse.up()
+  expect(await box(today)).toEqual(first)
+  expect(await box(env)).toEqual(second)
+  await page.setViewportSize({width:900,height:800})
+  const narrow=await box(today)
+  await expect(handle).toHaveCSS('cursor','ns-resize')
+  await expect(handle).toHaveAttribute('title','위아래 방향키로 높이를 조절합니다.')
+  await handle.press('ArrowRight')
+  expect((await box(today)).width).toBe(narrow.width)
+  await page.setViewportSize({width:1440,height:960})
+  expect(await box(env)).toEqual(second)
+})
+
+test('allows the rightmost widget to grow by dragging to the screen edge', async ({desktop:{page}}) => {
+  const width = 1920
+  await page.setViewportSize({width, height:1080})
+  await page.getByRole('button',{name:'위젯 편집',exact:true}).click()
+  const environment = page.locator('.home-tile[data-widget="environment"]')
+  const before = await box(environment)
+  const handle = await box(environment.locator('.home-resize'))
+  const y = handle.y + handle.height / 2
+  await page.mouse.move(handle.x + handle.width / 2,y)
+  await page.mouse.down()
+  await page.mouse.move(width - 1,y)
+  await page.mouse.up()
+  expect((await box(environment)).width).toBeGreaterThan(before.width)
+  expect((await box(environment)).height).toBe(before.height)
 })

@@ -19,11 +19,11 @@ export function HomeWidgetHeading({ tool, id, children }: { tool: WidgetTool; id
   </HomeWidgetHeader>
 }
 
-export function HomeWidgetFooter({ tool, onOpen, children }: { tool: WidgetTool; onOpen: () => void; children?: ReactNode }) {
+export function HomeWidgetFooter({ tool, label, onOpen, children }: { tool: WidgetTool; label?: string; onOpen: () => void; children?: ReactNode }) {
   return <div className="workrail-widget-meta">
     {children && <span>{children}</span>}
     <button type="button" className="workrail-link workrail-widget-open" onClick={onOpen}>
-      {tr("{0} 열기", widgets[tool].menu)}<ChevronRight size={12} aria-hidden="true"/>
+      {label ?? tr("{0} 열기", widgets[tool].menu)}<ChevronRight size={12} aria-hidden="true"/>
     </button>
   </div>
 }

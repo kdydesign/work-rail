@@ -481,6 +481,8 @@ test('uploads operating-system files from the Home widget and confirms remote de
   await mkdir(join(folder, 'assets'))
   await writeFile(join(folder, 'README.md'), 'Release notes')
   await writeFile(join(folder, 'manifest.json'), '{}')
+  // Keep the remote list scrollable at the default four-step widget height.
+  for (let i = 0; i < 10; i++) await writeFile(join(folder, 'notes-' + i + '.txt'), '')
   const server = await startFileRailServer(remote)
   try {
     await page.setViewportSize({width:1707, height:719})
@@ -492,6 +494,7 @@ test('uploads operating-system files from the Home widget and confirms remote de
     await dock.getByRole('button', {name:'Home', exact:true}).click()
     const picker = widget.getByRole('combobox')
     const serverOption = page.getByRole('listbox', {name:'등록된 서버 선택'}).getByRole('option', {name:'배포 서버'})
+    await widget.scrollIntoViewIfNeeded()
     const pickerBounds = await bounds(picker)
     await picker.click()
     await serverOption.click()

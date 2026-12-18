@@ -1,5 +1,9 @@
 # 진행 상태
 
+2026-12-18 **WorkRail 2.4.0 · 간트와 Home.** [적용 계획](../superpowers/plans/2026-12-18-planrail-home.md)에 따라 간트에 프로젝트 색의 반투명 막대를 적용했다. 짧은 일정의 이름은 옆에 표시하며 월간 달력에서 이름을 바꿔도 간트로 돌아올 때 다시 배치한다. Home의 두 이동 버튼은 위젯 하단 공통 링크를 쓴다. [위젯 편집](../design/shared-controls.md#home-위젯과-간트-차트)은 20열·64px 단위로 조절한다. 공간이 부족하면 옆 위젯의 크기를 유지한 채 다음 줄로 넘긴다. 기존 배치는 사용자가 바꾸는 축만 격자에 맞춘다.
+
+`84c4c11` 기반 변경 작업 트리에서 Linux x64, Node 24.22.1과 일회성 프로필로 검증했다. 집중 UI 20건과 Electron 16건을 통과했다. 전체 검사 중 DeviceRail 매크로 확인창을 다시 열어 초점을 읽을 때 Electron 연결이 끊긴 사례가 있었다. 별도 10회 중 1회 재현됐으며 종료 로그를 켠 이전 코드 15회와 변경 코드 25회는 모두 통과했다. 원인은 확정하지 못했다. DeviceRail 제품 코드를 변경하지 않고 전체 검사를 다시 실행해 `verify:app` 7단계를 통과했다. 릴리즈 46건, 세 시간대별 단위 1,234건(각 8건 제외), UI 675건, 네이티브 106건, Electron 189건을 확인했다. Windows 전용 녹화 1건은 Linux에서 제외했다. 설치본 검사는 [Application 워크플로](https://github.com/kdydesign/work-rail/actions/workflows/app.yml)에서 확인한다.
+
 2026-12-18 **WorkRail 2.4.0 · 좁은 설정 창에서 마지막 탭 잘림 수정.** [Windows 검사](https://github.com/kdydesign/work-rail/actions/runs/50204606846/job/154833899031)에서 640×400 창으로 긴 탭을 표시하고 End 키로 이동하면 메뉴 탭의 99.48%만 보였다. 글꼴에 따라 탭 너비가 소수점 단위가 될 때 스크롤 끝에서 일부가 잘렸다. [공통 탭](../../src/renderer/components/tabs-calendar.css) 양쪽에 1px씩 실제 여백을 두고 [다국어 화면 검사](../../tests/e2e/locale-layout.spec.ts)에 0.25·0.5·0.75px 오프셋을 추가했다. 첫 탭과 마지막 탭의 초점 및 100% 노출 기준을 유지한다.
 
 `26cc993` 기반 변경 작업 트리에서 Linux x64, Node 24.22.1과 일회성 프로필로 확인했다. 수정 전에는 같은 검사에서 오른쪽 끝이 잘렸고 수정 후 3회 연속 통과했다. `verify:app`의 일곱 단계가 통과했다. Electron은 185건을 통과했고 Windows 전용 녹화 1건은 제외됐다. Windows 설치 파일 생성 결과는 해당 커밋의 [Application 실행 기록](https://github.com/kdydesign/work-rail/actions/workflows/app.yml)에서 확인한다.

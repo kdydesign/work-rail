@@ -4,7 +4,7 @@ import {HomeWidgetEditContext, type HomeWidgetEdit} from '../../src/renderer/wor
 import {HomeWidgetHeading} from '../../src/renderer/workrail/HomeWidget'
 import {fireEvent, render, screen, within} from '@testing-library/react'
 import {afterEach, expect, it, vi} from 'vitest'
-import {layoutKey, readLayout} from '../../src/renderer/workrail/homeLayout'
+import {layoutKey, readLayout, resizeWidget, widgetBounds, widgetOrder, widgetColumns, homeRowStep} from '../../src/renderer/workrail/homeLayout'
 import {Home} from '../../src/renderer/workrail/Home'
 import {useNodeManagement} from '../../src/renderer/workrail/useNodeManagement'
 import {TooltipProvider} from '../../src/renderer/components/ui/tooltip'
@@ -25,7 +25,7 @@ function Dashboard({showPlan = true, host}: {showPlan?: boolean; host?: (element
 }
 const button = (name: string) => screen.getByRole('button', {name})
 const titles = () => screen.getAllByRole('region').map(region => region.querySelector('h3')?.textContent)
-afterEach(() => localStorage.clear())
+afterEach(() => { localStorage.clear(); vi.unstubAllGlobals() })
 
 it('places the move and remove controls on the title row and keeps header actions outside the drag target', () => {
   render(<Dashboard/>)
@@ -78,6 +78,7 @@ it('excludes disabled menus from the editor and restores the previous choice aft
 })
 
 it('persists keyboard resizing independently on both axes and restores automatic sizes', () => {
+  vi.stubGlobal('innerWidth',1440)
   const view = render(<Dashboard/>)
   fireEvent.click(button('위젯 편집'))
   const resize = button('오늘의 일정 크기 조절')
@@ -85,12 +86,12 @@ it('persists keyboard resizing independently on both axes and restores automatic
   fireEvent.keyDown(resize, {key:'ArrowDown'})
   const tile = screen.getByRole('region', {name:'오늘의 일정'}).parentElement!
   expect(tile.style.getPropertyValue('--tile-width')).toBe('0.6')
-  expect(tile.style.height).toBe('96px')
+  expect(tile.style.height).toBe('320px')
   view.rerender(<></>)
   view.rerender(<Dashboard/>)
   const restored = screen.getByRole('region', {name:'오늘의 일정'}).parentElement!
   expect(restored.style.getPropertyValue('--tile-width')).toBe('0.6')
-  expect(restored.style.height).toBe('96px')
+  expect(restored.style.height).toBe('320px')
   fireEvent.click(button('위젯 편집'))
   fireEvent.click(button('기본 배치 복원'))
   expect(restored.style.height).toBe('')
@@ -122,6 +123,7 @@ it('reports a failed storage write and retains the last saved layout', () => {
 })
 
 it('retains the FileRail portal host across edit, reorder and resize and detaches it on removal', () => {
+  vi.stubGlobal('innerWidth',1440)
   const host = vi.fn()
   render(<Dashboard host={host}/>)
   const slot = host.mock.calls[0][0]
@@ -153,4 +155,56 @@ it('inserts capture before a hidden FileRail once while preserving a saved 2.1 l
   render(<Dashboard host={noop}/>)
   expect(screen.getByRole('region', {name:'영역 캡처'})).toBeVisible()
   expect(screen.queryByRole('region', {name:'FileRail 서버'})).toBeNull()
+})
+
+
+it('keeps existing sizes until an axis is adjusted, and never changes a neighbour', () => {
+  vi.stubGlobal('innerWidth',1440)
+  const sizes = {today:{width:67,height:287}, environment:{width:33,height:287}}
+  localStorage.setItem(layoutKey, JSON.stringify({sizes}))
+  render(<Dashboard/>)
+  fireEvent.click(button('위젯 편집'))
+  expect(readLayout().sizes).toEqual(sizes)
+  const h = button('오늘의 일정 크기 조절')
+  fireEvent.keyDown(h, {key:'ArrowRight'})
+  expect(readLayout().sizes).toEqual({...sizes, today:{width:70,height:287}})
+  fireEvent.keyDown(h, {key:'ArrowDown'})
+  expect(readLayout().sizes).toEqual({...sizes, today:{width:70,height:320}})
+  for (let i=0; i<6; i++) fireEvent.keyDown(h, {key:'ArrowRight'})
+  expect(readLayout().sizes.today).toEqual({width:75,height:320})
+})
+
+it('uses the common Home footer on both primary widgets', () => {
+  render(<Dashboard/>)
+  for (const name of ['PlanRail에서 전체 일정 보기', 'NodeRail 열기']) {
+    const link = screen.getAllByRole('button',{name})[0]
+    expect(link).toHaveClass('workrail-widget-open')
+    expect(link.closest('.workrail-widget-meta')).toBeTruthy()
+    expect(link.querySelector('svg')).toHaveAttribute('aria-hidden','true')
+  }
+})
+
+it('limits each widget independently on both axes and keeps off-grid numbers when a drag returns to the origin', () => {
+  for (const id of widgetOrder) {
+    const {minColumns,maxColumns,minRows,maxRows,rows} = widgetBounds[id]
+    const height = rows * homeRowStep
+    const min = resizeWidget(id, undefined, height, -100, -100)
+    const max = resizeWidget(id, undefined, height, 100, 100)
+    expect(widgetColumns(id,min)).toBe(minColumns)
+    expect(widgetColumns(id,max)).toBe(maxColumns)
+    expect(min.height ?? height).toBe(minRows * homeRowStep)
+    expect(max.height ?? height).toBe(maxRows * homeRowStep)
+  }
+  const old = {width:63.1, height:285}
+  expect(resizeWidget('today',old,old.height,-1,-1)).toEqual({width:60,height:256})
+  expect(resizeWidget('today',old,old.height,0,0)).toEqual(old)
+})
+
+it('keeps legacy sizes beyond a limit when the key would move farther out', () => {
+  const large = {width:90, height:640}
+  const small = {width:15, height:96}
+  expect(resizeWidget('today',large,640,1,1)).toEqual(large)
+  expect(resizeWidget('today',small,96,-1,-1)).toEqual(small)
+  expect(resizeWidget('today',large,640,-1,-1)).toEqual({width:75,height:512})
+  expect(resizeWidget('today',small,96,1,1)).toEqual({width:40,height:192})
 })

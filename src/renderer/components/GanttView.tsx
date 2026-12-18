@@ -8,6 +8,7 @@ import {
   useRef,
   useLayoutEffect,
   useImperativeHandle,
+  type CSSProperties,
   type Ref,
 } from "react";
 import type {
@@ -32,6 +33,26 @@ import {holidayName,namedHoliday} from "../../domain/holidays";
 import type {HolidayCalendar} from "../../shared/holidays";
 import { GanttNavigation } from "./GanttNavigation";
 import {IconButton} from './Icon';
+
+/** Measure the rendered text once per name. Panning only changes the available space. */
+function BarLabel({text, width, before, after}: {
+  text: string; width: number; before: number; after: number
+}) {
+  const label = useRef<HTMLSpanElement>(null)
+  const [needed, setNeeded] = useState(0)
+  useLayoutEffect(() => {
+    setNeeded(label.current!.scrollWidth)
+  }, [text])
+  const room = Math.max(0, width - 18)
+  const outside = Math.max(before, after) - 7
+  const side = needed > room && outside > room
+    ? (after >= needed + 7 || after >= before ? 'right' : 'left')
+    : undefined
+  const available = side === 'left' ? before - 7 : side === 'right' ? after - 7 : room
+  return <span ref={label} className="gantt-bar-label" data-side={side}
+    style={{maxWidth: available}}>{text}</span>
+}
+
 export interface GanttHandle {
   focusItem(key: string): boolean;
 }
@@ -533,12 +554,13 @@ export function GanttView({
                           left: left - x,
                           width: right - left,
                           backgroundColor: `color-mix(in srgb, ${r.project.color} var(--schedule-tint, 50%), transparent)`,
-                          borderLeftColor: r.project.color,
+                          "--bar-color": r.project.color,
                           color: "var(--text)",
-                        }}
+                        } as CSSProperties}
                       >
                         {left === rect!.x && <span className="resize-handle start" data-resize="start" aria-hidden="true" onPointerDown={e=>drag.begin(e,s,"start")}/>}
-                        {r.label}
+                        {/* A hidden tab or monthly view has zero text metrics. Measure on return. */}
+                        {active && interactive && <BarLabel text={r.label} width={right-left} before={left-x} after={size.width-(right-x)} />}
                         {right === rect!.x+rect!.width && <span className="resize-handle end" data-resize="end" aria-hidden="true" onPointerDown={e=>drag.begin(e,s,"end")}/>}
                       </button>
                     )}

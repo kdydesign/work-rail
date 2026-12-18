@@ -129,9 +129,11 @@ test('registers a device, observes independent services, opens a favorite and an
       const bounds = await summaries.evaluate(grid => {
         const children = Array.from(grid.querySelectorAll('[data-kind="summary"]'), item=>item.getBoundingClientRect())
         const box = grid.getBoundingClientRect()
+        // Each span includes internal gaps. Measure the pitch of the 20 equal columns.
+        const gap = parseFloat(getComputedStyle(grid).columnGap)
         return {columns:children.filter(c=>c.y===children[0].y).length,
           end:box.right-children[children.length-1].right,
-          shares:children.map(c=>c.width/(box.width-3*parseFloat(getComputedStyle(grid).columnGap)))}
+          shares:children.map(c=>(c.width+gap)/(box.width+gap))}
       })
       expect(bounds.columns).toBe(columns)
       expect(Math.abs(bounds.end)).toBeLessThan(1)

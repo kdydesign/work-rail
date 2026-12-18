@@ -7,12 +7,14 @@
         "In a narrow settings window, pressing End now brings the entire last tab into view."
       ],
       "planrail": [
+        "Translucent Gantt bars show each schedule’s duration in its project color. Names that don’t fit appear beside the bar.",
         "An outline marks today and a filled background marks the selected date. The date picker and monthly calendar show the same holidays."
       ],
       "noderail": [
         "Use has a switch icon for installed versions. Install has a download icon and a gray outline for versions you can download."
       ],
       "home": [
+        "Open PlanRail and NodeRail from the lower right of the schedule and development widgets. Resize widgets in steps. When space runs out, the next widget moves to a new row at its original size.",
         "Screenshots copy faster. Press the screenshot shortcut again while saving to select the next area. Images are copied in capture order."
       ],
       "termrail": [
