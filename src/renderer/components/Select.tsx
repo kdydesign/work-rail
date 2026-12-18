@@ -10,6 +10,7 @@ interface SelectProps {
  onChange:(value:string)=>void
  disabled?:boolean
  escapeClipping?:boolean
+ singleLineOptions?:boolean
  size?:'compact'|'toolbar'|'form'
  'aria-invalid'?:boolean
  'aria-describedby'?:string
@@ -17,7 +18,7 @@ interface SelectProps {
 
 const dialogSelector='dialog,[data-slot="alert-dialog-content"],[data-slot="dialog-content"]'
 
-export function Select({id,label,value,options,onChange,disabled=false,escapeClipping=false,size='form',...accessibility}:SelectProps) {
+export function Select({id,label,value,options,onChange,disabled=false,escapeClipping=false,singleLineOptions=false,size='form',...accessibility}:SelectProps) {
  const generatedId=useId(),triggerId=id??generatedId
  const button=useRef<HTMLButtonElement>(null),nextFocus=useRef<HTMLElement|null>(null),opening=useRef(0)
  const [open,setOpen]=useState(false),[container,setContainer]=useState<HTMLSpanElement|null>(null)
@@ -39,7 +40,7 @@ export function Select({id,label,value,options,onChange,disabled=false,escapeCli
   onOpenChange={value=>{if(value){opening.current++;nextFocus.current=null}setOpen(value)}}>
   <SelectTrigger {...accessibility} {...dimensions} ref={button} id={triggerId} aria-label={label} className="select-trigger"><SelectValue/></SelectTrigger>
   <span ref={setContainer} data-overlay-container=""/>
-  {container&&<SelectContent {...dimensions} data-select-owner={triggerId} container={portal}
+  {container&&<SelectContent {...dimensions} data-select-owner={triggerId} data-single-line={singleLineOptions||undefined} container={portal}
    position="popper" align="start" sideOffset={5} collisionPadding={{top:48,bottom:9,left:9,right:9}}
    className="select-popover" aria-label={label}
    onEscapeKeyDown={e=>e.stopPropagation()}
@@ -51,7 +52,7 @@ export function Select({id,label,value,options,onChange,disabled=false,escapeCli
    }}>
    {options.map(o=><SelectItem key={o.value} value={o.value} aria-selected={value===o.value} disabled={o.disabled}>
      {o.color&&<span className="color-dot" style={{backgroundColor:o.color}}/>}
-     <span lang={o.lang} style={o.textColor ? {color:o.textColor} : undefined}>{o.label}</span>
+     <span className="select-option-label" lang={o.lang} title={singleLineOptions ? o.label : undefined} style={o.textColor ? {color:o.textColor} : undefined}>{o.label}</span>
    </SelectItem>)}
   </SelectContent>}
  </Root></div>

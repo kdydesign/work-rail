@@ -65,7 +65,7 @@ export function DeviceWidget({ rail, onOpen, onOpenSsh }: {
       <TooltipProvider><ul className="device-favorites-list" aria-labelledby="device-home-heading">{favorites.slice(0, 5).map(device => {
         const health = rail.snapshot.health[device.id]
         return <li key={device.id}>
-          <button type="button" className="device-widget-name" onClick={() => { rail.selectDevice(device.id); onOpen() }}>{device.name}</button>
+          <button type="button" className="device-widget-name" title={device.name} onClick={() => { rail.selectDevice(device.id); onOpen() }}>{device.name}</button>
           <DeviceStatus observation={health?.ssh} prefix="SSH" now={now}/>
           <FavoriteServiceSummary device={device} health={health} now={now}/>
           {onOpenSsh && <ActionButton variant="soft" size="compact" className="workrail-control device-widget-ssh" aria-label={tr("{0} SSH 열기", device.name)}

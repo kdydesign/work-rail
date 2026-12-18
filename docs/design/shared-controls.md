@@ -33,6 +33,7 @@ WorkRail 2.4.0부터 Home, PlanRail, NodeRail, TermRail, PostRail, DeviceRail, F
 
 - [위젯별 크기](../../src/renderer/workrail/homeLayout.ts)의 가로 단위는 20열 중 한 열이고 세로 단위는 기본 높이 256px의 4분의 1인 64px이다. 각 위젯의 기본값과 상하한은 `widgetBounds`에 둔다. 영역 캡처는 기본 3칸이며 높이가 넉넉한 창에서는 FileRail 서버가 아래쪽 여유를 활용한다.
 - [Home 배치](../../src/renderer/workrail/HomeGrid.tsx)는 저장한 순서를 따른다. 옆 위젯의 크기를 유지하고, 공간이 모자라면 다음 줄로 옮긴다. 너비 1160px 미만에서는 높이만 조절한다. 예전 배치의 크기는 조절한 방향만 격자에 맞춘다.
+- 기본 크기에서 오늘의 일정, 참여자, Node 버전, PostRail·DeviceRail 즐겨찾기는 5행과 하단 이동 링크까지 스크롤 없이 보이게 한다. 오늘의 일정은 6개부터 목록 안에서 스크롤하고 최대 10개까지 표시한다. 좁은 창에서 SSH 상태가 두 줄로 나뉘거나 반복 실행 입력이 추가되면 높이를 직접 지정하지 않은 요약 위젯만 내용에 맞춰 늘어난다.
 - [간트 막대](../../src/renderer/components/GanttView.tsx)는 프로젝트 색을 반투명하게 채우고 시작점에 3px 색선을 둔다. 표시 높이는 24px이고 클릭 영역은 28px이다. 이름 때문에 기간을 늘리지 않는다. 짧은 막대는 오른쪽에 이름을 두고, 오른쪽이 좁으면 더 넓은 왼쪽을 활용한다.
 
 ## 배지
@@ -54,7 +55,7 @@ WorkRail 2.4.0부터 Home, PlanRail, NodeRail, TermRail, PostRail, DeviceRail, F
 
 - `size`는 표·목록의 `compact`, 도구 모음의 `toolbar`, 일반 폼의 `form`을 쓴다. 필드와 목록 행 높이는 각각 24/26px, 32/30px, 40/36px이다. 너비는 화면에 맞춘다.
 - 현재 값은 체크와 강조색으로, 마우스나 방향키로 가리킨 행은 배경으로 표시한다. Enter로 선택하고 Esc로 목록만 닫고 초점을 돌려준다. 화면 가장자리에서 열리는 방향을 바꾸고 팝업의 본문 스크롤과 분리한다.
-- [FileRail 경로](../../src/renderer/filerail/AddressBar.tsx)는 직접 입력할 수 있는 콤보 상자에 같은 스타일을 쓴다. Home의 숨겨진 선택 필드는 너비 측정 전용이다.
+- [FileRail 경로](../../src/renderer/filerail/AddressBar.tsx)는 직접 입력할 수 있는 콤보 상자에 같은 스타일을 쓴다. Home의 숨겨진 선택 필드는 너비 측정 전용이다. 서버 선택에는 공통 Select의 `singleLineOptions`를 쓴다. 버튼 크기를 유지하고 펼친 목록은 서버명에 맞춰 넓힌다. 화면보다 긴 이름은 한 줄에서 말줄임표로 줄이고 마우스를 올리면 전체 이름을 표시한다.
 
 ## 팝업
 

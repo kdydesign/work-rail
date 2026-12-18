@@ -1,5 +1,11 @@
 # 진행 상태
 
+2026-12-18 **WorkRail 2.4.1 · Home 목록과 서버 선택.** 변경 전 1850×1000 창에서 즐겨찾기 5개를 표시하면 DeviceRail은 26px, PostRail은 18px 넘쳐 하단 링크가 가려졌다. [기본 위젯](../design/shared-controls.md#home-위젯과-간트-차트)의 행과 여백을 조정해 항목 5개와 하단 링크를 함께 표시한다. 오늘의 일정은 6개부터 목록 안에서 스크롤하며 상한은 10개다. FileRail 서버 선택 목록은 버튼 너비와 별개로 이름에 맞춰 넓힌다.
+
+[Home 검사](../../tests/e2e/node-presentation.spec.ts)는 4개 언어, 580~1850px 창과 일정 2·5·6·10·11개를 다룬다. [FileRail 검사](../../tests/e2e/filerail.spec.ts)는 서버명 한 줄 표시, 긴 이름의 말줄임과 전체 이름, Esc로 닫을 때 초점과 버튼 크기를 확인한다.
+
+`7787a3e` 기반 변경 작업 트리에서 Linux x64, Node 24.22.1과 일회성 프로필로 확인했다. 첫 전체 검사에서 TermRail의 SSH 입력 간격 검사가 뉴욕 시간대에서 한 번 실패했다. 같은 시간대에서 개별 5회와 전체 재검사는 모두 통과했다. 발생 원인은 확정하지 못했고 TermRail과 검사 기준은 변경하지 않았다. `verify:app` 7단계를 통과했다. 릴리즈 46건, 세 시간대별 단위 1,234건(각 8건 제외), UI 675건, 네이티브 106건과 Electron 191건을 확인했다. Windows 전용 녹화 1건은 Linux에서 제외했다. 설치본은 [Application](https://github.com/kdydesign/work-rail/actions/workflows/app.yml)과 [macOS arm64](https://github.com/kdydesign/work-rail/actions/workflows/macos.yml)에서 별도로 검증한다.
+
 2026-12-18 **WorkRail 2.4.0 · 간트와 Home.** [적용 계획](../superpowers/plans/2026-12-18-planrail-home.md)에 따라 간트에 프로젝트 색의 반투명 막대를 적용했다. 짧은 일정의 이름은 옆에 표시하며 월간 달력에서 이름을 바꿔도 간트로 돌아올 때 다시 배치한다. Home의 두 이동 버튼은 위젯 하단 공통 링크를 쓴다. [위젯 편집](../design/shared-controls.md#home-위젯과-간트-차트)은 20열·64px 단위로 조절한다. 공간이 부족하면 옆 위젯의 크기를 유지한 채 다음 줄로 넘긴다. 기존 배치는 사용자가 바꾸는 축만 격자에 맞춘다.
 
 `84c4c11` 기반 변경 작업 트리에서 Linux x64, Node 24.22.1과 일회성 프로필로 검증했다. 집중 UI 20건과 Electron 16건을 통과했다. 전체 검사 중 DeviceRail 매크로 확인창을 다시 열어 초점을 읽을 때 Electron 연결이 끊긴 사례가 있었다. 별도 10회 중 1회 재현됐으며 종료 로그를 켠 이전 코드 15회와 변경 코드 25회는 모두 통과했다. 원인은 확정하지 못했다. DeviceRail 제품 코드를 변경하지 않고 전체 검사를 다시 실행해 `verify:app` 7단계를 통과했다. 릴리즈 46건, 세 시간대별 단위 1,234건(각 8건 제외), UI 675건, 네이티브 106건, Electron 189건을 확인했다. Windows 전용 녹화 1건은 Linux에서 제외했다. 설치본 검사는 [Application 워크플로](https://github.com/kdydesign/work-rail/actions/workflows/app.yml)에서 확인한다.

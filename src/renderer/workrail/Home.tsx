@@ -91,13 +91,16 @@ export function Home({ fileWidgetRef, onFileEditChange, showPlan = true, showNod
             <ul className="workrail-schedule-list" aria-labelledby="workrail-today-heading">
               {today.slice(0, maxSchedules).map(schedule => {
                 const project = projects.get(schedule.projectId)
+                const start = homeDate(schedule.startDate, scheduleDate)
+                const end = schedule.startDate === schedule.endDate ? null : homeDate(schedule.endDate, scheduleDate)
+                const projectLabel = project ? project.name + ' · ' : ''
                 const daysLeft = toOrdinal(schedule.endDate) - todayOrdinal
                 return (
                   <li key={schedule.id}>
                     <div className="workrail-schedule-name">
-                      <strong>{schedule.name}</strong>
-                      <span>{project?.name}{project && ' · '}
-                        <time dateTime={schedule.startDate}>{homeDate(schedule.startDate, scheduleDate)}</time>{schedule.startDate !== schedule.endDate && <> – <time dateTime={schedule.endDate}>{homeDate(schedule.endDate, scheduleDate)}</time></>}
+                      <strong title={schedule.name}>{schedule.name}</strong>
+                      <span title={projectLabel + start + (end ? ' – ' + end : '')}>{projectLabel}
+                        <time dateTime={schedule.startDate}>{start}</time>{end && <> – <time dateTime={schedule.endDate}>{end}</time></>}
                       </span>
                     </div>
                     <div className="workrail-schedule-badges">

@@ -34,7 +34,7 @@ function FavoriteRow({request, environment, disabled, loading, completedRunId, s
   const action = loading ? tr("실행 중") : repeat ? tr("반복 실행") : tr("실행")
   return <li>
     <b className="postrail-home-method" data-method={request.method}>{request.method}</b>
-    <span className="postrail-home-name">{request.name}</span>
+    <span className="postrail-home-name" title={request.name}>{request.name}</span>
     <ActionButton variant="soft" size="compact" className="workrail-control" disabled={disabled || invalid} aria-busy={loading}
       aria-label={request.name+' '+(!repeat && !loading?tr("즉시 실행"):action)}
       onClick={()=>environment && void start(!repeat && listSize!==null ? {...request,savedRepeatCount:null} : request,environment.id,total,repeat)}>
@@ -80,7 +80,7 @@ export function PostRailWidget({postrail,onOpen,onResult}: {
   return <section className="workrail-surface workrail-widget postrail-home-widget" aria-labelledby="postrail-home-heading">
     <HomeWidgetHeading tool="postrail" id="postrail-home-heading">
       {environment && <div className="postrail-home-environment">
-        <div>{environment.skipCertificateVerification && <CertificateWarning/>}<small>{tr("사용 중인 환경")}</small> <strong>{environment.name}</strong></div>
+        <div>{environment.skipCertificateVerification && <CertificateWarning/>}<small>{tr("사용 중인 환경")}</small> <strong title={environment.name}>{environment.name}</strong></div>
         <small>{!run ? tr("인증 상태 확인 중") : authenticated ? tr("인증됨") : environment.loginUrl.trim() ? tr("로그인 필요") : tr("로그인 미설정")}</small>
       </div>}
     </HomeWidgetHeading>

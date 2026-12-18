@@ -9,9 +9,27 @@
   gap: 6px;
 }
 
+/* Keep the footer visible with five rows in the default four-step tile. */
+.workrail-schedule-list:has(> li:nth-child(3)) li {
+  padding-block: 4px;
+  line-height: 20px;
+}
+.workrail-schedule-list:has(> li:nth-child(3)) .workrail-schedule-name {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.workrail-schedule-name > :is(strong, span) {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 @container (max-width: 330px) {
-  .workrail-today .workrail-schedule-list li {
+  .workrail-today .workrail-schedule-list:not(:has(> li:nth-child(3))) li {
     grid-template-columns: minmax(0, 1fr);
+    padding-block: 4px;
+    row-gap: 2px;
   }
 
   .workrail-schedule-badges {
@@ -188,6 +206,24 @@
   min-height: 0;
 }
 .home-tile > .workrail-surface { overflow: auto; }
+/* Extra rows (repeat controls, narrow SSH layouts) can grow an unsized card.
+   Explicit heights still belong to the user's saved layout. */
+.home-tile[data-kind="summary"]:not([data-sized]):has(ul) {
+  min-height: calc(var(--tile-rows) * var(--row-step));
+  height: auto;
+}
+.home-tile[data-kind="summary"] > .workrail-widget {
+  padding-block: 10px;
+  gap: 4px;
+}
+.home-tile :is(.workrail-widget-versions, .postrail-home-list, .device-favorites-list) > li {
+  padding-block: 2px;
+}
+.home-tile .device-favorites-list > li:has(.device-service-summary small),
+.home-tile .workrail-widget-members li { padding-block: 1px; }
+.home-tile .workrail-sharing-widget:has(.workrail-widget-members ul) { gap: 2px; padding-block: 8px; }
+.home-tile .workrail-widget-members { gap: 0; }
+.home-tile .workrail-widget-more { min-height: 20px; }
 .workrail-home-file-slot { position: relative; }
 @media (min-width: 1160px) {
   /* Preserve the extra file browsing space on tall screens, independently of sibling resizes. */

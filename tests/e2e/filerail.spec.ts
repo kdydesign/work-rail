@@ -717,3 +717,38 @@ test('finishes a Home clipboard batch and its conflict before disconnecting only
     await server.stop()
   }
 })
+
+test('keeps Home server options on one line without resizing the picker',async({desktop:{page}},info)=>{
+  const picker = page.getByRole('combobox',{name:'등록된 서버 선택'})
+  for (const [width,name] of [[1440,'203.0.113.222 서버'],[580,'긴 이름의 테스트 파일 서버 '.repeat(8).trim()]] as const) {
+    await page.evaluate(name=>window.fileRail!.saveProfile({name,host:'127.0.0.1',port:2222,username:'tester'}),name)
+    await page.reload()
+    await page.setViewportSize({width,height:900})
+    await expect(picker).toBeEnabled()
+    await picker.scrollIntoViewIfNeeded()
+    const before = await bounds(picker)
+    await picker.click()
+    const menu = page.getByRole('listbox',{name:'등록된 서버 선택'})
+    const entry = menu.getByRole('option',{name,exact:true})
+    await expect(entry).toBeVisible()
+    const label = entry.getByText(name,{exact:true})
+    const dimensions = await label.evaluate(el=>{
+      const range = document.createRange()
+      range.selectNodeContents(el)
+      const lines = new Set(Array.from(range.getClientRects(),rect=>Math.round(rect.top))).size
+      return {lines,width:el.clientWidth,natural:el.scrollWidth}
+    })
+    if (width===1440) await page.screenshot({path:info.outputPath('home-server-select.png')})
+    expect.soft(dimensions.lines).toBe(1)
+    if(width===1440) expect.soft(dimensions.natural).toBeLessThanOrEqual(dimensions.width)
+    else {
+      expect.soft(dimensions.natural).toBeGreaterThan(dimensions.width)
+      await expect.soft(label).toHaveCSS('text-overflow','ellipsis')
+      await expect.soft(label).toHaveAttribute('title',name)
+    }
+    await expect(menu).toBeInViewport({ratio:1})
+    await page.keyboard.press('Escape')
+    await expect(picker).toBeFocused()
+    expect(await bounds(picker)).toEqual(before)
+  }
+})

@@ -197,7 +197,8 @@
 }
 .device-widget-name { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .device-widget-name:hover:enabled { background: transparent; color: var(--accent); text-decoration: underline; }
-.device-widget .device-widget-total { margin-top: 5px; color: var(--muted); font-size: 11px; }
+.device-widget .device-widget-total { color: var(--muted); font-size: 11px; }
+.device-favorites-list .device-service-trigger { line-height: 13px; }
 .device-widget-ssh { margin-inline-start: auto; }
 .device-empty { padding: 18px 8px; font-size: 13px; color: var(--muted); }
 .device-error { color: var(--workrail-status-error); font-size: 13px; }

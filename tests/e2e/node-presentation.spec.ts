@@ -607,6 +607,7 @@ test('keeps the compact dashboard and real status controls legible in dark, ligh
   await expect(status.getByRole('button', { name: '외 1명' })).toBeVisible()
   const widget = main.getByRole('region', { name: 'Node 작업' })
   await expect(status.getByRole('listitem')).toHaveCount(5)
+  expect(await status.evaluate(el => el.scrollHeight - el.clientHeight)).toBe(0)
   const homeMembers = status.locator('.workrail-widget-members')
   await expect.poll(() => homeMembers.evaluate(panel => Array.from(panel.querySelectorAll('[data-badge]')).every(
     badge => badge.getBoundingClientRect().right <= panel.getBoundingClientRect().right + 1,
@@ -899,4 +900,70 @@ test('allows the rightmost widget to grow by dragging to the screen edge', async
   await page.mouse.up()
   expect((await box(environment)).width).toBeGreaterThan(before.width)
   expect((await box(environment)).height).toBe(before.height)
+})
+
+test('fits five Home rows and their footers without scrolling the cards', async ({desktop},info) => {
+  const {page,app} = desktop
+  await page.setViewportSize({width:1850,height:1000})
+  const main = page.getByRole('main',{name:'Home'})
+  const day = await main.locator('time').first().getAttribute('datetime')
+  const data = await page.evaluate(async () => {
+    const api = window.postRail!
+    await api.mutate({type:'env.save',environment:{id:'',name:'테스트 환경',variables:{},apiOrigin:'',
+      loginUrl:'',loginHeaders:{},loginBody:'',tokenPath:'token',tokenHeader:'Authorization',tokenPrefix:'Bearer '}})
+    for (let i=1;i<=6;i++) {
+      await api.mutate({type:'request.save',request:{id:'',name:'서비스 점검 '+i,groupId:null,method:'GET',
+        url:'https://example.test',headers:{},body:'',useAuth:false,timeoutMs:null,favorite:true,nextIndex:'1'}})
+      await window.deviceRail!.save({id:'',name:'테스트 서버 '+i,host:'127.0.0.1',port:55000+i,
+        favorite:true,location:'',description:'',service:{kind:'tcp',port:56000+i},macros:[]})
+    }
+    return window.simpleTimeline.getSnapshot()
+  })
+  if (!data.ok || !day) throw Error('Missing schedule fixture')
+  const seedSchedules = async (count:number) => {
+    const schedules = Array.from({length:count},(_,i)=>({...data.data.schedules[0],id:String(i+1),
+      name:'검증 일정 '+(i+1),startDate:day,endDate:day}))
+    await app.evaluate(({ipcMain},{channel,record})=>{
+      ipcMain.removeHandler(channel)
+      ipcMain.handle(channel,()=>({ok:true,data:record}))
+    },{channel:channels.getSnapshot,record:{...data.data,schedules}})
+    await page.reload()
+    await expect(main.locator('.workrail-schedule-list li')).toHaveCount(Math.min(10,count))
+  }
+  await seedSchedules(5)
+  await showWindowsNode(desktop)
+  for (const list of ['.device-favorites-list','.workrail-widget-versions','.postrail-home-list']) {
+    await expect(main.locator(list+' li')).toHaveCount(5)
+  }
+  for (const [locale,width] of [['ko',1850],['ko',1160],['ko',900],['ko',620],['ko',580],['en',1160],['ja',640],['zh-CN',900]] as const) {
+    if (locale!=='ko') {
+      await page.evaluate(locale=>window.workrailLocale!.save(locale),locale)
+      await expect(page.locator('html')).toHaveAttribute('lang',locale)
+      await expect(main.locator('.device-favorites-list li')).toHaveCount(5)
+    }
+    await page.setViewportSize({width,height:1000})
+    const stats = await main.locator('.home-tile:is([data-kind="summary"],[data-widget="today"]) > section').evaluateAll(cards=>
+      cards.map(card=>{
+        const list = card.querySelector('ul')
+        const link = card.querySelector('.workrail-widget-open')!
+        return {name:card.querySelector('h3')!.textContent, height:card.getBoundingClientRect().height,
+          overflow:card.scrollHeight-card.clientHeight, horizontal:card.scrollWidth-card.clientWidth, listOverflow:list ? list.scrollHeight-list.clientHeight : 0,
+          linkFits:link.getBoundingClientRect().bottom<=card.getBoundingClientRect().bottom}
+      }))
+    if(width===1850) await page.screenshot({path:info.outputPath('home-five.png')})
+    expect.soft(stats.filter(s=>s.overflow>0 || s.horizontal>0 || s.listOverflow>0 || !s.linkFits),locale+width).toEqual([])
+    if(width===1850) expect.soft(stats.map(s=>s.height)).toEqual(Array(5).fill(256))
+  }
+  await page.evaluate(()=>window.workrailLocale!.save('ko'))
+  await expect(page.locator('html')).toHaveAttribute('lang','ko')
+  for (const count of [2,6,10,11]) {
+    await page.setViewportSize({width:count===2 ? 625 : 1440,height:900})
+    await seedSchedules(count)
+    const list = main.locator('.workrail-schedule-list')
+    expect(await list.evaluate(el=>el.scrollHeight>el.clientHeight)).toBe(count>5)
+    expect(await main.locator('.workrail-today').evaluate(el=>el.scrollHeight-el.clientHeight)).toBe(0)
+    await list.locator('li').last().scrollIntoViewIfNeeded()
+    if (count===10) await page.screenshot({path:info.outputPath('home-ten.png')})
+    await expect(list.locator('li').last()).toBeInViewport({ratio:1})
+  }
 })

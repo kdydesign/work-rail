@@ -13,6 +13,16 @@ export interface ReleaseNote {
 
 export const releaseNotes: ReleaseNote[] = [
   {
+    version: '2.4.1',
+    summary: 'Home 위젯의 목록과 FileRail 서버 이름 표시 개선',
+    menus: {
+      home: [
+        {type:'Fix',text:'기본 크기의 위젯에서 항목 5개와 하단 링크가 함께 보입니다. 오늘의 일정은 6개부터 목록 안에서 스크롤해 최대 10개까지 확인할 수 있습니다.'},
+        {type:'Fix',text:'FileRail 서버 선택 목록에서 서버 이름과 주소가 한 줄로 표시됩니다. 긴 이름은 마우스를 올려 전체를 확인하세요.'},
+      ],
+    },
+  },
+  {
     version: '2.4.0',
     summary: '서버 그룹과 서버·매크로 복제, PostRail 편집기와 비밀값 보호, 암호화 백업',
     menus: {

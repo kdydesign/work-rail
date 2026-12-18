@@ -132,6 +132,7 @@ export function HomeGrid({date, widgets, onFileEditChange}: {
         const title = tr(widgetTitles[id])
         return <Activity key={id} mode={index < 0 ? 'hidden' : 'visible'}><div className="home-tile" data-widget={id}
           data-kind={primary(id) ? 'primary' : id === 'file' || id === 'capture' ? id : 'summary'}
+          data-sized={size?.height !== undefined || undefined}
           data-drag-over={dragOver === id || undefined}
           style={{'--tile-width':columns / homeColumns, '--tile-columns':columns, '--tile-rows':widgetBounds[id].rows, height:size?.height} as CSSProperties}>
           <TileEdit id={id} title={title} editing={editing} previous={visible[index - 1]} next={visible[index + 1]}

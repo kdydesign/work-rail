@@ -1,4 +1,13 @@
 {
+  "2.4.1": {
+    "summary": "Home widget lists and FileRail server names",
+    "menus": {
+      "home": [
+        "Widgets at their default size now show five items and the link at the bottom without scrolling. For six to ten schedules, scroll within today’s list.",
+        "FileRail server names and addresses stay on one line in the server list. Hover over a shortened name to see it in full."
+      ]
+    }
+  },
   "2.4.0": {
     "summary": "Server groups, server and macro duplication, PostRail editor improvements, protected variables and encrypted backups",
     "menus": {

@@ -191,7 +191,7 @@ function Widget({api, host}: {api:FileRailApi; host: HTMLDivElement | null}) {
           <select disabled aria-hidden="true" tabIndex={-1}>
             {options.map(option => <option key={option.value}>{option.label}</option>)}
           </select>
-          <Select size="compact" escapeClipping label={tr('등록된 서버 선택')} options={options} value={selectedProfile ? `server:${selectedProfile.id}` : 'no-server'}
+          <Select size="compact" escapeClipping singleLineOptions label={tr('등록된 서버 선택')} options={options} value={selectedProfile ? `server:${selectedProfile.id}` : 'no-server'}
             disabled={working || disconnecting || tab?.state === 'connecting' || !profiles.length}
             onChange={id => setLogin(profiles.find(profile => `server:${profile.id}` === id))}/>
         </div>

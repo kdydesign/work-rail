@@ -76,6 +76,12 @@ button.select-trigger[data-slot][aria-invalid="true"] { border-color: var(--dang
 /* The outer box already has the trigger minimum. Its viewport must fit inside the border and padding. */
 .select-popover[role="listbox"] [data-radix-select-viewport] { min-width: 0; padding: 0; }
 .select-popover[data-compact]:where([data-slot]) { width: var(--radix-select-trigger-width); }
+.select-popover[data-single-line] { width: max-content; }
+.select-popover[data-single-line] .select-option-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .select-popover[role="listbox"] [role="option"] {
   min-height: var(--option-height);
   padding: 4px 29px 4px 9px;

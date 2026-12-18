@@ -61,7 +61,7 @@
     "steps": [
       {
         "title": "Read upcoming deadlines",
-        "text": "Up to ten schedules are sorted by end date, then by start date and name. Remaining days include weekends and holidays."
+        "text": "Up to ten schedules are sorted by end date, then by start date and name. At the default widget size, five schedules fit at once. Scroll within the list to see the rest. Remaining days include weekends and holidays."
       },
       {
         "title": "Open other dates",
