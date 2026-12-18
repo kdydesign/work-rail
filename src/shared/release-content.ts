@@ -18,6 +18,7 @@ export const releaseNotes: ReleaseNote[] = [
     menus: {
       settings: [
         {type:'Usage',text:'모든 메뉴에서 주요 작업은 민트색 버튼으로, 반복 작업은 옅은 배경으로 표시합니다. 설정 탭은 방향키로 이동하고 대화상자의 실행 버튼은 오른쪽 아래에서 찾을 수 있습니다.'},
+        {type:'Fix',text:'좁은 설정 창에서 End 키로 마지막 탭을 선택했을 때 오른쪽 끝이 잘리는 문제를 수정했습니다.'},
       ],
       planrail: [
         {type:'Usage',text:'오늘은 테두리로, 선택한 날은 채운 배경으로 표시합니다. 날짜 선택기에서도 월간 달력과 같은 휴일을 확인할 수 있습니다.'},

@@ -6,7 +6,8 @@
   min-width: 0;
   max-width: 100%;
   gap: 17px;
-  padding: 0;
+  /* Leave real scroll space for fractional tab widths at both ends. */
+  padding: 0 1px;
   overflow: auto hidden;
   scrollbar-width: thin;
   scroll-padding-inline: 1px;

@@ -82,6 +82,18 @@ test('a long tooltip wraps while settings tabs scroll to keep the selection visi
   expect(await strip.evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true)
   const first = page.locator('#settings-tab-updates')
   const last = page.locator('#settings-tab-menu')
+  // Font metrics can put the last tab between pixels even at 100% zoom.
+  // Exercise the scroll limit on both sides of the rounding boundary.
+  for (const offset of [0.25, 0.5, 0.75]) {
+    await first.evaluate((el, px) => { el.style.marginInlineEnd = px + 'px' }, offset)
+    await first.press('End')
+    await expect(last).toBeFocused()
+    await expect(last).toBeInViewport({ ratio: 1 })
+    await last.press('Home')
+    await expect(first).toBeFocused()
+    await expect(first).toBeInViewport({ ratio: 1 })
+  }
+  await first.evaluate(el => el.style.removeProperty('margin-inline-end'))
   await first.press('End')
   await expect(last).toBeFocused()
   await expect(last).toBeInViewport({ ratio: 1 })
