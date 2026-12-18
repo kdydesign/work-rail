@@ -1,3 +1,6 @@
+import { ActionButton } from '../components/ActionButton'
+import { Badge } from '../components/Badge'
+import {Switch} from '../components/ui/switch'
 import {postRailDiagnostic, postRailFileSelectionError} from '../../shared/postrail-display'
 import {CertificateWarning} from '../postrail/CertificateWarning'
 import { tr } from '../../shared/locale'
@@ -32,15 +35,15 @@ function FavoriteRow({request, environment, disabled, loading, completedRunId, s
   return <li>
     <b className="postrail-home-method" data-method={request.method}>{request.method}</b>
     <span className="postrail-home-name">{request.name}</span>
-    <button type="button" className="workrail-control" disabled={disabled || invalid} aria-busy={loading}
+    <ActionButton variant="soft" size="compact" className="workrail-control" disabled={disabled || invalid} aria-busy={loading}
       aria-label={request.name+' '+(!repeat && !loading?tr("즉시 실행"):action)}
       onClick={()=>environment && void start(!repeat && listSize!==null ? {...request,savedRepeatCount:null} : request,environment.id,total,repeat)}>
       {loading ? <LoaderCircle className="postrail-home-spin" aria-hidden="true" size={12}/> : <Play aria-hidden="true" size={12}/>}
       {action}
-    </button>
+    </ActionButton>
     {repeatable && <div className="postrail-home-repeat">
-      <label><input type="checkbox" aria-label={request.name+tr(" 반복 보내기")} checked={repeat} disabled={disabled}
-        onChange={event=>setRepeat(event.target.checked)}/>{tr("반복 보내기")}</label>
+      <label>{tr("반복 보내기")}<Switch compact aria-label={request.name+tr(" 반복 보내기")} checked={repeat} disabled={disabled}
+        onCheckedChange={setRepeat}/></label>
       {listSize!==null ? (repeat && <RepeatCount size={listSize}/>) : <>
       <input aria-label={request.name+tr(" 반복 횟수")} inputMode="numeric" value={count} aria-invalid={invalid}
         disabled={disabled || !repeat} onChange={event=>setCount(event.target.value)}/><span>{tr("회")}</span>
@@ -94,20 +97,20 @@ export function PostRailWidget({postrail,onOpen,onResult}: {
     {run && homeRun && run.runId === homeRun.id && <div className="postrail-home-result">
       <div role="status" aria-label={tr("최근 실행")} className="postrail-home-summary">
         <div className="postrail-home-result-title">
-          <span className="postrail-home-badge">{finished ? tr("결과") : tr("진행")}</span>
+          <Badge size="compact">{finished ? tr("결과") : tr("진행")}</Badge>
           <strong>{run.requestName}</strong>
         </div>
         <span className="postrail-home-result-environment">{run.environmentName}</span>
         <span>{formatPostRailStatus(run)}</span>
         {run.message && <span>{postRailDiagnostic(run.message)}</span>}
       </div>
-      {finished && onResult && <button type="button" className="postrail-home-inspect"
+      {finished && onResult && <ActionButton size="compact" className="postrail-home-inspect"
         onClick={()=>{
           setHomeRun(null)
           onResult({runId:run.runId,requestId:run.requestId,iteration:run.completed==='0'?'':run.completed,
             ...(homeRun.repeat && run.total==='1' ? {repeat:true} : {})})
         }}>{tr("결과 보기")}<ChevronRight size={12} aria-hidden="true"/>
-      </button>}
+      </ActionButton>}
     </div>}
     {(failure || error) && <p className="workrail-note" role="alert">
       {failure ? postRailDiagnostic(failure.message) : error}

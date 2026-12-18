@@ -40,3 +40,28 @@ it.each([
  expect(lastClose==='Tab'?screen.getByLabelText(reverse?'이름':'시작일'):trigger).toHaveFocus();
  expect(trigger).toHaveTextContent('둘째 프로젝트');
 });
+
+it('dismisses an open menu when disabled and leaves it closed after saving',async()=>{
+ const user=userEvent.setup()
+ const props={label:'그룹',value:'one',onChange:vi.fn(),options:[{value:'one',label:'개발'}]}
+ const view=render(<Select {...props}/>)
+ await user.click(screen.getByRole('combobox',{name:'그룹'}))
+ expect(screen.getByRole('listbox')).toBeVisible()
+ view.rerender(<Select {...props} disabled/>)
+ expect(screen.queryByRole('listbox')).toBeNull()
+ view.rerender(<Select {...props}/>)
+ expect(screen.getByRole('combobox',{name:'그룹'})).toHaveAttribute('aria-expanded','false')
+ expect(props.onChange).not.toHaveBeenCalled()
+})
+
+it('keeps the saved option selected as arrow keys move focus before Enter',async()=>{
+ const user=userEvent.setup()
+ render(<Form/>)
+ const trigger=screen.getByRole('combobox',{name:'소속 프로젝트'})
+ await user.click(trigger)
+ await user.keyboard('{ArrowDown}')
+ await waitFor(()=>expect(screen.getByRole('option',{name:'둘째 프로젝트'})).toHaveFocus())
+ expect(screen.getByRole('option',{name:'첫 프로젝트'})).toHaveAttribute('aria-selected','true')
+ await user.keyboard('{Enter}')
+ expect(trigger).toHaveTextContent('둘째 프로젝트')
+})

@@ -1,3 +1,4 @@
+import {PopupHeading} from './PopupHeading'
 import { tr } from '../../shared/locale'
 import {AlertDialog,AlertDialogContent,AlertDialogTitle,AlertDialogDescription,AlertDialogCancel,AlertDialogAction} from "./ui/alert-dialog";
 export function trapTab(event: React.KeyboardEvent, container: HTMLElement) {
@@ -31,10 +32,15 @@ export function ConfirmDialog({title,message,confirmLabel,cancelLabel=tr("취소
  title:string;message:string;confirmLabel:string;cancelLabel?:string;onConfirm:()=>void;onCancel:()=>void;
 }) {
  return <AlertDialog open>
-  <AlertDialogContent className="confirm" onEscapeKeyDown={e=>{e.preventDefault();e.stopPropagation();onCancel()}} onCloseAutoFocus={e=>e.preventDefault()}>
-   <AlertDialogTitle>{title}</AlertDialogTitle>
-   <AlertDialogDescription>{message}</AlertDialogDescription>
-   <div className="actions"><AlertDialogCancel onClick={onCancel}>{cancelLabel}</AlertDialogCancel><AlertDialogAction className="danger" variant="outline" onClick={onConfirm}>{confirmLabel}</AlertDialogAction></div>
+  <AlertDialogContent className="confirm glass-popup" onEscapeKeyDown={e=>{e.preventDefault();e.stopPropagation();onCancel()}} onCloseAutoFocus={e=>e.preventDefault()}>
+   <PopupHeading closeLabel={tr("{0} 닫기", title)} onClose={onCancel}>
+    <AlertDialogTitle>{title}</AlertDialogTitle>
+   </PopupHeading>
+   <AlertDialogDescription className="glass-popup-body">{message}</AlertDialogDescription>
+   <div className="glass-popup-footer">
+    <AlertDialogCancel data-wr-variant="flat" onClick={onCancel}>{cancelLabel}</AlertDialogCancel>
+    <AlertDialogAction data-wr-tone="danger" data-wr-variant="solid" onClick={onConfirm}>{confirmLabel}</AlertDialogAction>
+   </div>
   </AlertDialogContent>
  </AlertDialog>
 }

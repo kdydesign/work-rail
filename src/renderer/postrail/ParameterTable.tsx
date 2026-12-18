@@ -1,3 +1,6 @@
+import { ActionButton } from '../components/ActionButton'
+import {Switch} from '../components/ui/switch'
+import {Select} from '../components/Select'
 import {postRailDiagnostic} from '../../shared/postrail-display'
 import { tr } from '../../shared/locale'
 import {useId,useState} from 'react'
@@ -9,17 +12,17 @@ export function FileButton({file,pick,label,error,id}:{
   file?:PrFile|null,pick:()=>void,label:string,error?:string,id?:string
 }) {
   return <div className="pr-file-cell">
-    <button type="button" id={id} onClick={pick} aria-label={label} aria-invalid={!!error}
-      title={file?.name}>{file?.name || tr("파일 선택")}</button>
+    <ActionButton size="compact" id={id} onClick={pick} aria-label={label} aria-invalid={!!error}
+      title={file?.name}>{file?.name || tr("파일 선택")}</ActionButton>
     {error && <small className="pr-error">{postRailDiagnostic(error)}</small>}
   </div>
 }
 
-export function ParameterTable<T extends PrField>({rows,onChange,label,newRow,partOptions,issue,entryRow=false,repeatVariables}:{
+export function ParameterTable<T extends PrField>({rows,onChange,label,newRow,partOptions,issue,entryRow=false,repeatVariables,choicesDisabled}:{
   rows:T[],onChange:(rows:T[])=>void,label:string,newRow:()=>T,
   partOptions?:{parts:PrPart[],pick:(i:number)=>void,invalidFileId?:string},
   repeatVariables?:PrRequest['repeatVariables'],
-  issue?:{index:number,message:string},entryRow?:boolean
+  issue?:{index:number,message:string},entryRow?:boolean,choicesDisabled?:boolean
 }) {
   const multipart=!!partOptions
   const entryId=useId()
@@ -64,7 +67,7 @@ export function ParameterTable<T extends PrField>({rows,onChange,label,newRow,pa
     role="region" aria-label={label} tabIndex={0}>
     <div className="pr-param-row pr-param-head">
       <span>{tr("사용")}</span><span>{tr("이름")}</span>{multipart && <span>{tr("유형")}</span>}<span>{tr("값")}</span>{multipart && <span>MIME</span>}
-      <button type="button" aria-label={label+tr(" 추가")} onClick={addRow}><Icon name="plus"/></button>
+      <ActionButton size="compact" iconOnly aria-label={label+tr(" 추가")} onClick={addRow}><Icon name="plus"/></ActionButton>
     </div>
     {displayed.map(({row,source},index)=>{
       const isEntry=entryRow && index===displayed.length-1 && source<0
@@ -73,14 +76,16 @@ export function ParameterTable<T extends PrField>({rows,onChange,label,newRow,pa
       const message=source===issue?.index ? issue.message : ''
       return <div key={index} className="pr-param-record">
         <div className="pr-param-row" data-enabled={row.enabled}>
-          <input type="checkbox" aria-label={name+tr("사용")} checked={row.enabled} disabled={source<0} onChange={e=>update(index,{enabled:e.target.checked})}/>
+          <Switch compact aria-label={name+tr("사용")} checked={row.enabled} disabled={choicesDisabled || source<0}
+            onCheckedChange={enabled=>update(index,{enabled})}/>
           <TemplateField id={isEntry ? entryId : undefined} value={row.name} aria-label={name+tr("이름")} aria-invalid={!!message} onValueChange={name=>update(index,{name})}/>
-          {part && <select value={part.kind} aria-label={name+tr("유형")} onChange={e=>update(index,{kind:e.target.value as PrPart['kind']})}>
-            <option value="text">Text</option><option value="file">File</option></select>}
+          {part && <Select size="compact" escapeClipping value={part.kind} label={name+tr("유형")} disabled={choicesDisabled}
+            options={[{value:'text',label:'Text'},{value:'file',label:'File'}]}
+            onChange={kind=>update(index,{kind:kind as PrPart['kind']})}/>}
           {part?.kind==='file' && partOptions ? <FileButton file={part.file} id={message ? partOptions.invalidFileId : undefined} label={name+tr("파일 선택")} pick={()=>partOptions.pick(index)}/>
             : <TemplateField repeatVariables={repeatVariables} value={row.value} aria-label={name+tr("값")} onValueChange={value=>update(index,{value})}/>}
           {part && <TemplateField value={part.mime} aria-label={name+'MIME'} placeholder={tr("자동")} onValueChange={mime=>update(index,{mime})}/>}
-          <button type="button" aria-label={name+tr("삭제")} disabled={isEntry} onClick={()=>publish(slots.filter((_,i)=>i!==index))}><Icon name="trash"/></button>
+          <ActionButton size="compact" iconOnly aria-label={name+tr("삭제")} disabled={isEntry} onClick={()=>publish(slots.filter((_,i)=>i!==index))}><Icon name="trash"/></ActionButton>
         </div>
         {message && <small className="pr-error">{postRailDiagnostic(message)}</small>}
       </div>

@@ -1,3 +1,4 @@
+import { ActionButton } from '../components/ActionButton'
 import {postRailDiagnostic} from '../../shared/postrail-display'
 import { tr } from '../../shared/locale'
 import {useEffect, useState, type CSSProperties} from 'react'
@@ -45,7 +46,7 @@ export function PostRail({postrail, active, onDirtyChange, resultTarget, onResul
     data-pointer-focus={pointerFocus} onPointerDownCapture={()=>setPointerFocus(true)}
     onKeyDownCapture={e=>{if(e.key==='Tab')setPointerFocus(false)}}>
     {error && <div role="alert" className="pr-workspace-alert">{postRailDiagnostic(error)}
-      <button onClick={()=>{postrail.clearError();void postrail.refresh()}}>{tr("다시 읽기")}</button></div>}
+      <ActionButton size="compact" onClick={()=>{postrail.clearError();void postrail.refresh()}}>{tr("다시 읽기")}</ActionButton></div>}
     <div ref={area} className="pr-workarea" style={{'--pr-sidebar-width':sidebarWidth+'px'} as CSSProperties}>
       <Sidebar postrail={postrail} selectedId={request?.id ?? null} onSelect={setRequestId}/>
       {divider}
@@ -66,7 +67,7 @@ export function PostRail({postrail, active, onDirtyChange, resultTarget, onResul
             const upper=grip.previousElementSibling?.getBoundingClientRect(), lower=grip.nextElementSibling?.getBoundingClientRect()
             if(upper && lower && upper.height+lower.height>0) resize(100*(event.clientY-upper.top-grip.offsetHeight/2)/(upper.height+lower.height))
           }}/>
-        {unavailable ? <section className="pr-pane" role="alert">{tr("이 실행의 결과가 교체되어 열 수 없습니다.")}<button onClick={()=>setUnavailable(false)}>{tr("현재 실행 보기")}</button></section> :
+        {unavailable ? <section className="pr-pane" role="alert">{tr("이 실행의 결과가 교체되어 열 수 없습니다.")}<ActionButton size="compact" onClick={()=>setUnavailable(false)}>{tr("현재 실행 보기")}</ActionButton></section> :
         <ResponsePane bodyFocusKey={bodyFocusKey} key={run?.runId} postrail={postrail} active={active} selected={selected}/>}
       </div>
     </div>

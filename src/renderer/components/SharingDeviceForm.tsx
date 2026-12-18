@@ -1,3 +1,4 @@
+import { Badge } from './Badge'
 import { tr, getLocale } from '../../shared/locale'
 import {useEffect,useLayoutEffect,useId,useRef,useState} from 'react'
 import type {ApiError,Result} from '../../shared/types'
@@ -40,13 +41,13 @@ export function SharingDeviceForm({device,presence,version,devices,disabled,onSa
    <label htmlFor={`${prefix}-name`}><span className="sharing-device-label">{tr("이름")}</span><Input id={`${prefix}-name`} data-device-name aria-label={device?tr("{0} 이름", device.name):tr("새 참여자 이름")} value={name} onChange={e=>{setName(e.target.value);setServerError(null)}} placeholder={tr("참여자 이름")} disabled={disabled||device?.revoked} aria-invalid={!!errors.name} aria-describedby={errors.name?`${prefix}-name-error`:undefined}/>{errors.name&&<p id={`${prefix}-name-error`} className="field-error" role="alert">{errors.name}</p>}</label>
    <label htmlFor={`${prefix}-ip`}><span className="sharing-device-label">{tr("IP 주소")}</span><Input id={`${prefix}-ip`} data-device-ip aria-label={device?`${device.name} IP`:tr("새 참여자 IP")} value={ip} onChange={e=>{setIp(e.target.value);setServerError(null)}} placeholder="192.168.0.20" disabled={disabled||device?.revoked} aria-invalid={!!errors.ip} aria-describedby={errors.ip?`${prefix}-ip-error`:undefined}/>{errors.ip&&<p id={`${prefix}-ip-error`} className="field-error" role="alert">{errors.ip}</p>}</label>
   </div>
-  {device&&<span className="sharing-badge sharing-device-status" aria-label={device.revoked?tr("승인 취소됨"):device.approved?tr("승인됨"):tr("연결 승인 대기")}>{device.revoked?tr("승인 취소"):device.approved?tr("승인"):tr("승인 대기")}</span>}
+  {device&&<Badge className="sharing-device-status" tone={device.revoked?'error':device.approved?'success':'attention'} size="compact" aria-label={device.revoked?tr("승인 취소됨"):device.approved?tr("승인됨"):tr("연결 승인 대기")}>{device.revoked?tr("승인 취소"):device.approved?tr("승인"):tr("승인 대기")}</Badge>}
    <div className="sharing-device-actions">
-    <Button type="submit" disabled={disabled||!!device?.revoked||(!dirty&&!!device)}>{device?tr("수정"):tr("등록")}</Button>
-    {onRevoke&&<Button type="button" disabled={disabled||device?.revoked} onClick={onRevoke}>{tr("승인 취소")}</Button>}
+    <Button type="submit" data-wr-variant={device?"soft":"solid"} disabled={disabled||!!device?.revoked||(!dirty&&!!device)}>{device?tr("수정"):tr("등록")}</Button>
+    {onRevoke&&<Button data-wr-tone="danger" type="button" disabled={disabled||device?.revoked} onClick={onRevoke}>{tr("승인 취소")}</Button>}
     {onDelete&&<IconButton icon="trash" className="danger" label={tr("{0} 참여자 삭제", device?.name)} disabled={disabled} onClick={onDelete}/>}
    </div>
   </div>
-  {device&&<p className="sharing-device-presence"><span className={presence?.connected?'presence-connected':''}>{presence?.connected?tr("연결됨"):tr("연결 끊김")}</span><span className="sharing-device-version">{version?.version?`${presence?.connected?tr("버전"):tr("마지막 확인 버전")} ${version.version}`:tr("버전 확인 불가")}{version?.version&&!presence?.connected&&` · ${new Date(version.checkedAt).toLocaleString(getLocale())}`}</span><span>{tr("마지막 접속 확인:")} {presence?.lastSeenAt?new Date(presence.lastSeenAt).toLocaleString(getLocale()):tr("아직 없음")}</span></p>}
+  {device&&<p className="sharing-device-presence"><Badge tone={presence?.connected?'success':'neutral'} size="compact">{presence?.connected?tr("연결됨"):tr("연결 끊김")}</Badge><span className="sharing-device-version">{version?.version?`${presence?.connected?tr("버전"):tr("마지막 확인 버전")} ${version.version}`:tr("버전 확인 불가")}{version?.version&&!presence?.connected&&` · ${new Date(version.checkedAt).toLocaleString(getLocale())}`}</span><span>{tr("마지막 접속 확인:")} {presence?.lastSeenAt?new Date(presence.lastSeenAt).toLocaleString(getLocale()):tr("아직 없음")}</span></p>}
  </form>
 }

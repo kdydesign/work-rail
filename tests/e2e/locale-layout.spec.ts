@@ -41,7 +41,7 @@ for (const locale of ['ko', 'en', 'ja', 'zh-CN'] as const) {
         }
       }
       await dock.getByRole('button', {name:'DeviceRail', exact:true}).click()
-      await page.locator('.device-toolbar .workrail-primary').click()
+      await page.locator('.device-toolbar [data-wr-variant=solid]').click()
       const device = page.locator('.device-dialog')
       await fitsWidth(device)
       await expect(device.locator('.glass-popup-footer')).toBeInViewport({ ratio: 1 })
@@ -60,7 +60,7 @@ for (const locale of ['ko', 'en', 'ja', 'zh-CN'] as const) {
   })
 }
 
-test('an expanded tooltip and a settings tab wrap within the narrow viewport', async ({ desktop: { page } }) => {
+test('a long tooltip wraps while settings tabs scroll to keep the selection visible', async ({ desktop: { page } }) => {
   await page.setViewportSize({ width: 640, height: 400 })
   const sample = 'DisplayLanguagePreferences'.repeat(8)
   await page.locator('.workrail-dock button').nth(1).click()
@@ -75,8 +75,23 @@ test('an expanded tooltip and a settings tab wrap within the narrow viewport', a
   await page.locator('.window-controls button').nth(2).click()
   const tab = page.locator('#settings-tab-language')
   await tab.evaluate((el, text) => { el.textContent = text }, sample)
-  await fitsWidth(tab)
-  await fitsWidth(page.locator('.settings-tabs'))
-  await tab.click()
+  const strip = page.locator('.settings-tabs')
+  await expect(strip).toBeInViewport({ ratio: 1 })
+  await expect(tab).toHaveCSS('white-space','nowrap')
+  await expect(tab).toHaveCSS('height','40px')
+  expect(await strip.evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true)
+  const first = page.locator('#settings-tab-updates')
+  const last = page.locator('#settings-tab-menu')
+  await first.press('End')
+  await expect(last).toBeFocused()
+  await expect(last).toBeInViewport({ ratio: 1 })
+  await last.press('ArrowLeft')
+  await expect(tab).toBeFocused()
+  await expect(tab).toBeInViewport({ ratio: 1 })
+  await expect(tab).toHaveCSS('color', 'rgb(138, 214, 202)')
+  expect(await tab.evaluate(el => getComputedStyle(el, '::after').borderBottomWidth)).toBe('2px')
   await expect(page.locator('#workrail-display-language')).toBeInViewport({ ratio: 1 })
+  await tab.press('Home')
+  await expect(first).toBeFocused()
+  await expect(first).toBeInViewport({ ratio: 1 })
 })

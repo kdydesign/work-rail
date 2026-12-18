@@ -1,3 +1,4 @@
+import { ActionButton } from '../components/ActionButton'
 import {Activity, useCallback, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode} from 'react'
 import {CalendarDays, Monitor, Pencil, ScanLine} from 'lucide-react'
 import {HomeWidgetEditContext, type HomeWidgetEdit} from './HomeWidgetHeader'
@@ -121,8 +122,8 @@ export function HomeGrid({date, widgets, onFileEditChange}: {
             </SelectItem>)}
           </SelectContent>
         </Select>
-        <button type="button" className="workrail-control" onClick={() => save(defaultLayout())}>{tr('기본 배치 복원')}</button>
-        <button type="button" className="workrail-control" onClick={() => setEditing(false)}>{tr('편집 완료')}</button>
+        <ActionButton size="compact" className="workrail-control" onClick={() => save(defaultLayout())}>{tr('기본 배치 복원')}</ActionButton>
+        <ActionButton variant="solid" size="compact" className="workrail-control" onClick={() => setEditing(false)}>{tr('편집 완료')}</ActionButton>
       </>}
       {saveError && <span role="alert">{tr('위젯 배치를 저장하지 못했습니다.')}</span>}
     </div>

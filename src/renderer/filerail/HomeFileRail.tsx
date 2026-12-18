@@ -1,3 +1,4 @@
+import { ActionButton } from '../components/ActionButton'
 import {Unplug} from 'lucide-react'
 import {useEffect, useEffectEvent, useMemo, useRef, useState, type DragEvent, type KeyboardEvent} from 'react'
 import {createPortal} from 'react-dom'
@@ -190,7 +191,7 @@ function Widget({api, host}: {api:FileRailApi; host: HTMLDivElement | null}) {
           <select disabled aria-hidden="true" tabIndex={-1}>
             {options.map(option => <option key={option.value}>{option.label}</option>)}
           </select>
-          <Select compact escapeClipping label={tr('등록된 서버 선택')} options={options} value={selectedProfile ? `server:${selectedProfile.id}` : 'no-server'}
+          <Select size="compact" escapeClipping label={tr('등록된 서버 선택')} options={options} value={selectedProfile ? `server:${selectedProfile.id}` : 'no-server'}
             disabled={working || disconnecting || tab?.state === 'connecting' || !profiles.length}
             onChange={id => setLogin(profiles.find(profile => `server:${profile.id}` === id))}/>
         </div>
@@ -201,10 +202,10 @@ function Widget({api, host}: {api:FileRailApi; host: HTMLDivElement | null}) {
     {!tab && <p className="workrail-muted">{profiles.length ? tr('서버를 선택하면 폴더와 파일을 표시합니다.') : tr('FileRail에서 ‘서버 추가’를 선택하세요.')}</p>}
     {tab?.state === 'connecting' && <p className="workrail-muted" role="status">{tr('연결 중')}</p>}
     {tab?.state === 'disconnected' && <div className="fr-home-recovery"><p role="alert">{tab.error}</p>
-      {savedProfile && <button type="button" className="workrail-control" disabled={working || disconnecting} onClick={() => setLogin(savedProfile)}>{tr('다시 연결')}</button>}</div>}
+      {savedProfile && <ActionButton variant="soft" size="compact" className="workrail-control" disabled={working || disconnecting} onClick={() => setLogin(savedProfile)}>{tr('다시 연결')}</ActionButton>}</div>}
     {tab?.state === 'connected' && <><ExplorerPane explorer={remote} compact active title={tab.profile.name} busy={working || disconnecting}
       edit={startDelete} copy={() => {}} paste={() => void upload()} focus={() => {}}/>
-      {remote.error && !remote.listing && <button type="button" className="workrail-control" onClick={() => void remote.load({home:true})}>{tr('홈 폴더')}</button>}</>}
+      {remote.error && !remote.listing && <ActionButton variant="soft" size="compact" className="workrail-control" onClick={() => void remote.load({home:true})}>{tr('홈 폴더')}</ActionButton>}</>}
     {progress && <FileTransferProgress progress={progress} compact/>}
     {working && disconnecting && <p className="workrail-muted" role="status">{tr('작업이 끝나면 연결을 해제합니다.')}</p>}
     {working && !disconnecting && !progress && <p className="workrail-muted" role="status">{tr('작업 중…')}</p>}

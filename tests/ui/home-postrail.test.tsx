@@ -69,7 +69,7 @@ it('sends the saved definition once in the displayed environment, and requires a
   expect(within(heading).getByText('검수 환경')).toBeVisible()
   await act(async () => {fireEvent.click(widget().getByRole('button', { name: '등록 즉시 실행' }))})
   expect(start).toHaveBeenCalledWith(post, 'qa', '1')
-  const repeat = widget().getByRole('checkbox', {name:'등록 반복 보내기'})
+  const repeat = widget().getByRole('switch', {name:'등록 반복 보내기'})
   const count = widget().getByRole('textbox', {name:'등록 반복 횟수'})
   expect(repeat).not.toBeChecked()
   expect(count).toBeDisabled()
@@ -88,7 +88,7 @@ it('uses shared authentication and busy status without redisplaying another visi
   const view = render(<Dashboard currentRun={run} />)
   expect(widget().getByText('인증됨')).toBeVisible()
   expect(widget().getByRole('button', {name: '등록 즉시 실행'})).toBeDisabled()
-  expect(widget().getByRole('checkbox', {name: '등록 반복 보내기'})).toBeDisabled()
+  expect(widget().getByRole('switch', {name: '등록 반복 보내기'})).toBeDisabled()
   expect(widget().queryByRole('status',{name:'최근 실행'})).toBeNull()
   view.rerender(<Dashboard currentRun={{...run, phase: 'stopped', authenticatedEnvironmentIds: []}} error="변수 deviceUrl을 입력하세요." />)
   expect(widget().getByText('로그인 필요')).toBeVisible()
@@ -100,7 +100,7 @@ it('uses shared authentication and busy status without redisplaying another visi
 it('disables both actions while a send awaits confirmation, and avoids an empty count before the library loads', () => {
   const view = render(<Dashboard submitting />)
   expect(widget().getByRole('button', {name: '등록 즉시 실행'})).toBeDisabled()
-  expect(widget().getByRole('checkbox', {name: '등록 반복 보내기'})).toBeDisabled()
+  expect(widget().getByRole('switch', {name: '등록 반복 보내기'})).toBeDisabled()
   view.rerender(<Dashboard available={false} saved={{groups: [], requests: [], environments: [], environmentId: null}} error="저장소를 열 수 없습니다." />)
   expect(widget().queryByText('즐겨찾기 0개')).toBeNull()
   expect(widget().queryByText(/☆/)).toBeNull()
@@ -109,7 +109,7 @@ it('disables both actions while a send awaits confirmation, and avoids an empty 
 
 it('shows repeat controls only for explicitly saved POST repeats',()=>{
   render(<Dashboard saved={{...library,requests:[{...post,savedRepeatCount:undefined},request('조회',null)]}}/>)
-  expect(widget().queryByRole('checkbox')).toBeNull()
+  expect(widget().queryByRole('switch')).toBeNull()
 })
 
 it('shows the active favorite and opens its last processed iteration on completion',async()=>{
@@ -125,6 +125,7 @@ it('shows the active favorite and opens its last processed iteration on completi
   const summary = widget().getByRole('status', {name:'최근 실행'})
   expect(summary).toHaveTextContent(/실패 1.*결과 확인 필요 1/)
   expect(within(summary).getByText('결과')).toBeVisible()
+  expect(within(summary).getByText('결과')).toHaveAttribute('data-badge','neutral')
   expect(within(summary).getByText('개발 환경')).toBeVisible()
   expect(summary).not.toContainElement(widget().getByRole('button',{name:'결과 보기'}))
   fireEvent.click(widget().getByRole('button',{name:'결과 보기'}))

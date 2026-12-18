@@ -1,3 +1,4 @@
+import { ActionButton } from '../components/ActionButton'
 import { tr, getLocale } from '../../shared/locale'
 import {useEffect, useLayoutEffect, useRef, useState} from 'react'
 import type {PrConsoleLine} from '../../shared/postrail-console'
@@ -50,7 +51,7 @@ export function ConsoleDrawer({postrail, active}: {postrail:PostRailController, 
   return <section className="pr-drawer" id="postrail-console" aria-label="console">
     <div className="pr-drawer-tools"><h2>console</h2><span>{lines.length.toLocaleString(getLocale())} {tr("/ 1,000줄")}</span>
       {error && <span className="pr-error" role="alert">{error}</span>}
-      <button type="button" className="pr-console-clear" onClick={clear} disabled={clearing || !clearConsole || !lines.length}>Clear</button>
+      <ActionButton size="compact" className="pr-console-clear" onClick={clear} disabled={clearing || !clearConsole || !lines.length}>Clear</ActionButton>
     </div>
     <pre className="pr-console-log" ref={log} tabIndex={0} role="region" aria-label={tr("console 로그")}
       onScroll={event=>{

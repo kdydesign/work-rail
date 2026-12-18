@@ -61,7 +61,7 @@ async function expectCenteredColumns(table: Locator, info: TestInfo, attachment:
     const headers = [...element.querySelectorAll('thead th')]
     const cells = [...element.querySelectorAll('tbody tr:first-child > *')]
     const measurements = [...headers, ...cells].map(cell => {
-      const textNode = cell.querySelector('.workrail-sort > span:first-child, .workrail-tag') ?? cell
+      const textNode = cell.querySelector('.workrail-sort > span:first-child, [data-badge]') ?? cell
       const control = cell.querySelector('.workrail-version-status svg, .workrail-version-action [data-version-state]')
       const range = document.createRange()
       range.selectNodeContents(textNode)
@@ -88,7 +88,7 @@ async function expectCenteredColumns(table: Locator, info: TestInfo, attachment:
   await info.attach(attachment, { body: JSON.stringify(centering, null, 2), contentType: 'application/json' })
 }
 
-test('keeps release actions and status icons distinguishable in both themes', async ({ desktop }, info) => {
+test('keeps flat release actions distinct and checks their composited contrast on graphite glass', async ({ desktop }, info) => {
   const { page, app } = desktop
   const state = await showWindowsNode(desktop, {
     installedVersions: ['22.1.0', '22.2.0'],
@@ -118,8 +118,8 @@ test('keeps release actions and status icons distinguishable in both themes', as
     return foreground.join(',')
   }
   let revision = state.revision
-  for (const theme of ['dark', 'light']) {
-    await page.evaluate(theme => { document.documentElement.dataset.theme = theme }, theme)
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  {
     await publishNode(desktop, { ...state, revision: ++revision })
     const colors = new Set<string>()
     for (const [status, action] of [['미설치', '22.3.0 설치'], ['설치됨', '22.1.0 사용'], ['사용 중', '22.2.0 사용 중']]) {
@@ -133,10 +133,14 @@ test('keeps release actions and status icons distinguishable in both themes', as
         expect(await control.evaluate(el => Number(getComputedStyle(el).fontWeight))).toBeGreaterThanOrEqual(700)
         expect(g).toBeGreaterThan(Math.max(r, b))
       } else if (status === '설치됨') {
-        expect(b).toBeGreaterThan(Math.max(r, g))
-        expect(await control.evaluate(el => getComputedStyle(el).backgroundImage)).toContain('gradient')
+        expect([r, g, b]).toEqual([138, 214, 202])
+        await expect(control).toHaveCSS('background-image', 'none')
+        await expect(control).toHaveCSS('background-color', 'rgba(105, 191, 180, 0.14)')
+        await expect(control).toHaveCSS('border-top-width', '0px')
       } else {
         expect(Math.max(r, g, b) - Math.min(r, g, b)).toBeLessThan(25)
+        await expect(control).toHaveCSS('border-top-color', 'rgb(120, 130, 141)')
+        await expect(control).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
         await expect(control).toHaveCSS('background-image', 'none')
       }
     }
@@ -517,7 +521,7 @@ async function expectFooterMembers(footer: Locator, info: TestInfo, visible: num
       return {
         viewport: innerWidth, area: bounds('.planrail-members'), visible: element.querySelectorAll('li').length,
         overflow: element.querySelector('.workrail-member-more')?.textContent ?? null,
-        badge: bounds('.sharing-badge'), connection: bounds('.planrail-connection'), version: bounds('.workrail-member-version'),
+        badge: bounds('[data-badge="role"]'), connection: bounds('.planrail-connection'), version: bounds('.workrail-member-version'),
         button: bounds('.workrail-member-more'), policy: bounds('.planrail-policy'), settings: bounds('.planrail-sharing-settings'),
       }
     })
@@ -575,11 +579,15 @@ test('keeps the compact dashboard and real status controls legible in dark, ligh
   // Other schedules in the same project can also overlap the calendar day of this run.
   const sharedSchedule = main.getByRole('region', { name: '오늘의 일정' }).getByRole('listitem')
     .filter({ has: page.getByText(today.schedules[0].name, { exact: true }) })
-  await expect(sharedSchedule.getByText('공유', { exact: true })).toHaveClass('sharing-badge')
+  await expect(sharedSchedule.getByText('공유', { exact: true })).toHaveAttribute('data-badge', 'shared')
   await expect(status.getByText('공유 제공 중')).toBeVisible()
   await expect(status.getByRole('button', { name: '외 1명' })).toBeVisible()
   const widget = main.getByRole('region', { name: 'Node 작업' })
   await expect(status.getByRole('listitem')).toHaveCount(5)
+  const homeMembers = status.locator('.workrail-widget-members')
+  await expect.poll(() => homeMembers.evaluate(panel => Array.from(panel.querySelectorAll('[data-badge]')).every(
+    badge => badge.getBoundingClientRect().right <= panel.getBoundingClientRect().right + 1,
+  ))).toBe(true)
   await expect(widget.getByRole('listitem')).toHaveCount(5)
   const frame = await main.evaluate(element => {
     const css = getComputedStyle(element)
@@ -592,7 +600,8 @@ test('keeps the compact dashboard and real status controls legible in dark, ligh
   const active = menu.getByRole('button', { name: 'Home' })
   const cta = main.getByRole('region', {name:'내 개발 환경'}).getByRole('button', { name: 'NodeRail 열기' })
   await expect(cta).toHaveCSS('background-image', await active.evaluate(element => getComputedStyle(element).backgroundImage))
-  await expect(cta).toHaveCSS('border-color', await active.evaluate(element => getComputedStyle(element).borderColor))
+  await expect(cta).toHaveCSS('background-color', 'rgb(105, 191, 180)')
+  await expect(active).toHaveCSS('background-color', 'rgba(105, 191, 180, 0.14)')
   const number = main.getByRole('region', { name: '내 개발 환경' }).getByText('24.22.3')
   await expect(number).toHaveCSS('font-family', await main.evaluate(element => getComputedStyle(element).fontFamily))
   expect((await box(main.getByRole('region', { name: 'Node 작업' }))).width).toBeLessThanOrEqual(360)

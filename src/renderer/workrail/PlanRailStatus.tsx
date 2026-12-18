@@ -1,10 +1,11 @@
+import { ActionButton } from '../components/ActionButton'
 import { tr } from '../../shared/locale'
 import type { ReactNode } from 'react'
 import type { SharingState } from '../../shared/sharing'
 import { sharingDescription } from '../../shared/sharing-status'
 import { Icon } from '../components/Icon'
 import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from '../components/ui/tooltip'
-import { connectedMembers, SharingMembers, sharingRoles } from './SharingMembers'
+import { connectedMembers, SharingMembers, SharingRoleBadge, SharingConnectionBadge } from './SharingMembers'
 
 const policies = {
   on: { get label() { return tr("일정 알림 켜짐") }, get tip() { return tr("앱에서 일정 알림을 허용하고 있습니다.") } },
@@ -19,12 +20,12 @@ export function PlanRailStatus({ sharing, muted, loading, onSettings, transfer }
   const { label, tip } = policies[policy]
   const connection = sharing ? sharingDescription(sharing) : tr("공유 상태 확인 불가")
   return <TooltipProvider><footer className="planrail-status" aria-label={tr("PlanRail 상태")}>
-    <span className="sharing-badge">{sharing ? sharingRoles[sharing.role] : tr("역할 확인 불가")}</span>
+    <SharingRoleBadge role={sharing?.role} />
     <Tooltip><TooltipTrigger asChild>
       <span tabIndex={0} className="planrail-connection" data-connected={!!connected}
         aria-label={tr("공유 연결 상태: {0} · 마지막 정상 확인: {1}", connection, sharing?.lastCheckedAt ?? '없음')}>
-        {connected ? <Icon name="connection" /> : <span className="connection-unknown" aria-hidden="true">!</span>}
-        <span>{connection}</span>
+        <Icon name="connection" />
+        <SharingConnectionBadge sharing={sharing} description={connection} footer />
       </span>
     </TooltipTrigger><TooltipContent className="app-tooltip">{connection} {tr("· 마지막 정상 확인:")} {sharing?.lastCheckedAt ?? tr("없음")}</TooltipContent></Tooltip>
     {sharing?.role === 'host' && <SharingMembers members={connectedMembers(sharing)} footer />}
@@ -36,6 +37,6 @@ export function PlanRailStatus({ sharing, muted, loading, onSettings, transfer }
       </span>
     </TooltipTrigger><TooltipContent className="app-tooltip">{tip}</TooltipContent></Tooltip>
     {transfer}
-    {onSettings&&<button type="button" className="workrail-control planrail-sharing-settings" onClick={onSettings}>{tr("공유 설정")}</button>}
+    {onSettings&&<ActionButton size="compact" className="workrail-control planrail-sharing-settings" onClick={onSettings}>{tr("공유 설정")}</ActionButton>}
   </footer></TooltipProvider>
 }

@@ -33,8 +33,13 @@ it('shows the bound target and macro, opens on Cancel and keeps keyboard focus i
   expect(cancel).toHaveFocus()
   await user.click(dialog.parentElement!)
   expect(cancel).toHaveFocus()
+  const close = within(dialog).getByRole('button', { name: '닫기' })
+  await user.tab({ shift: true })
+  expect(close).toHaveFocus()
   await user.tab({ shift: true })
   expect(run).toHaveFocus()
+  await user.tab()
+  expect(close).toHaveFocus()
   await user.tab()
   expect(cancel).toHaveFocus()
   expect(decide).not.toHaveBeenCalled()
@@ -42,7 +47,7 @@ it('shows the bound target and macro, opens on Cancel and keeps keyboard focus i
   expect(decide.mock.calls).toEqual([['cancel']])
 })
 
-it.each([['취소', 'cancel'], ['실행', 'run']])('sends the %s decision only once', async (label, decision) => {
+it.each([['닫기', 'cancel'], ['취소', 'cancel'], ['실행', 'run']])('sends the %s decision only once', async (label, decision) => {
   const { user, decide } = await openConfirmation()
   await user.dblClick(screen.getByRole('button', { name: label }))
   await user.keyboard('{Escape}')

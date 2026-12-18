@@ -1,3 +1,5 @@
+import { ActionButton } from '../components/ActionButton'
+import { Badge } from '../components/Badge'
 import { missingMacNodeManager } from '../../shared/node-management'
 import { tr } from '../../shared/locale'
 import { Component, createRef, memo, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
@@ -93,14 +95,14 @@ export const NodeScreen = memo(function NodeScreen({ node, onEnvironment, instal
             <div className="workrail-current-heading">
               <h3 id="workrail-current-heading" tabIndex={-1} ref={currentHeading}>{currentLabel}</h3>
               <div className="workrail-current-badges">
-                <span className="workrail-tag"><EnvironmentName node={node} /></span>
+                <Badge><EnvironmentName node={node} /></Badge>
                 {ready && !stale && (state?.manager.status === 'ready' || state?.manager.status === 'missing') && <ManagerBadge node={inventory} />}
                 {node.environment && state?.environments?.status === 'ready' && <button type="button" role="link"
                   className="workrail-release-link" title={tr('{0} 최신 릴리스를 기본 브라우저에서 열기',
                     state?.manager.kind ?? (node.environment.kind === 'wsl2' ? 'nodenv' : node.environment.kind === 'macos' ? node.environment.label : 'nvm-windows'))}
                   disabled={busy || node.recheckPending || !!node.openingManager}
                   onClick={() => void node.openManagerRelease()}>{tr("최신 릴리스")} <span aria-hidden="true">↗</span></button>}
-                {ready && !stale && state?.activeSource === 'standalone' && <span className="workrail-tag">{tr("기존 Node 설치")}</span>}
+                {ready && !stale && state?.activeSource === 'standalone' && <Badge>{tr("기존 Node 설치")}</Badge>}
               </div>
             </div>
             {node.releaseError && <p className="workrail-message" role="alert">{node.releaseError}</p>}
@@ -108,8 +110,8 @@ export const NodeScreen = memo(function NodeScreen({ node, onEnvironment, instal
           </div>
           <div className="workrail-current-actions">
             <EnvironmentActions node={node} onEnvironment={onEnvironment} />
-            {state?.environments?.status !== 'error' && <button type="button" className="workrail-control" onClick={() => void refresh()}
-              disabled={!nodeCanRecheck(node) || !state && !node.error}><RefreshCw aria-hidden="true" size={15} />{tr("환경 다시 검사")}</button>}
+            {state?.environments?.status !== 'error' && <ActionButton size="compact" className="workrail-control" onClick={() => void refresh()}
+              disabled={!nodeCanRecheck(node) || !state && !node.error}><RefreshCw aria-hidden="true" size={15} />{tr("환경 다시 검사")}</ActionButton>}
           </div>
         </section>
       )}
@@ -131,13 +133,13 @@ export const NodeScreen = memo(function NodeScreen({ node, onEnvironment, instal
                   onChange={event => { setSearch(event.target.value); resetPage() }} />
               </label>
               <div className="workrail-node-filters" role="group" aria-label={tr("버전 필터")}>
-                {filters.map(item => <button type="button" className="workrail-control" key={item.id} aria-pressed={filter === item.id}
-                  onClick={() => { setFilter(item.id); resetPage() }}>{item.label}</button>)}
+                {filters.map(item => <ActionButton size="compact" className="workrail-control" key={item.id} aria-pressed={filter === item.id}
+                  onClick={() => { setFilter(item.id); resetPage() }}>{item.label}</ActionButton>)}
               </div>
-              <button type="button" className="workrail-control" aria-label={tr("공식 배포 목록 새로고침")}
+              <ActionButton size="compact" iconOnly className="workrail-control" aria-label={tr("공식 배포 목록 새로고침")}
                 onClick={() => void refreshCatalog()} disabled={busy || catalogLoading}>
                 <RefreshCw aria-hidden="true" size={15} />
-              </button>
+              </ActionButton>
             </div>
             </div>
             <div className="workrail-surface workrail-node-table" aria-busy={catalogLoading}>
@@ -160,15 +162,15 @@ export const NodeScreen = memo(function NodeScreen({ node, onEnvironment, instal
                   <tbody>{rows.slice(0, limit).map(row => (
                     <tr key={row.version} data-current={row.status === 'active' || undefined}>
                       <th scope="row">{row.version}</th>
-                      <td>{row.lts === undefined ? tr("확인 불가") : row.lts ? <span className="workrail-tag">LTS · {row.lts}</span> : tr("비 LTS")}</td>
+                      <td>{row.lts === undefined ? tr("확인 불가") : row.lts ? <Badge size="compact">LTS · {row.lts}</Badge> : tr("비 LTS")}</td>
                       <td>{row.npm ?? '—'}</td>
                       <td><NodeVersionStatus node={inventory} version={row.version} /></td>
                       <td><NodeVersionAction node={inventory} version={row.version} release={releaseMap.get(row.version)} /></td>
                     </tr>
                   ))}</tbody>
                 </table>
-                {rows.length > limit && <button type="button" className="workrail-control workrail-more"
-                  onClick={() => setLimit(value => value + pageSize)}>{tr("버전 더 보기")}</button>}
+                {rows.length > limit && <ActionButton className="workrail-control workrail-more"
+                  onClick={() => setLimit(value => value + pageSize)}>{tr("버전 더 보기")}</ActionButton>}
                 {rows.length === 0 && !(catalogLoading && filter !== 'installed') && <div className="workrail-node-empty" aria-live="polite">
                   {filter === 'installed'
                     ? inventoryKnown && installed.length ? tr("검색에 맞는 버전이 없습니다.") : noInventory

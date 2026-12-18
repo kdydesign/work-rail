@@ -971,6 +971,7 @@ it.each(['select', 'use'] as const)('keeps the published Windows lock after a ro
     fireEvent.click(change)
     const dialog = await screen.findByRole('dialog', { name: '관리 환경 선택' })
     fireEvent.click(within(dialog).getByRole('button', { name: /Ubuntu/ }))
+    expect(within(dialog).getByRole('button', { name: '관리 환경 선택 닫기' })).toBeDisabled()
   } else {
     fireEvent.click(within(home()).getByRole('button', { name: '22.20.0 사용' }))
   }

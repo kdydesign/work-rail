@@ -1,8 +1,9 @@
+import { ActionButton } from '../components/ActionButton'
 import {useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ComponentPropsWithRef} from 'react'
 import {ChevronRight, Ellipsis, FolderPlus, Plus, Server} from 'lucide-react'
 import {tr} from '../../shared/locale'
 import type {CommandMenuState} from '../components/CommandMenu'
-import {IconButton} from '../components/Icon'
+import {PopupHeading} from '../components/PopupHeading'
 import {profileDragType} from './TerminalTree'
 import type {Library, Profile, ServerGroup} from './layout'
 
@@ -21,9 +22,10 @@ function GroupDialog({edit, library, persist, close}: {
   useLayoutEffect(() => {
     const dialog = ref.current!
     dialog.showModal()
-    dialog.querySelector('input')?.select()
+    if (remove) dialog.querySelector<HTMLButtonElement>('.glass-popup-footer button')?.focus()
+    else dialog.querySelector('input')?.select()
     return () => dialog.close()
-  }, [])
+  }, [remove])
   function dismiss() {ref.current?.close(); close(); edit.anchor.focus()}
   function save() {
     const groups = library.groups ?? []
@@ -46,10 +48,7 @@ function GroupDialog({edit, library, persist, close}: {
   }
   return <dialog ref={ref} aria-label={heading} className="glass-popup termrail-dialog termrail-workspace-dialog"
     data-standard-dialog onCancel={event => {event.preventDefault(); dismiss()}}>
-    <div className="glass-popup-heading">
-      <h2 className="glass-popup-title">{heading}</h2>
-      <IconButton icon="close" label={tr("{0} 닫기",heading)} onClick={dismiss}/>
-    </div>
+    <PopupHeading closeLabel={tr("{0} 닫기", heading)} onClose={dismiss}><h2>{heading}</h2></PopupHeading>
     <form className="glass-popup-form" onSubmit={event => {
       event.preventDefault()
       try {save()} catch (cause) {setError(cause instanceof Error ? cause.message : tr('저장할 수 없습니다.'))}
@@ -64,8 +63,8 @@ function GroupDialog({edit, library, persist, close}: {
         {error && <p role="alert">{error}</p>}
       </div>
       <div className="glass-popup-footer">
-        <button className="workrail-control" type="button" onClick={dismiss}>{tr('취소')}</button>
-        <button className="workrail-control workrail-primary" type="submit">{remove ? tr('삭제') : tr('저장')}</button>
+        <ActionButton className="workrail-control" onClick={dismiss}>{tr('취소')}</ActionButton>
+        <ActionButton variant="solid" className="workrail-control" tone={remove ? 'danger' : undefined} type="submit">{remove ? tr('삭제') : tr('저장')}</ActionButton>
       </div>
     </form>
   </dialog>
@@ -224,10 +223,10 @@ export function ServerList({active, library, profileActions, persist, popup, rep
   return <>
     <div className="termrail-side-head termrail-server-title">
       <h2><Server size={14} aria-hidden="true"/>{tr('서버')}</h2>
-      <button type="button" aria-label={tr('그룹 추가')} title={tr('그룹 추가')}
-        onClick={event => setEdit({anchor:event.currentTarget})}><FolderPlus size={15} aria-hidden="true"/></button>
-      <button type="button" aria-label={tr('서버 추가')} title={tr('서버 추가')}
-        onClick={event => add(event.currentTarget)}><Plus size={15} aria-hidden="true"/></button>
+      <ActionButton size="compact" iconOnly aria-label={tr('그룹 추가')} title={tr('그룹 추가')}
+        onClick={event => setEdit({anchor:event.currentTarget})}><FolderPlus size={15} aria-hidden="true"/></ActionButton>
+      <ActionButton size="compact" iconOnly aria-label={tr('서버 추가')} title={tr('서버 추가')}
+        onClick={event => add(event.currentTarget)}><Plus size={15} aria-hidden="true"/></ActionButton>
     </div>
     <div className="termrail-servers" onDragEnd={stopDrag}
       onDragLeave={event => {

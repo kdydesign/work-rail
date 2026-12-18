@@ -1,3 +1,6 @@
+import { ActionButton } from '../components/ActionButton'
+import { Badge } from '../components/Badge'
+import {Tabs} from '../components/Tabs'
 import {postRailDiagnostic} from '../../shared/postrail-display'
 import { getLocale, tr } from '../../shared/locale'
 import {ConsoleDrawer} from './ConsoleDrawer'
@@ -9,6 +12,7 @@ import {ResponseBody} from './ResponseBody'
 import {formatPostRailStatus} from './status'
 
 const outcomes = {get success() { return tr("성공") },get error() { return tr("실패") },get uncertain() { return tr("결과 확인 필요") },get unsent() { return tr("미전송") }}
+const outcomeTones = {success:'success',error:'error',uncertain:'attention',unsent:'neutral'} as const
 type ReadDetail = {runId:string, iteration:string, detail:PrDetail|null, error:string}
 export function ResponsePane({postrail, selected, active, bodyFocusKey}: {
   postrail:PostRailController, selected:string, active:boolean, bodyFocusKey?:number
@@ -41,20 +45,22 @@ export function ResponsePane({postrail, selected, active, bodyFocusKey}: {
   const responseId = runId + '/' + selected
   const headers = headerSelection===responseId
   const http = response?.status ? 'HTTP ' + response.status : ''
-  const message = (response?.message && postRailDiagnostic(response.message)) || http || (response && outcomes[response.outcome])
+  const label = response && (http || outcomes[response.outcome])
+  const message = response?.message && postRailDiagnostic(response.message)
   const status = response ? [
-    http && !message?.includes(http) ? http : '', message,
+    ...(message ? message.split(' · ').filter(part=>part!==label) : []),
     !response.body && response.status && (!response.message || response.message === http) ? tr("응답 본문 없음") : '',
     tr("{0}회차", selected), response.outcome!=='unsent' ? response.durationMs+'ms' : '',
   ].filter(Boolean).join(' · ') : result?.error || (selected ? tr("응답 읽는 중…") : (run?.message && postRailDiagnostic(run.message)) || tr("표시할 응답이 없습니다."))
   return <section className="workrail-surface pr-pane" aria-label={tr("응답")}>
     <div className="pr-bar"><h2>{tr("응답")}</h2>
-      <div className="pr-tabs" role="tablist" aria-label={tr("응답 표시")}>
-        <button ref={bodyTab} role="tab" aria-selected={!headers} onClick={()=>setHeaderSelection(null)}>{tr("본문")}</button>
-        <button role="tab" aria-selected={headers} onClick={()=>setHeaderSelection(responseId)}>{tr("헤더")}</button>
-      </div>
+      <Tabs className="pr-tabs" label={tr("응답 표시")} selected={headers ? 'headers' : 'body'}
+        onSelect={key=>setHeaderSelection(key==='headers' ? responseId : null)}
+        items={[{id:'body',label:tr("본문"),ref:bodyTab},{id:'headers',label:tr("헤더")}]}/>
       {!!runId && <small>{run?.environmentName} / {run?.requestName}</small>}
-      <span className="pr-detail-status" data-outcome={response?.outcome}>{status}</span>
+      <span className="pr-detail-status" data-outcome={response?.outcome}>
+        {response && <><Badge tone={outcomeTones[response.outcome]}>{label}</Badge>{' · '}</>}{status}
+      </span>
     </div>
     <ResponseBody key={responseId + (response ? '/received' : '/pending')} received={response?.body ?? ''}
       jsonType={!!json} hidden={headers}/>
@@ -99,8 +105,8 @@ function LogDrawer({postrail, selected, onSelect, active}: {postrail:PostRailCon
   return <section aria-label={tr("회차별 결과")} className="pr-drawer" id="postrail-log">
     <div className="pr-drawer-tools">
       <h2>{tr("회차별 결과")}</h2><span>{available ? String(offset+1n)+'–'+end+' / '+available : tr("0회")}</span>
-      <button disabled={offset===0n} onClick={()=>setOffset(offset-pageSize)}>{tr("이전")}</button>
-      <button disabled={end>=available} onClick={()=>setOffset(offset+pageSize)}>{tr("다음")}</button>
+      <ActionButton size="compact" disabled={offset===0n} onClick={()=>setOffset(offset-pageSize)}>{tr("이전")}</ActionButton>
+      <ActionButton size="compact" disabled={end>=available} onClick={()=>setOffset(offset+pageSize)}>{tr("다음")}</ActionButton>
       <form onSubmit={event=>{
         event.preventDefault()
         const raw = input.trim()
@@ -113,7 +119,7 @@ function LogDrawer({postrail, selected, onSelect, active}: {postrail:PostRailCon
         setValidation('')
       }}>
         <label>{tr("회차")} <input inputMode="numeric" value={input} onChange={e=>{setInput(e.target.value);setValidation('')}}/></label>
-        <button disabled={!available}>{tr("응답 보기")}</button>
+        <ActionButton size="compact" type="submit" variant="soft" disabled={!available}>{tr("응답 보기")}</ActionButton>
       </form>
       {(validation || entries?.error) && <span className="pr-error" role="alert">{validation || entries?.error}</span>}
     </div>

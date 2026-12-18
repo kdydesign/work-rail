@@ -60,7 +60,7 @@ export function BackupExport({title,summary,details,blocked,onExport,onClose}:{
   onClose:()=>void
 }) {
   const password = useBackupPassword('create')
-  return <DeviceDialog showCloseButton className="backup-dialog" title={title} confirm={tr("내보내기")}
+  return <DeviceDialog className="backup-dialog" title={title} confirm={tr("내보내기")}
     disabled={!!blocked || !password.valid} onClose={onClose} onSubmit={()=>onExport(password.take())}>
     <div className="backup-summary">
       <strong>{summary}</strong>

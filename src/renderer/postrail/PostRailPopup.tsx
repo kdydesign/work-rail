@@ -1,7 +1,7 @@
 import { tr } from '../../shared/locale'
 import {useLayoutEffect, useRef, type ReactNode} from 'react'
 import {createPortal} from 'react-dom'
-import {IconButton} from '../components/Icon'
+import {PopupHeading} from '../components/PopupHeading'
 import './library.css'
 
 export function PostRailPopup({title, titleDetail, anchor, onClose, children, busy = false, layout = 'anchored'}: {
@@ -39,7 +39,7 @@ export function PostRailPopup({title, titleDetail, anchor, onClose, children, bu
   }, [anchor, layout])
   const label = titleDetail ? title + ' · ' + titleDetail : title
   const className = layout === 'anchored' ? '' : ' pr-' + layout + '-dialog'
-  return createPortal(<dialog ref={ref} className={'quick-reminder-popup postrail-popup' + className} aria-label={label}
+  return createPortal(<dialog ref={ref} className={'glass-popup postrail-popup' + className} aria-label={label}
     onCancel={event => {event.preventDefault(); if (!busy) onClose()}}
     onKeyDown={event => {
       if (event.key === 'Escape') {event.preventDefault(); event.stopPropagation(); if (!busy) onClose()}
@@ -49,9 +49,9 @@ export function PostRailPopup({title, titleDetail, anchor, onClose, children, bu
       const box = event.currentTarget.getBoundingClientRect()
       if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) onClose()
     }}>
-    <div className="quick-reminder-heading"><h2>{title}{titleDetail && <> · <code>{titleDetail}</code></>}</h2>
-      <IconButton icon="close" label={label + tr(" 닫기")} disabled={busy} onClick={onClose}/>
-    </div>
+    <PopupHeading closeLabel={tr("{0} 닫기", label)} disabled={busy} onClose={onClose}>
+      <h2>{title}{titleDetail && <> · <code>{titleDetail}</code></>}</h2>
+    </PopupHeading>
     {children}
   </dialog>, document.body)
 }

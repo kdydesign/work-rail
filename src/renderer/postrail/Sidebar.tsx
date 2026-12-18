@@ -1,3 +1,4 @@
+import { ActionButton } from '../components/ActionButton'
 import {CertificateWarning} from './CertificateWarning'
 import { tr } from '../../shared/locale'
 import {hasSecretOrigin} from '../../shared/postrail-environment'
@@ -158,7 +159,7 @@ export function Sidebar({postrail, selectedId, onSelect}: {
   }
   return <aside className="pr-sidebar" aria-label={tr("PostRail 요청 목록")}>
     <div className="pr-env-choice"><span>{tr("환경")}{skipVerification && <CertificateWarning id={sslWarningId} showLabel/>}</span>
-      <Select compact label={tr("실행 환경 선택")} aria-describedby={skipVerification ? sslWarningId : undefined} escapeClipping disabled={!library?.environments.length}
+      <Select size="toolbar" label={tr("실행 환경 선택")} aria-describedby={skipVerification ? sslWarningId : undefined} escapeClipping disabled={!library?.environments.length}
         value={library?.environmentId ?? 'none'} onChange={id => void save({type:'env.select',id})}
         options={library?.environments.length ? library.environments.map(env => ({value:env.id,label:env.name}))
           : [{value:'none',label:tr("환경 없음")}]}/>
@@ -312,8 +313,8 @@ function LibraryDialog({editor, library, onClose, onDelete, save}: {
   }
   const centered = editor.kind === 'request' || (editor.kind === 'group' && !group)
   return <PostRailPopup layout={centered ? 'request' : 'anchored'} title={title} anchor={editor.anchor} onClose={onClose} busy={busy}>
-    <form onSubmit={event => {event.preventDefault(); void submit()}}>
-      <fieldset disabled={busy}>
+    <form className="glass-popup-form" onSubmit={event => {event.preventDefault(); void submit()}}>
+      <fieldset className="glass-popup-body" disabled={busy}>
         {removing ? <p>{tr("‘{0}’ {1}을 삭제할까요?", name, noun)}{group && tr(" 소속 요청은 미분류로 이동합니다.")}</p> : <>
           <label className={'pr-field' + (editor.kind === 'group' ? ' pr-group-name' : '')}>{noun} {tr("이름")}<input
             required pattern=".*\S.*" value={name}
@@ -344,15 +345,15 @@ function LibraryDialog({editor, library, onClose, onDelete, save}: {
           </>}
         </>}
         {error && <p id={nameErrorId} role="alert">{error}</p>}
-        <div className="editor-actions">
-          {!removing && (request || group) && <button className="danger pr-leading" type="button" onClick={() => {
-            if (request) onDelete({kind:'deleteRequest',request,anchor:editor.anchor})
-            else if (group) onDelete({kind:'deleteGroup',group,anchor:editor.anchor})
-          }}>{noun} {tr("삭제")}</button>}
-          <button type="button" data-initial-focus={removing ? true : undefined} onClick={onClose}>{tr("닫기")}</button>
-          <button type="submit" className={removing ? 'danger' : 'primary'}>{removing ? tr("삭제") : tr("저장")}</button>
-        </div>
       </fieldset>
+      <div className="editor-actions glass-popup-footer">
+        {!removing && (request || group) && <ActionButton className="workrail-control popup-delete" disabled={busy} tone="danger" onClick={() => {
+          if (request) onDelete({kind:'deleteRequest',request,anchor:editor.anchor})
+          else if (group) onDelete({kind:'deleteGroup',group,anchor:editor.anchor})
+        }}><Icon name="trash"/>{noun} {tr("삭제")}</ActionButton>}
+        <ActionButton disabled={busy} className="workrail-control" data-initial-focus={removing ? true : undefined} onClick={onClose}>{tr("닫기")}</ActionButton>
+        <ActionButton variant="solid" type="submit" disabled={busy} className="workrail-control" tone={removing ? 'danger' : undefined}>{removing ? tr("삭제") : tr("저장")}</ActionButton>
+      </div>
     </form>
   </PostRailPopup>
 }

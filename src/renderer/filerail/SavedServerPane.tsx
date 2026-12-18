@@ -1,3 +1,5 @@
+import { ActionButton } from '../components/ActionButton'
+import { Badge } from '../components/Badge'
 import {useState} from 'react'
 import {Copy, Link2, Pencil, Plus, Server, Trash2} from 'lucide-react'
 import {serverAddress, serverLoginAddress} from './server-address'
@@ -24,8 +26,8 @@ export function DeleteServerDialog({profile, remove, close}: {
       {error && <p role="alert">{error}</p>}
     </div>
     <footer className="glass-popup-footer">
-      <button type="button" className="workrail-control" onClick={close} disabled={busy}>{tr("취소")}</button>
-      <button type="button" className="workrail-control danger" aria-describedby="fr-delete-target" onClick={() => void confirm()} disabled={busy}>{tr("삭제")}</button>
+      <ActionButton className="workrail-control" onClick={close} disabled={busy}>{tr("취소")}</ActionButton>
+      <ActionButton variant="solid" className="workrail-control" tone="danger" aria-describedby="fr-delete-target" onClick={() => void confirm()} disabled={busy}>{tr("삭제")}</ActionButton>
     </footer>
   </FileDialog>
 }
@@ -38,7 +40,7 @@ export function SavedServerPane({profiles, connect, edit, duplicate, duplicating
   return <section className="fr-pane fr-saved-servers" aria-label={tr("서버")} aria-busy={!profiles}>
     <header className="fr-path">
       <strong><Server aria-hidden="true"/>{tr("서버 목록")}</strong>
-      <small>SFTP</small>
+      <Badge size="compact">SFTP</Badge>
     </header>
     {profiles && (profiles.length ? <ul aria-label={tr("등록된 서버 선택")}>
       {profiles.map(profile => {
@@ -53,23 +55,23 @@ export function SavedServerPane({profiles, connect, edit, duplicate, duplicating
             <code title={serverLoginAddress(profile)}>{address}</code>
           </div>
           <div className="fr-server-actions">
-            <button type="button" id={'fr-connect-' + profile.id} className="workrail-control" aria-describedby={'fr-saved-' + profile.id}
-              onClick={() => connect(profile)}><Link2 aria-hidden="true"/>{tr("연결")}</button>
+            <ActionButton variant="soft" size="compact" id={'fr-connect-' + profile.id} className="workrail-control" aria-describedby={'fr-saved-' + profile.id}
+              onClick={() => connect(profile)}><Link2 aria-hidden="true"/>{tr("연결")}</ActionButton>
             <Tooltip><TooltipTrigger asChild>
-              <button type="button" className="workrail-control" aria-label={editLabel} onClick={() => edit(profile)}>
+              <ActionButton size="compact" iconOnly className="workrail-control" aria-label={editLabel} onClick={() => edit(profile)}>
                 <Pencil aria-hidden="true"/>
-              </button>
+              </ActionButton>
             </TooltipTrigger><TooltipContent className="app-tooltip">{editLabel}</TooltipContent></Tooltip>
             <Tooltip><TooltipTrigger asChild>
-              <button type="button" id={'fr-duplicate-' + profile.id} className="workrail-control" aria-label={duplicateLabel}
+              <ActionButton size="compact" iconOnly id={'fr-duplicate-' + profile.id} className="workrail-control" aria-label={duplicateLabel}
                 disabled={duplicating} onClick={() => duplicate(profile)}>
                 <Copy aria-hidden="true"/>
-              </button>
+              </ActionButton>
             </TooltipTrigger><TooltipContent className="app-tooltip">{duplicateLabel}</TooltipContent></Tooltip>
             <Tooltip><TooltipTrigger asChild>
-              <button type="button" className="workrail-control" aria-label={deleteLabel} onClick={() => remove(profile)}>
+              <ActionButton size="compact" iconOnly className="workrail-control" aria-label={deleteLabel} onClick={() => remove(profile)}>
                 <Trash2 aria-hidden="true"/>
-              </button>
+              </ActionButton>
             </TooltipTrigger><TooltipContent className="app-tooltip">{deleteLabel}</TooltipContent></Tooltip>
           </div>
         </li>
@@ -77,7 +79,7 @@ export function SavedServerPane({profiles, connect, edit, duplicate, duplicating
     </ul> : <div className="fr-offline">
       <Server aria-hidden="true"/>
       <strong>{tr("등록된 서버가 없습니다.")}</strong>
-      <button type="button" id="fr-empty-add" className="workrail-control workrail-primary" onClick={add}><Plus aria-hidden="true"/>{tr("서버 추가")}</button>
+      <ActionButton variant="solid" id="fr-empty-add" className="workrail-control" onClick={add}><Plus aria-hidden="true"/>{tr("서버 추가")}</ActionButton>
     </div>)}
   </section>
 }

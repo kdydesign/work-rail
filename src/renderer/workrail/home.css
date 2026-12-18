@@ -5,20 +5,8 @@
 .workrail-schedule-badges {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 4px 6px;
-}
-
-.workrail-tag.workrail-schedule-due {
-  color: var(--accent);
-  border-color: color-mix(in srgb, currentColor 30%, transparent);
-  background: color-mix(in srgb, currentColor 7%, transparent);
-  font-variant-numeric: tabular-nums;
-}
-
-.workrail-tag.workrail-schedule-due[data-due-today] {
-  color: var(--warning-text);
+  gap: 6px;
 }
 
 @container (max-width: 330px) {

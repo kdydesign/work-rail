@@ -4,7 +4,7 @@ import type {ReminderSettings,Result,Schedule} from '../../shared/types'
 import {DEFAULT_REMINDER,normalizeReminder} from '../../domain/reminder'
 import {DomainValidationError} from '../../domain/error'
 import {ReminderFields} from './ReminderFields'
-import {IconButton} from './Icon'
+import {PopupHeading} from './PopupHeading'
 import {Button} from './ui/button'
 import {trapTab} from './ConfirmDialog'
 
@@ -46,17 +46,19 @@ export function QuickReminder({schedule,caller,disabled,busy,covered,onClose,onG
   else setError(result.error.message)
  }
  return <div className="quick-reminder-backdrop" onPointerDown={e=>{if(e.target===e.currentTarget&&!busy&&!covered)onClose()}}>
-  <div ref={panel} className="quick-reminder-popup" role="dialog" aria-modal="true" aria-label={tr("알림 설정")} style={position} inert={covered} aria-hidden={covered}
+  <div ref={panel} className="quick-reminder-popup glass-popup" role="dialog" aria-modal="true" aria-label={tr("알림 설정")} style={position} inert={covered} aria-hidden={covered}
    onKeyDown={e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();if(!busy)onClose()}else trapTab(e,e.currentTarget)}}>
-   <div className="quick-reminder-heading"><h2>{tr("알림 설정")}</h2><IconButton icon="close" label={tr("알림 설정 닫기")} disabled={busy} onClick={onClose}/></div>
-   <p className="quick-reminder-schedule">{schedule?.name??tr("삭제되거나 공유가 해제된 일정")}</p>
-   {!schedule&&<p role="alert">{tr("더 이상 사용할 수 없는 일정입니다. 알림을 저장할 수 없습니다.")}</p>}
-   <fieldset disabled={disabled||!schedule||saved}>
-    <ReminderFields idPrefix="quick" value={draft} errors={errors} error={null} onChange={value=>{setDraft(value);setError('');if(submitted)setErrors(validate(value))}}/>
-   </fieldset>
-   {error&&<p role="alert">{error}</p>}
-   {disabled&&!busy&&<Button onClick={onRefresh}>{tr("다시 조회")}</Button>}
-   <div className="editor-actions"><Button onClick={onClose} disabled={busy}>{tr("취소")}</Button><Button className="primary" disabled={disabled||!schedule||saved} onClick={()=>void save()}>{tr("저장")}</Button></div>
+   <PopupHeading closeLabel={tr("알림 설정 닫기")} disabled={busy} onClose={onClose}><h2>{tr("알림 설정")}</h2></PopupHeading>
+   <div className="glass-popup-body">
+    <p className="quick-reminder-schedule">{schedule?.name??tr("삭제되거나 공유가 해제된 일정")}</p>
+    {!schedule&&<p role="alert">{tr("더 이상 사용할 수 없는 일정입니다. 알림을 저장할 수 없습니다.")}</p>}
+    <fieldset disabled={disabled||!schedule||saved}>
+     <ReminderFields idPrefix="quick" value={draft} errors={errors} error={null} onChange={value=>{setDraft(value);setError('');if(submitted)setErrors(validate(value))}}/>
+    </fieldset>
+    {error&&<p role="alert">{error}</p>}
+    {disabled&&!busy&&<Button onClick={onRefresh}>{tr("다시 조회")}</Button>}
+   </div>
+   <div className="glass-popup-footer"><Button data-wr-variant="flat" onClick={onClose} disabled={busy}>{tr("취소")}</Button><Button className="primary" data-wr-variant="solid" disabled={disabled||!schedule||saved} onClick={()=>void save()}>{tr("저장")}</Button></div>
   </div>
  </div>
 }

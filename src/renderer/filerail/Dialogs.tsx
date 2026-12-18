@@ -1,9 +1,10 @@
+import { ActionButton } from '../components/ActionButton'
 import {useId, useLayoutEffect, useRef, useState, type ReactNode} from 'react'
 import {FolderOpen, Server} from 'lucide-react'
 import {serverLoginAddress} from './server-address'
 import {tr} from '../../shared/locale'
 import type {FileRailConflict, FileRailDecision, FileRailEntry, FileRailProfile, FileRailServerIdentity} from '../../shared/filerail'
-import {IconButton} from '../components/Icon'
+import {PopupHeading} from '../components/PopupHeading'
 import '../termrail/termrail.css'
 import '../termrail/workspace-dialog.css'
 import './dialog-context.css'
@@ -33,10 +34,7 @@ export function FileDialog({title, close, children, busy = false}: {
   return <dialog ref={ref} aria-label={title} data-standard-dialog
     className="glass-popup termrail-dialog termrail-workspace-dialog filerail-dialog"
     onCancel={event => {event.preventDefault(); if (!busy) close()}}>
-    <div className="glass-popup-heading">
-      <h2 className="glass-popup-title">{title}</h2>
-      <IconButton label={tr("닫기")} icon="close" onClick={close} disabled={busy}/>
-    </div>
+    <PopupHeading onClose={close} disabled={busy}><h2>{title}</h2></PopupHeading>
     {children}
   </dialog>
 }
@@ -69,8 +67,8 @@ export function LoginDialog({profile, close, connect}: {
         <label>{tr("비밀번호")}<input type="password" name="password" aria-describedby={targetId} required/></label>
       </div>
       <footer className="glass-popup-footer">
-        <button type="button" className="workrail-control" onClick={close}>{tr("취소")}</button>
-        <button className="workrail-control workrail-primary">{tr("연결")}</button>
+        <ActionButton className="workrail-control" onClick={close}>{tr("취소")}</ActionButton>
+        <ActionButton variant="solid" type="submit" className="workrail-control">{tr("연결")}</ActionButton>
       </footer>
     </form>
   </FileDialog>
@@ -109,10 +107,10 @@ export function ConflictDialog({conflict, resolve}: {
         {error && <p role="alert">{error}</p>}
       </div>
       <footer className="glass-popup-footer">
-        <button type="button" className="workrail-control" onClick={skip} disabled={busy}>{tr("건너뛰기")}</button>
-        {conflict.canOverwrite && !rename && <button type="button" className="workrail-control" disabled={busy} onClick={() => void decide({action:'overwrite'})}>{tr("덮어쓰기")}</button>}
-        {rename ? <button className="workrail-control workrail-primary" disabled={busy || !name || name === conflict.name}>{tr("복사")}</button>
-          : <button type="button" className="workrail-control" disabled={busy} onClick={() => setRename(true)}>{tr("다른 이름으로 복사")}</button>}
+        <ActionButton className="workrail-control" onClick={skip} disabled={busy}>{tr("건너뛰기")}</ActionButton>
+        {conflict.canOverwrite && !rename && <ActionButton className="workrail-control" tone="danger" disabled={busy} onClick={() => void decide({action:'overwrite'})}>{tr("덮어쓰기")}</ActionButton>}
+        {rename ? <ActionButton variant="solid" type="submit" className="workrail-control" disabled={busy || !name || name === conflict.name}>{tr("복사")}</ActionButton>
+          : <ActionButton variant="solid" className="workrail-control" disabled={busy} onClick={() => setRename(true)}>{tr("다른 이름으로 복사")}</ActionButton>}
       </footer>
     </form>
   </FileDialog>

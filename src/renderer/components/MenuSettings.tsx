@@ -3,7 +3,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { tr } from '../../shared/locale'
 import { defaultMenu, toolNames, type MenuPreferences, type WorkRailTool } from '../workrail/menuPreferences'
 import { ToolIcon } from '../workrail/ToolIcon'
-import { Button } from './ui/button'
+import { ActionButton } from './ActionButton'
 import { Switch } from './ui/switch'
 import './menu-settings.css'
 
@@ -75,24 +75,26 @@ export function MenuSettings({menu, disabled, onApply, onDirty}: {
               setDragging(tool)
             }} onDragEnd={stopDrag}><GripVertical size={16}/></span>}
           <ToolIcon tool={tool} size={17}/>
-          <div className="menu-description"><strong>{name}</strong><small>{tr(descriptions[tool])}</small></div>
+          <label className="menu-description" htmlFor={tool==='home'?undefined:'menu-visible-'+tool}>
+            <strong>{name}</strong><small>{tr(descriptions[tool])}</small>
+          </label>
           {tool === 'home' ? <span className="menu-fixed">{tr('항상 표시')}</span> : <div className="menu-actions">
-            {[-1, 1].map(direction => <button type="button" key={direction} data-direction={direction}
+            {[-1, 1].map(direction => <ActionButton size="compact" iconOnly key={direction} data-direction={direction}
               disabled={disabled || index + direction < 1 || index + direction >= draft.order.length}
               aria-label={direction < 0 ? tr('{0} 위로', name) : tr('{0} 아래로', name)}
               onClick={() => { keyboardTarget.current = {tool, direction}; move(tool, index + direction) }}>
               {direction < 0 ? <ArrowUp size={15}/> : <ArrowDown size={15}/>}
-            </button>)}
-            <Switch aria-label={tr('{0} 표시', name)} checked={!draft.hidden.includes(tool)} disabled={disabled}
+            </ActionButton>)}
+            <Switch id={'menu-visible-'+tool} aria-label={tr('{0} 표시', name)} checked={!draft.hidden.includes(tool)} disabled={disabled}
               onCheckedChange={show => edit({...draft, hidden: show ? draft.hidden.filter(id => id !== tool) : [...draft.hidden, tool]})}/>
           </div>}
         </li>
       })}
     </ol>
     <div className="menu-controls">
-      <Button disabled={disabled} onClick={() => edit({...draft, hidden: []})}>{tr('모두 표시')}</Button>
-      <Button disabled={disabled} onClick={() => edit({...draft, order: defaultMenu().order})}>{tr('기본 순서')}</Button>
-      <Button disabled={disabled || !dirty} onClick={apply}>{tr('적용')}</Button>
+      <ActionButton disabled={disabled} onClick={() => edit({...draft, hidden: []})}>{tr('모두 표시')}</ActionButton>
+      <ActionButton disabled={disabled} onClick={() => edit({...draft, order: defaultMenu().order})}>{tr('기본 순서')}</ActionButton>
+      <ActionButton variant="solid" disabled={disabled || !dirty} onClick={apply}>{tr('적용')}</ActionButton>
     </div>
     <div role={failed ? 'alert' : 'status'}>{message}</div>
   </section>

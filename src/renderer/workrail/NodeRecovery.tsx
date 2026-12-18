@@ -1,3 +1,4 @@
+import { ActionButton } from '../components/ActionButton'
 import { missingMacNodeManager } from '../../shared/node-management'
 import { tr } from '../../shared/locale'
 import {useState} from 'react'
@@ -12,7 +13,7 @@ export function NodeGuidance({node}:{node:NodeManagement}){
   if(missingMacNodeManager(state))return <section className="workrail-surface workrail-node-guidance">
    <h3>{tr('Node 관리자 설치 필요')}</h3>
    <p>{tr('공식 안내에 따라 nvm을 설치하고 새 터미널에서 nvm을 확인한 뒤 환경을 다시 검사하세요.')}</p>
-   <button type="button" className="workrail-control" disabled={!!node.openingManager} onClick={()=>void node.openManagerRelease()}>{tr('nvm 설치 안내')}</button>
+   <ActionButton className="workrail-control" disabled={!!node.openingManager} onClick={()=>void node.openManagerRelease()}>{tr('nvm 설치 안내')}</ActionButton>
   </section>
   return null
  }
@@ -56,7 +57,7 @@ export function NodeRecovery({node}:{node:NodeManagement}){
  }
  if (maintenance?.active) return <div className="node-recovery">
   {!maintenance.error && <p role="status">{tr("별도 관리 창에서 Node 환경을 설정하고 있습니다.")}</p>}
-  <button type="button" className="workrail-control" onClick={()=>void node.openMaintenance()}>{tr("관리 창 열기")}</button>
+  <ActionButton className="workrail-control" onClick={()=>void node.openMaintenance()}>{tr("관리 창 열기")}</ActionButton>
   {maintenance.recoveryShortcut && <p className="workrail-note">{tr("복구 바로가기:")} {maintenance.recoveryShortcut}</p>}
  </div>
  if(state.manager.status!=='missing')return state.removal?.rebootRequired?<p role="alert">{tr("Windows 재부팅 후 환경을 다시 검사해 주세요.")}</p>:null
@@ -70,9 +71,9 @@ export function NodeRecovery({node}:{node:NodeManagement}){
  return <div className="node-recovery">
   {conflict&&removal?.status!=='available'&&!removal?.rebootRequired&&<p className="node-recovery-reason">{tr("제거할 Node.js 설치 정보를 확인하지 못했습니다.")}</p>}
   <div className="node-recovery-actions">
-  {conflict&&<button type="button" className="workrail-control" disabled={blocked||removal?.status!=='available'} onClick={remove}>{tr("Node.js 제거")}</button>}
-  <button type="button" className="workrail-control workrail-primary" disabled={blocked||conflict||!state.checkedAt}
-   onClick={()=>void mutate({kind:'install-manager',version:null})}>{tr("nvm-windows 설치")}</button>
+  {conflict&&<ActionButton className="workrail-control" disabled={blocked||removal?.status!=='available'} onClick={remove}>{tr("Node.js 제거")}</ActionButton>}
+  <ActionButton variant="solid" className="workrail-control" disabled={blocked||conflict||!state.checkedAt}
+   onClick={()=>void mutate({kind:'install-manager',version:null})}>{tr("nvm-windows 설치")}</ActionButton>
   {conflict&&<span className="node-recovery-hint">{tr("기존 Node.js 제거 후 설치할 수 있습니다.")}</span>}
   </div>
   {removal?.rebootRequired&&<p role="alert">{tr("Windows 재부팅이 필요합니다. 작업을 저장하고 재부팅한 뒤 환경을 다시 검사해 주세요.")}</p>}

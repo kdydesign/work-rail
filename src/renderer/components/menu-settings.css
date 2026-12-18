@@ -17,15 +17,10 @@
 .menu-description small, .menu-fixed, .menu-settings p { color: var(--muted); }
 .menu-description { overflow-wrap: anywhere; }
 .menu-settings li > svg { color: var(--accent); }
-.menu-actions button[data-direction] { display: grid; place-items: center; width: 25px; height: 26px; padding: 0; }
-.menu-actions button:disabled { opacity: .4; }
 .menu-controls button:last-child { margin-inline-start: auto; }
-.sharing-settings .menu-controls button:last-child:enabled { background: var(--selected-control); border-color: var(--selected-border); }
 .menu-settings [role=status]:empty { display: none; }
 
 .sharing-settings.sharing-settings-host:has(#settings-tab-menu[aria-selected="true"]) {
   width: min(540px, calc(100vw - 32px));
 }
 .sharing-settings section.menu-settings { gap: 10px; border-top: none; padding-top: 8px; }
-.sharing-settings .menu-actions .ui-switch { border-radius: 999px; }
-.sharing-settings .menu-actions .ui-switch[data-state="checked"] { background: var(--selected-border); }

@@ -1,7 +1,9 @@
+import { ActionButton } from '../components/ActionButton'
+import {tabDestination, WorkTab} from '../components/Tabs'
 import { tr } from '../../shared/locale'
 import {useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent} from 'react'
 import {createPortal} from 'react-dom'
-import {PanelsTopLeft, Save, Trash2} from 'lucide-react'
+import {SquareTerminal, PanelsTopLeft, Save, Trash2} from 'lucide-react'
 import {useSidebarResize} from '../components/useSidebarResize'
 import {serverCopyName} from '../components/server-name'
 import {libraryKey, readLibrary, type Library, type Profile, type Tab} from './layout'
@@ -181,8 +183,8 @@ export function TermRail({active, deviceTarget, onDeviceOpened}: {
       return [...items, [tr("작업 탭 닫기"), () => requestClose([tab], anchor)], [tr("전체 닫기"), () => requestClose(local, anchor)]]
     })
     const chosen = floating || tab.id === selected
-    return <div role="presentation" className="termrail-work-tab" key={tab.id} data-selected={chosen}>
-      <button type="button" role="tab" aria-selected={chosen} aria-controls={'stage-' + tab.id}
+    return <WorkTab key={tab.id} selected={chosen} aria-controls={'stage-' + tab.id}
+        close={{label:tr("{0} 작업 탭 닫기", title),onClick:event=>requestClose([tab],event.currentTarget)}}
         draggable onDragStart={event => {
           draggedTab.current = tab.id
           event.dataTransfer.setData(tabDragType, tab.id)
@@ -192,17 +194,15 @@ export function TermRail({active, deviceTarget, onDeviceOpened}: {
           if (!floating && draggedTab.current && draggedTab.current !== tab.id && event.dataTransfer.types.includes(tabDragType))
             desk.selected(tab.id)
         }}
-        id={'tab-' + tab.id} tabIndex={chosen ? 0 : -1}
+        id={'tab-' + tab.id} title={title}
         onClick={() => {if (!floating) desk.selected(tab.id)}} {...commands} onKeyDown={event => {
-          if (!floating && (event.key === 'ArrowRight' || event.key === 'ArrowLeft')) {
-            event.preventDefault()
-            const next = local[(index + (event.key === 'ArrowRight' ? 1 : local.length - 1)) % local.length]
-            if (next.id !== selected) {focusTabList.current = true; desk.selected(next.id)}
-          } else commands.onKeyDown(event)
-        }}>{title}</button>
-      <button type="button" className="termrail-close-tab" aria-label={tr("{0} 작업 탭 닫기", title)}
-        onClick={event => requestClose([tab], event.currentTarget)}>×</button>
-    </div>
+          const next = tabDestination(event.key,index,local.length)
+          if (floating || next===undefined) return commands.onKeyDown(event)
+          event.preventDefault()
+          if (local[next].id !== selected) {focusTabList.current = true; desk.selected(local[next].id)}
+        }}>
+      <SquareTerminal size={14} aria-hidden="true"/><span>{title}</span>
+    </WorkTab>
   }
   function tabOverlays(doc: Document) {
     return <>
@@ -251,10 +251,10 @@ export function TermRail({active, deviceTarget, onDeviceOpened}: {
         }}/>} layouts={<>
         <div className="termrail-side-head termrail-layout-title">
           <h2><PanelsTopLeft size={14} aria-hidden="true"/>{tr("레이아웃")}</h2>
-          <button ref={saveLayoutButton} aria-label={tr("레이아웃 저장")} title={tr("레이아웃 저장")} type="button"
+          <ActionButton size="compact" iconOnly ref={saveLayoutButton} aria-label={tr("레이아웃 저장")} title={tr("레이아웃 저장")}
             onClick={e => setEditor({kind: 'layout', name: current ? desk.title(current) : '', anchor: e.currentTarget})}>
             <Save size={15} aria-hidden="true"/>
-          </button>
+          </ActionButton>
         </div>
         <div className="termrail-layouts">{library.layouts.map(saved => {
           const remove = (anchor: HTMLElement) => setTabAction({kind:'deleteLayout', saved, anchor})

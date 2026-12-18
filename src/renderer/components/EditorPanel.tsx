@@ -1,5 +1,5 @@
 import { tr } from '../../shared/locale'
-import {workingDays} from '../../domain/holidays'
+import {effectiveHolidayCalendar, workingDays} from '../../domain/holidays'
 import {localHolidaySources} from '../state/holidaySources'
 import {fieldId,type FieldErrors} from '../state/formValidation';
 import {Switch} from './ui/switch';
@@ -16,7 +16,7 @@ import type {
 } from "../../shared/types";
 import { inclusiveDays } from "../../domain/date";
 import {Select} from "./Select";
-import {IconButton} from "./Icon";
+import {Icon, IconButton} from "./Icon";
 import { DatePicker } from "./DatePicker";
 import { trapTab } from "./ConfirmDialog";
 export function EditorPanel({
@@ -67,10 +67,12 @@ export function EditorPanel({
   const errors={...(error?.code==='VALIDATION_ERROR'&&error.field?{[error.field]:error.message}:{}),...fieldErrors};
   const invalid=(field:string)=>errors[field]?{'aria-invalid':true as const,'aria-describedby':`${fieldId(field)}-error`}:{};
   const message=(field:string)=>errors[field]?<p className="field-error" id={`${fieldId(field)}-error`} role="alert">{errors[field]}</p>:null;
+  const holidaySources = localHolidaySources(sharing);
+  const holidays = effectiveHolidayCalendar(holidaySources);
   let period:ReactNode = null;
   if (editor.kind === "schedule") {
     try {
-      period = <>{tr("총 기간: {0}일,", inclusiveDays(editor.draft.startDate, editor.draft.endDate))} <span className="working-days">{tr("워킹데이: {0}일", workingDays(editor.draft.startDate,editor.draft.endDate,localHolidaySources(sharing)))}</span></>;
+      period = <>{tr("총 기간: {0}일,", inclusiveDays(editor.draft.startDate, editor.draft.endDate))} <span className="working-days">{tr("워킹데이: {0}일", workingDays(editor.draft.startDate,editor.draft.endDate,holidaySources))}</span></>;
     } catch {}
   }
   return (
@@ -89,8 +91,8 @@ export function EditorPanel({
         } else if (narrow) trapTab(e, e.currentTarget);
       }}
     >
-      <div className="editor-title">
-        <h2 id="editor-title">
+      <div className="editor-title glass-popup-heading">
+        <h2 id="editor-title" className="glass-popup-title">
           {editor.kind === "project"
             ? (editor.id ? tr("프로젝트 편집") : tr("프로젝트 추가"))
             : (editor.id ? tr("일정 편집") : tr("일정 추가"))}
@@ -99,13 +101,13 @@ export function EditorPanel({
       </div>
       {status}
       {unavailable&&<p role="alert">{tr("더 이상 공유되지 않거나 삭제된 항목입니다. 알림을 저장할 수 없습니다.")}</p>}
-      <form noValidate
+      <form className="glass-popup-form" noValidate
         onSubmit={(e) => {
           e.preventDefault();
           onSave();
         }}
       >
-        <fieldset disabled={disabled}>
+        <fieldset className="glass-popup-body planrail-scroll" disabled={disabled}>
           <label htmlFor="editor-name">
             {editor.kind === "project" ? tr("프로젝트 이름") : tr("일정 이름")}
           </label>
@@ -209,13 +211,13 @@ export function EditorPanel({
               <fieldset disabled={member} className="schedule-dates">
               <div className="schedule-date-field">
               <label htmlFor="editor-startDate">{tr("시작일")}</label>
-              <DatePicker id="editor-startDate" label={tr("시작일")} value={editor.draft.startDate}
+              <DatePicker holidays={holidays} id="editor-startDate" label={tr("시작일")} value={editor.draft.startDate}
                 invalid={!!errors.startDate} describedBy={errors.startDate?"editor-startDate-error":undefined} onChange={value => patch({ startDate: value })} />
               {message("startDate")}
               </div>
               <div className="schedule-date-field">
               <label htmlFor="editor-endDate">{tr("종료일")}</label>
-              <DatePicker id="editor-endDate" label={tr("종료일")} value={editor.draft.endDate}
+              <DatePicker holidays={holidays} id="editor-endDate" label={tr("종료일")} value={editor.draft.endDate}
                 invalid={!!errors.endDate} describedBy={errors.endDate?"editor-endDate-error":undefined} onChange={value => patch({ endDate: value })} />
               {message("endDate")}
               </div>
@@ -227,17 +229,17 @@ export function EditorPanel({
             </>
           )}
         </fieldset>
-        <div className="editor-actions">
+        <div className="editor-actions glass-popup-footer">
           {editor.id && !member && (
             <Button
               type="button"
-              className="danger"
+              className="popup-delete" data-wr-variant="flat" data-wr-tone="danger"
               disabled={disabled}
               onClick={onDelete}
-            >{tr("삭제")}</Button>
+            ><Icon name="trash"/>{tr("삭제")}</Button>
           )}
-          <Button type="button" disabled={busy} onClick={onClose}>{tr("취소")}</Button>
-          <Button className="primary" disabled={disabled||(member&&editor.kind==="project")} type="submit">{tr("저장")}</Button>
+          <Button type="button" data-wr-variant="flat" disabled={busy} onClick={onClose}>{tr("취소")}</Button>
+          <Button className="primary" data-wr-variant="solid" disabled={disabled||(member&&editor.kind==="project")} type="submit">{tr("저장")}</Button>
         </div>
       </form>
     </aside>

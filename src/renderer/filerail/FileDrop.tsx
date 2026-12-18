@@ -1,3 +1,4 @@
+import { ActionButton } from '../components/ActionButton'
 import {useEffect, useRef, useState, type DragEvent} from 'react'
 import type {FileRailEntry, FileRailLocation} from '../../shared/filerail'
 import {tr} from '../../shared/locale'
@@ -115,8 +116,8 @@ export function FileDropDialog({drop, server, close, confirm}: {
       </div>
     </div>
     <footer className="glass-popup-footer">
-      <button type="button" className="workrail-control" onClick={close}>{tr("취소")}</button>
-      <button type="button" className="workrail-control workrail-primary" onClick={confirm}>{upload ? tr("업로드") : tr("다운로드")}</button>
+      <ActionButton className="workrail-control" onClick={close}>{tr("취소")}</ActionButton>
+      <ActionButton variant="solid" className="workrail-control" onClick={confirm}>{upload ? tr("업로드") : tr("다운로드")}</ActionButton>
     </footer>
   </FileDialog>
 }

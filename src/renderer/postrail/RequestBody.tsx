@@ -1,3 +1,5 @@
+import { ActionButton } from '../components/ActionButton'
+import {Select} from '../components/Select'
 import {postRailDiagnostic} from '../../shared/postrail-display'
 import { tr } from '../../shared/locale'
 import {useState} from 'react'
@@ -56,10 +58,10 @@ export function bodyError(request:PrRequest,env:PrEnv|undefined,mime:string) {
 type Props={
   request:PrRequest,change:(patch:Partial<PrRequest>)=>void,
   mime:string,explicitMime:boolean,changeMime:(value:string)=>void,headersInvalid:boolean,
-  id:string,error:string,fileError:string
+  id:string,error:string,fileError:string,choicesDisabled?:boolean
 }
 
-export function RequestBody({request,change,mime,explicitMime,changeMime,headersInvalid,id,error,fileError}:Props) {
+export function RequestBody({request,change,mime,explicitMime,changeMime,headersInvalid,id,error,fileError,choicesDisabled}:Props) {
   const mode=activeMode(request)
   const repeatVariables=request.method==='POST' ? postRailRepeatVariables(request) : undefined
   const rawBody=request.rawBody ?? ''
@@ -91,13 +93,15 @@ export function RequestBody({request,change,mime,explicitMime,changeMime,headers
   const rowError=/^form-data (\d+)행: (.*)$/.exec(issue)
   return <>
     <div className="pr-body-settings">
-      {supportsPostRailBodyModes(request.method) && <label>{tr("본문 방식")} <select aria-label={tr("본문 방식")} value={mode}
-        onChange={e=>{setFormatError('');change({bodyMode:e.target.value as PrBodyMode})}}>
-        {Object.entries(modes).map(([key,{label}])=><option key={key} value={key}>{label}</option>)}
-      </select></label>}
+      {supportsPostRailBodyModes(request.method) && <div className="pr-body-mode">
+        <label htmlFor={id+'-mode'}>{tr("본문 방식")}</label>
+        <Select size="toolbar" escapeClipping id={id+'-mode'} label={tr("본문 방식")} value={mode} disabled={choicesDisabled}
+          options={Object.entries(modes).map(([value,{label}])=>({value,label}))}
+          onChange={value=>{setFormatError('');change({bodyMode:value as PrBodyMode})}}/>
+      </div>}
       {mode!=='none' && <label>Content-Type <TemplateField value={mime} aria-label="Content-Type" disabled={headersInvalid}
         placeholder={modes[mode].mime+tr(" (자동)")} onValueChange={changeMime}/></label>}
-      {mode!=='none' && explicitMime && <button disabled={headersInvalid} onClick={()=>changeMime('')}>{tr("자동값 복원")}</button>}
+      {mode!=='none' && explicitMime && <ActionButton size="compact" disabled={headersInvalid} onClick={()=>changeMime('')}>{tr("자동값 복원")}</ActionButton>}
       {(mode==='json' || mode==='raw') && <FormatBodyButton label={tr("요청 본문 포맷 정렬")}
         onClick={formatBody} disabled={!source.trim()}/>}
     </div>
@@ -108,8 +112,8 @@ export function RequestBody({request,change,mime,explicitMime,changeMime,headers
     {mode==='raw' && <TemplateField id={id} multiline json={rawJson ? 'all' : undefined} repeatVariables={repeatVariables}
       className="pr-code-editor pr-raw-editor pr-scroll" value={rawBody}
       aria-label={tr("raw 요청 본문")} aria-invalid={!!error} onValueChange={rawBody=>{setFormatError('');change({rawBody})}}/>}
-    {mode==='urlencoded' && <ParameterTable repeatVariables={repeatVariables} label={tr("폼")} newRow={emptyField} rows={formRows} onChange={formRows=>change({formRows})}/>}
-    {mode==='multipart' && <ParameterTable repeatVariables={repeatVariables} label={tr("파트")} rows={parts} newRow={()=>({...emptyField(),kind:'text' as const,mime:''})}
+    {mode==='urlencoded' && <ParameterTable choicesDisabled={choicesDisabled} repeatVariables={repeatVariables} label={tr("폼")} newRow={emptyField} rows={formRows} onChange={formRows=>change({formRows})}/>}
+    {mode==='multipart' && <ParameterTable choicesDisabled={choicesDisabled} repeatVariables={repeatVariables} label={tr("파트")} rows={parts} newRow={()=>({...emptyField(),kind:'text' as const,mime:''})}
       onChange={parts=>change({parts})} partOptions={{parts,pick:i=>void chooseFile(i),invalidFileId:id}}
       issue={rowError ? {index:Number(rowError[1])-1,message:rowError[2]} : undefined}/>}
     {mode==='binary' && <FileButton id={id} label={tr("binary 파일 선택")} file={request.binaryFile} pick={()=>void chooseFile()}

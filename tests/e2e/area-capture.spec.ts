@@ -21,6 +21,9 @@ test('aligns capture and FileRail with the summary cards at each Home breakpoint
   await expect(capture.getByRole('button', { name: '영역 녹화', exact: true })).toBeVisible()
   await expect(capture.getByRole('button', { name: '스크린샷', exact: true })).toBeVisible()
 
+  await expect(capture.locator('.capture-record')).toHaveCSS('color', 'rgb(240, 160, 157)')
+  await expect(capture.locator('.capture-shot')).toHaveCSS('color', 'rgb(138, 214, 202)')
+
   await page.setViewportSize({ width: 1850, height: 1000 })
   await expect(capture.getByRole('button', { name: '캡처 설정', exact: true })).toBeEnabled()
   await mkdir('artifacts/help-assets', { recursive: true })

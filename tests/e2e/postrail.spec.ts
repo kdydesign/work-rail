@@ -426,7 +426,7 @@ test('keeps sending in the tray, drains the active round on Exit and resumes at 
       }})
     }, origin)
     await page.getByRole('navigation', {name:'WorkRail 도구'}).getByRole('button', {name:'PostRail', exact:true}).click()
-    await page.getByRole('checkbox', {name:'반복 보내기'}).check()
+    await page.getByRole('switch', {name:'반복 보내기'}).check()
     await page.getByLabel('횟수', {exact:true}).fill('3')
     await page.getByRole('button', {name:'3회 보내기'}).click()
     await expect.poll(() => held.length).toBe(1)
@@ -647,7 +647,8 @@ test('scrolls long requests and responses independently after resizing and openi
     await expect.poll(() => remaining(responseHeaders)).toBeLessThanOrEqual(1)
 
     const bodyMode = request.getByLabel('본문 방식')
-    await bodyMode.selectOption('raw')
+    await bodyMode.click()
+    await page.getByRole('option',{name:'raw'}).click()
     const raw = request.getByLabel('raw 요청 본문')
     const rawLayout = await layout()
     await raw.press('Control+End')
@@ -657,7 +658,8 @@ test('scrolls long requests and responses independently after resizing and openi
     await expect.poll(() => ink.evaluate(e => [e.scrollLeft,e.scrollTop])).toEqual(
       await raw.evaluate(e => [e.scrollLeft,e.scrollTop]))
     expect(await layout()).toEqual(rawLayout)
-    await bodyMode.selectOption('urlencoded')
+    await bodyMode.click()
+    await page.getByRole('option',{name:'x-www-form-urlencoded'}).click()
     for (const [tab,label] of [['본문','폼'],['파라미터','쿼리'],['헤더','헤더']]) {
       await request.getByRole('tab',{name:tab,exact:true}).click()
       const list = request.locator('.pr-param-table')

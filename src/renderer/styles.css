@@ -35,7 +35,7 @@ button:disabled {
 button:focus-visible,
 input:focus-visible,
 select:focus-visible {
-  outline: 3px solid #5896ff;
+  outline: 2px solid var(--wr-accent);
   outline-offset: 2px;
 }
 input,
@@ -63,7 +63,6 @@ header {
   font-size: 18px;
   margin: 0;
 }
-.brand span,
 .help {
   color: var(--muted);
   font-size: 12px;
@@ -85,14 +84,6 @@ nav input {
 }
 .header-actions {
   margin-left: auto;
-}
-.primary {
-  background: #2563eb;
-  color: #fff;
-  border-color: #2563eb;
-}
-.danger {
-  color: #b42335;
 }
 .status > p {
   margin-inline: 24px;
@@ -261,9 +252,6 @@ fieldset > select {
   gap: 8px;
   margin-top: 24px;
   flex-wrap: wrap;
-}
-.editor-actions .danger {
-  margin-right: auto;
 }
 .scrim {
   position: fixed;
@@ -672,7 +660,6 @@ button[aria-pressed="true"] {
 html, body, #root { height:100%; }
 #root { display:flex; flex-direction:column; overflow:hidden; }
 .app-shell { flex-shrink:0; z-index:10; }
-.brand span { display:none; }
 .editor { min-height:0; overflow-y:auto; }
 .gantt-heading,.calendar-top { position:sticky; top:calc(-1 * var(--workspace-padding)); z-index:5; }
 .calendar-top { background:var(--surface); border-radius:10px 10px 0 0; }
@@ -738,5 +725,4 @@ html, body, #root { height:100%; }
 .gantt-bar { padding-inline: 4px; }
 .gantt-bar .resize-handle { width: min(6px, 25%); }
 
-.titlebar .role-badge { display:inline-flex; align-items:center; padding:1px 6px; border:1px solid #91adc955; border-radius:5px; background:#7197bb22; color:#c9dced; font-size:10px; line-height:18px; font-weight:600; white-space:nowrap; }
 .toast.warning-toast { background:rgb(63 54 31 / .96); color:#ffe7a6; border:1px solid #d8ad5866; }

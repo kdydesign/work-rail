@@ -1,3 +1,5 @@
+import { ActionButton } from '../components/ActionButton'
+import {Tabs} from '../components/Tabs'
 import {postRailDiagnostic} from '../../shared/postrail-display'
 import {lockedSecretsMessage} from '../../shared/postrail-secrets'
 import {CertificateWarning} from './CertificateWarning'
@@ -38,8 +40,8 @@ export function EnvironmentManagerButton({postrail,open,onOpenChange}: {
     onOpenChange?.(next)
   }
   return <>
-    <button ref={setAnchor} type="button" aria-haspopup="dialog" className="pr-env-manager" onClick={()=>toggle(true)}>
-      <Icon name="settings"/>{tr("환경 관리")}</button>
+    <ActionButton size="compact" ref={setAnchor} aria-haspopup="dialog" className="pr-env-manager" onClick={()=>toggle(true)}>
+      <Icon name="settings"/>{tr("환경 관리")}</ActionButton>
     {(open ?? internalOpen) && anchor && <EnvironmentDialog postrail={postrail} anchor={anchor}
       initialTab={tab} onClose={()=>toggle(false)}/>}
   </>
@@ -176,21 +178,21 @@ function EnvironmentEditor({postrail,anchor,onClose,initialTab='variables',libra
       {confirmation.kind==='discard' ? <div className="glass-popup-body pr-discard">
         <strong>{tr("{0} 환경의 변경 사항을 폐기할까요?", pending.map(environmentLabel).join(', '))}</strong>
         <p className="pr-env-note">{tr("저장하지 않은 변경 사항은 복구할 수 없습니다.")}</p>
-      </div> : <p>{confirmation.kind==='delete' ? tr("‘{0}’ 환경을 삭제할까요? 저장하면 적용됩니다.", environmentLabel(confirmation.target)) :
+      </div> : <p className="glass-popup-body">{confirmation.kind==='delete' ? tr("‘{0}’ 환경을 삭제할까요? 저장하면 적용됩니다.", environmentLabel(confirmation.target)) :
         tr("‘{0}’ 환경의 토큰을 즉시 비울까요? 이 환경의 인증 반복은 현재 회차 후 중지하며, 다음 인증 요청에서 다시 로그인합니다.", draft ? environmentLabel(draft) : '')}</p>}
-      <div className="editor-actions">
-        <button type="button" data-initial-focus disabled={busy} onClick={close}>
-          {confirmation.kind==='discard' ? tr("계속 편집") : tr("취소")}</button>
-        <button type="button" className="danger" disabled={busy} onClick={()=>void confirm()}>
-          {confirmation.kind==='discard' ? tr("폐기") : confirmation.kind==='delete' ? tr("삭제") : tr("비우기")}</button></div>
+      <div className="editor-actions glass-popup-footer">
+        <ActionButton className="workrail-control" data-initial-focus disabled={busy} onClick={close}>
+          {confirmation.kind==='discard' ? tr("계속 편집") : tr("취소")}</ActionButton>
+        <ActionButton variant="solid" className="workrail-control" tone="danger" disabled={busy} onClick={()=>void confirm()}>
+          {confirmation.kind==='discard' ? tr("폐기") : confirmation.kind==='delete' ? tr("삭제") : tr("비우기")}</ActionButton></div>
     </PostRailPopup>
   }
   const feedback = checked ? result : undefined
   return <PostRailPopup key="editor" layout="environment" anchor={anchor} title={tr("환경 관리")} onClose={close} busy={busy}>
-    <form noValidate onSubmit={e=>{e.preventDefault(); void save()}}>
+    <form className="glass-popup-form" noValidate onSubmit={e=>{e.preventDefault(); void save()}}>
       <fieldset disabled={busy} className="pr-environment-grid">
         <div className="pr-environment-list" aria-label={tr("환경 목록")}>
-          <button type="button" className="pr-new-environment" onClick={add}><Icon name="plus"/>{tr("환경 추가")}</button>
+          <ActionButton variant="soft" size="compact" className="pr-new-environment" onClick={add}><Icon name="plus"/>{tr("환경 추가")}</ActionButton>
           {drafts.map(item=>{
             const name=environmentLabel(item)
             return <div key={item.key} className="pr-environment-row" data-selected={editing===item.key}>
@@ -198,10 +200,10 @@ function EnvironmentEditor({postrail,anchor,onClose,initialTab='variables',libra
                 onClick={()=>{setEditing(item.key);setFailed('')}}>
                 {item.environment.skipCertificateVerification && <CertificateWarning/>}{name}
               </button>
-              <button type="button" className="pr-env-row-action" aria-label={tr("{0} 복사",name)} title={tr("{0} 복사",name)}
-                onClick={()=>append(copyEnvironmentDraft(item,drafts))}><Copy size={15} aria-hidden="true"/></button>
-              <button type="button" className="pr-env-row-action" aria-label={tr("{0} 삭제",name)} title={tr("{0} 삭제",name)} disabled={item.environment.secretsLocked}
-                onClick={()=>setConfirmation({kind:'delete',target:item})}><Trash2 size={15} aria-hidden="true"/></button>
+              <ActionButton size="compact" iconOnly className="pr-env-row-action" aria-label={tr("{0} 복사",name)} title={tr("{0} 복사",name)}
+                onClick={()=>append(copyEnvironmentDraft(item,drafts))}><Copy size={15} aria-hidden="true"/></ActionButton>
+              <ActionButton size="compact" iconOnly className="pr-env-row-action" aria-label={tr("{0} 삭제",name)} title={tr("{0} 삭제",name)} disabled={item.environment.secretsLocked}
+                onClick={()=>setConfirmation({kind:'delete',target:item})}><Trash2 size={15} aria-hidden="true"/></ActionButton>
             </div>
           })}
         </div>
@@ -210,19 +212,9 @@ function EnvironmentEditor({postrail,anchor,onClose,initialTab='variables',libra
           <label className="pr-field">{tr("환경 이름")}<input ref={nameInput} data-initial-focus value={draft.environment.name}
             aria-invalid={!!feedback?.errors.name} onChange={e=>updateEnv('name',e.target.value)}/></label>
           {feedback?.errors.name && <p role="alert">{postRailDiagnostic(feedback.errors.name)}</p>}
-          <div className="pr-environment-tabs" role="tablist" aria-label={tr("환경 관리")}>
-            {(['variables','login'] as const).map(key=><button type="button" key={key} role="tab" id={tabsId+'-'+key}
-              aria-selected={tab===key} aria-controls={tabsId+'-panel'} tabIndex={tab===key?0:-1} onClick={()=>setTab(key)}
-              onKeyDown={event=>{
-                const next=event.key==='Home' ? 'variables' : event.key==='End' ? 'login' :
-                  ['ArrowLeft','ArrowRight'].includes(event.key) ? (key==='variables' ? 'login' : 'variables') : null
-                if (next) {
-                  event.preventDefault()
-                  setTab(next)
-                  document.getElementById(tabsId+'-'+next)?.focus()
-                }
-              }}>{key==='variables'?tr("변수"):tr("로그인 설정")}</button>)}
-          </div>
+          <Tabs<EnvironmentTab> className="pr-environment-tabs" label={tr("환경 관리")} selected={tab} onSelect={setTab}
+            items={(['variables','login'] as const).map(id=>({id, label:id==='variables'?tr("변수"):tr("로그인 설정"),
+              buttonId:tabsId+'-'+id, controls:tabsId+'-panel'}))}/>
           <div key={editing+':'+tab} id={tabsId+'-panel'} className="pr-environment-scroll" role="tabpanel"
             aria-labelledby={tabsId+'-'+tab} tabIndex={0}>
             {tab==='login' && <EnvironmentLogin key={editing} draft={draft} environment={result.save.environment}
@@ -242,9 +234,9 @@ function EnvironmentEditor({postrail,anchor,onClose,initialTab='variables',libra
         </> : <p>{tr("환경 없음")}</p>}</fieldset>
       </fieldset>
       {failed && <p role="alert" className="pr-environment-error">{postRailDiagnostic(postrail.error || failed)}</p>}
-      <div className="editor-actions">
-        <button type="button" disabled={busy} onClick={close}>{tr("닫기")}</button>
-        <button type="submit" className="primary" disabled={busy}>{tr("저장")}</button>
+      <div className="editor-actions glass-popup-footer">
+        <ActionButton className="workrail-control" disabled={busy} onClick={close}>{tr("닫기")}</ActionButton>
+        <ActionButton variant="solid" type="submit" className="workrail-control" disabled={busy}>{tr("저장")}</ActionButton>
       </div>
     </form>
   </PostRailPopup>

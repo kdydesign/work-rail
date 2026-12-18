@@ -1,3 +1,4 @@
+import { Badge } from './Badge'
 import {formatBusinessDate, getLocale, tr} from '../../shared/locale'
 import {
   useMemo,
@@ -479,7 +480,7 @@ export function GanttView({
                       >
                         {r.label}
                       </button>
-                      {!s&&r.project.sharing&&<span className="sharing-badge" aria-label={r.project.sharing==='member'?tr("공유 · 조회 전용"):tr("공유")}>{tr("공유")}</span>}
+                      {!s&&r.project.sharing&&<Badge size="compact" tone="shared" aria-label={r.project.sharing==='member'?tr("공유 · 조회 전용"):tr("공유")}>{tr("공유")}</Badge>}
                       {s&&(s.reminder?.start||s.reminder?.end)&&onReminder&&<IconButton icon="bell" data-focus={`reminder:${s.id}`} className="reminder-shortcut" label={tr("{0} 알림 설정", r.label)} disabled={disabled} onClick={e=>onReminder(s,e.currentTarget)}/>}
                       </div>
                       {s ? <small>{formatBusinessDate(s.startDate)} — {formatBusinessDate(s.endDate)}</small> : (

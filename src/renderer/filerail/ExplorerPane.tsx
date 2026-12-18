@@ -1,3 +1,4 @@
+import { ActionButton } from '../components/ActionButton'
 import {createPortal} from 'react-dom'
 import {useRef, useState, type DragEvent, type KeyboardEvent, type MouseEvent, type ReactNode} from 'react'
 import {ArrowUp, ClipboardPaste, Copy, FilePlus, FolderPlus, HardDrive, Home, Laptop, Pencil, RefreshCw, Server, Trash2, type LucideIcon} from 'lucide-react'
@@ -14,9 +15,9 @@ import {FileEntryIcon} from './FileEntryIcon'
 
 export type Operation = 'file' | 'directory' | 'rename' | 'delete'
 export function FileTool({icon: Icon, label, run, disabled = false}: {icon: LucideIcon; label: string; run(): void; disabled?: boolean}) {
-  return <Tooltip><TooltipTrigger asChild><button type="button" className="fr-tool" aria-label={label} disabled={disabled} onClick={run}>
+  return <Tooltip><TooltipTrigger asChild><ActionButton size="compact" iconOnly className="fr-tool" aria-label={label} disabled={disabled} onClick={run}>
     <Icon aria-hidden="true"/>
-  </button></TooltipTrigger><TooltipContent side="bottom" className="app-tooltip">{label}</TooltipContent></Tooltip>
+  </ActionButton></TooltipTrigger><TooltipContent side="bottom" className="app-tooltip">{label}</TooltipContent></Tooltip>
 }
 
 export function fileSize(bytes: number | null) {

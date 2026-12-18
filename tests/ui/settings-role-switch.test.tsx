@@ -12,6 +12,11 @@ function setup(overrides:Partial<SharingState>={},externalDirty=false){
  const props={state,api,busy:false,error:null,projects:[],run:async(fn:any)=>fn(),onClose:vi.fn(),onGuard:vi.fn(),externalDirty}
  return {...render(<SharingSettings {...props}/>),props,api}
 }
+it('shows the current role independently of the host connection state', () => {
+ setup({role:'host',status:'connected',message:''})
+ expect(screen.getByText('호스트')).toHaveAttribute('data-badge','role')
+ expect(screen.getByText('공유 제공 중')).toHaveAttribute('data-badge','success')
+})
 it.each(['host','member'] as const)('confirms and cancels %s role switching before invoking the API',async role=>{
  const {api}=setup({role,roleHistory:role});const target=role==='host'?'멤버':'호스트'
  fireEvent.click(screen.getByRole('button',{name:'역할 변경'}))

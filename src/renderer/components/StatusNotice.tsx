@@ -1,3 +1,4 @@
+import { ActionButton } from './ActionButton'
 import { tr } from '../../shared/locale'
 import type { ReactNode } from 'react'
 import { TriangleAlert } from 'lucide-react'
@@ -42,7 +43,7 @@ export function StatusNotice({
                   ? tr("원본 파일을 보존합니다. 종료 후 다시 실행해 주세요.")
                   : tr("마지막 정상 데이터입니다. 먼저 다시 조회해 주세요.")}
               </p>
-              <button className="workrail-control" data-focus="refresh" onClick={onRefresh}>{tr("다시 조회")}</button>
+              <ActionButton className="workrail-control" data-focus="refresh" onClick={onRefresh}>{tr("다시 조회")}</ActionButton>
             </>
           )}
         </PlanWarning>

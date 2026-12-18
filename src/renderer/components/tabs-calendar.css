@@ -1,0 +1,149 @@
+/* The strip scrolls independently of the settings panel or editor content. */
+.wr-tabs[role="tablist"] {
+  display: flex;
+  align-items: stretch;
+  flex-wrap: nowrap;
+  min-width: 0;
+  max-width: 100%;
+  gap: 17px;
+  padding: 0;
+  overflow: auto hidden;
+  scrollbar-width: thin;
+  scroll-padding-inline: 1px;
+}
+.wr-tabs[data-size="settings"] { gap: 22px; }
+.wr-tabs[role="tablist"] > button[role="tab"] {
+  position: relative;
+  flex: none;
+  height: 33px;
+  min-height: 0;
+  max-width: calc(100% - 2px);
+  padding: 0 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  color: var(--wr-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.wr-tabs[data-size="settings"] > button[role="tab"] { height: 40px; }
+.wr-tabs > button[aria-selected="false"]:hover:enabled {
+  background: transparent;
+  color: var(--text);
+}
+
+/* Work tabs inherit the height of the terminal and file toolbars. */
+.wr-work-tab {
+  display: flex;
+  position: relative;
+  align-self: stretch;
+  flex: none;
+  max-width: 185px;
+}
+.wr-work-tab[role="presentation"] > button[role="tab"],
+.wr-work-tab[role="presentation"] > button.wr-tab-close {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  padding: 0 6px;
+  white-space: nowrap;
+  color: var(--wr-muted);
+  font-size: 12px;
+}
+.wr-work-tab > button[role="tab"] > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wr-work-tab > button[role="tab"] > svg { flex: none; }
+.wr-work-tab[role="presentation"] > button.wr-tab-close {
+  flex: 0 0 22px;
+  padding: 0;
+  color: var(--text);
+}
+.wr-work-tab > button:hover:enabled { background: var(--hover); color: var(--text); }
+.wr-tabs > button[role="tab"][aria-selected="true"],
+.wr-work-tab > button[role="tab"][aria-selected="true"] {
+  color: var(--wr-text);
+  background: transparent;
+}
+.wr-work-tab > button[role="tab"][aria-selected="true"]:hover { background: var(--hover); }
+.wr-tabs > button[aria-selected="true"]::after,
+.wr-work-tab[data-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  pointer-events: none;
+  border-bottom: 2px solid var(--wr-text);
+  border-radius: 2px;
+}
+[role="tablist"] :is(button[role="tab"],button.wr-tab-close):focus-visible {
+  outline: 2px solid var(--wr-text);
+  outline-offset: -3px;
+}
+
+/* Day numbers share their states. The monthly grid keeps its full-size hit targets. */
+.picker-grid > button.calendar-day[aria-pressed] {
+  display: grid;
+  place-items: center;
+  height: 34px;
+  border: 0;
+  border-radius: 6px;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.picker-grid > button.calendar-day:hover:enabled { background: var(--hover); }
+.date-popover > button:last-child { display: flex; margin-inline-start: auto; }
+.calendar-dates > button.calendar-day[aria-pressed] {
+  padding: 6px;
+  background: var(--date-base, transparent);
+  border: 0;
+  box-shadow: none;
+}
+.calendar-dates > button.calendar-day[aria-pressed="true"] { background: var(--wr-tint); }
+.calendar-dates > button.calendar-day.date-hovered { box-shadow: inset 0 0 0 1000px var(--date-hover); }
+:is(.calendar-dates,.picker-grid) > button.calendar-day time {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 27px;
+  padding: 0;
+  border-radius: 7px;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  background: transparent;
+}
+.calendar-day.nonworking-day[aria-pressed] time { color: var(--wr-red); }
+.calendar-day.adjacent-date[aria-pressed] time { color: color-mix(in srgb, var(--wr-muted) 80%, transparent); }
+.calendar-day[aria-current="date"][aria-pressed] time {
+  color: var(--wr-text);
+  box-shadow: inset 0 0 0 1.5px var(--wr-text);
+}
+.calendar-day[aria-pressed="true"] > time[datetime] {
+  background: var(--wr-accent);
+  color: var(--wr-ink);
+  font-weight: 700;
+}
+.calendar-day[aria-pressed="true"][aria-current="date"] > time[datetime] {
+  box-shadow: inset 0 0 0 2px var(--page), 0 0 0 1px var(--wr-accent);
+}
+:is(.calendar-dates,.picker-grid) > button.calendar-day:focus-visible {
+  outline: 2px solid var(--wr-text);
+  outline-offset: -2px;
+}
+
+@media (forced-colors: active) {
+  .wr-tabs > button[aria-selected="true"]::after,
+  .wr-work-tab[data-selected="true"]::after { border-color: Highlight; }
+  .calendar-day.nonworking-day time { text-decoration: underline; }
+  .calendar-day[aria-current="date"] time { border: 1px solid ButtonText; }
+  .calendar-day[aria-pressed="true"] time { outline: 2px solid Highlight; }
+}

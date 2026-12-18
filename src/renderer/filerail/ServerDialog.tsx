@@ -1,3 +1,4 @@
+import { ActionButton } from '../components/ActionButton'
 import {serverNameLimit} from '../components/server-name'
 import {useId, useState, type FormEvent, type InputHTMLAttributes} from 'react'
 import type {FileRailProfile, FileRailProfileInput} from '../../shared/filerail'
@@ -98,9 +99,9 @@ export function ServerDialog({profile, close, save}: {
         {error && <p role="alert">{error}</p>}
       </div>
       <footer className="glass-popup-footer">
-        <button className="workrail-control" type="button" onClick={close} disabled={busy}>{tr("취소")}</button>
-        <button className={profile ? 'workrail-control workrail-primary' : 'workrail-control'} type="submit" disabled={busy}>{tr("저장")}</button>
-        {!profile && <button className="workrail-control workrail-primary" type="submit" value="connect" disabled={busy}>{tr("저장 후 연결")}</button>}
+        <ActionButton className="workrail-control" onClick={close} disabled={busy}>{tr("취소")}</ActionButton>
+        <ActionButton className="workrail-control" variant={profile ? 'solid' : 'soft'} type="submit" disabled={busy}>{tr("저장")}</ActionButton>
+        {!profile && <ActionButton variant="solid" className="workrail-control" type="submit" value="connect" disabled={busy}>{tr("저장 후 연결")}</ActionButton>}
       </footer>
     </form>
   </FileDialog>

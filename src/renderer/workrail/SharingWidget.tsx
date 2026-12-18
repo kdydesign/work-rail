@@ -3,7 +3,7 @@ import { tr, getLocale } from '../../shared/locale'
 import type { SharingState } from '../../shared/sharing'
 import { sharingDescription } from '../../shared/sharing-status'
 import type { ApiError } from '../../shared/types'
-import { connectedMembers, SharingMembers, sharingRoles } from './SharingMembers'
+import { connectedMembers, SharingMembers, SharingRoleBadge, SharingConnectionBadge } from './SharingMembers'
 import { HomeWidgetFooter, HomeWidgetHeading } from './HomeWidget'
 
 export function SharingWidget({ ref, sharing, error, onSettings, onOpen, version }: {
@@ -15,17 +15,15 @@ export function SharingWidget({ ref, sharing, error, onSettings, onOpen, version
   version?: string
 }) {
   const members = connectedMembers(error ? null : sharing)
-  const connected = !error && sharing?.status === 'connected' && sharing.role !== 'personal'
   const address = sharing?.address && (sharing.address.includes(':') ? '[' + sharing.address + ']' : sharing.address) + ':' + sharing.port
   const lastChecked = sharing?.lastCheckedAt
   return <section ref={ref} className="workrail-surface workrail-widget workrail-sharing-widget" aria-labelledby="workrail-sharing-heading">
     <HomeWidgetHeading tool="planrail" id="workrail-sharing-heading">
-      {sharing && <span className="workrail-widget-role">{sharingRoles[sharing.role]}</span>}
+      {sharing && <SharingRoleBadge role={sharing.role} />}
     </HomeWidgetHeading>
     <div className="workrail-sharing-summary">
-      <span className="workrail-connection" data-connected={!!connected}>
-        {sharing && !error ? sharingDescription(sharing) : tr("공유 상태 확인 불가")}
-      </span>
+      <SharingConnectionBadge sharing={error ? null : sharing}
+        description={sharing && !error ? sharingDescription(sharing) : tr("공유 상태 확인 불가")} />
       {sharing?.role === 'host' && address && <span className="workrail-muted">{address}</span>}
     </div>
     {!error && sharing?.role === 'host' && <>

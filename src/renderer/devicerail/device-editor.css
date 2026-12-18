@@ -11,7 +11,7 @@
 .device-service-heading .icon { width: 14px; height: 14px; }
 .device-service-grid {
   --service-columns: minmax(0, 1.03fr) minmax(0, .85fr) minmax(0, 1.48fr) 54px 34px;
-  --service-control-height: 34px;
+  --service-control-height: 40px;
   max-height: 220px;
   overflow: auto;
   scrollbar-gutter: stable;

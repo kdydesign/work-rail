@@ -1,8 +1,9 @@
+import { ActionButton } from '../components/ActionButton'
 import {serverNameLimit} from '../components/server-name'
 import { tr } from '../../shared/locale'
 import {useLayoutEffect, useRef, useState, type FormEvent} from 'react'
 import {hostError, portError} from '../../shared/termrail-endpoint'
-import { IconButton } from '../components/Icon'
+import { PopupHeading } from '../components/PopupHeading'
 import { StartupFileField } from '../components/StartupFileField'
 import {Select} from '../components/Select'
 import type {Profile, ServerGroup} from './layout'
@@ -107,10 +108,7 @@ export function WorkspaceDialog({editor, groups = [], profiles, temporaryProfile
   return <dialog ref={ref} aria-label={heading} className="glass-popup termrail-dialog termrail-workspace-dialog"
     data-standard-dialog={editor.kind === 'add' || editor.kind === 'edit' || layout || undefined}
     onCancel={e => {e.preventDefault(); dismiss()}}>
-    <div className="glass-popup-heading">
-      <h2 className="glass-popup-title">{heading}</h2>
-      <IconButton icon="close" label={tr("{0} 닫기", heading)} onClick={dismiss}/>
-    </div>
+    <PopupHeading closeLabel={tr("{0} 닫기", heading)} onClose={dismiss}><h2>{heading}</h2></PopupHeading>
     <form className="glass-popup-form" noValidate onSubmit={submit}>
       <div className="glass-popup-body">
         {editor.kind === 'delete' ? <p>{tr("‘{0}’ 서버를 삭제할까요? 이 서버를 사용하는 저장된 레이아웃은 열 수 없게 됩니다.", editor.profile.name)}</p>
@@ -143,9 +141,9 @@ export function WorkspaceDialog({editor, groups = [], profiles, temporaryProfile
         </>}
         {error && <p role="alert">{error}</p>}
       </div>
-      <div className="glass-popup-footer"><button className="workrail-control" type="button" onClick={dismiss}>{tr("취소")}</button>
-        <button className="workrail-control workrail-primary" type="submit" disabled={startup.busy}>{editor.kind === 'connect' ? tr("저장하고 연결") : editor.kind === 'delete' ? tr("삭제")
-          : layout && temporaryProfiles.length ? tr("서버 등록 및 레이아웃 저장") : tr("저장")}</button></div>
+      <div className="glass-popup-footer"><ActionButton className="workrail-control" onClick={dismiss}>{tr("취소")}</ActionButton>
+        <ActionButton variant="solid" className="workrail-control" tone={editor.kind === 'delete' ? 'danger' : undefined} type="submit" disabled={startup.busy}>{editor.kind === 'connect' ? tr("저장하고 연결") : editor.kind === 'delete' ? tr("삭제")
+          : layout && temporaryProfiles.length ? tr("서버 등록 및 레이아웃 저장") : tr("저장")}</ActionButton></div>
     </form>
   </dialog>
 }

@@ -8,6 +8,25 @@ import {TooltipProvider} from '../../src/renderer/components/ui/tooltip'
 import {Titlebar} from '../../src/renderer/components/Titlebar'
 import {personalState,sharingFixture} from './sharing-fixture'
 const calendar={weekdays:[0,6],dates:[{date:'2026-11-26',name:'연차'}]}
+it('marks the same common and personal holidays in the date picker and month grid',async()=>{
+ const holidays={calendar:{weekdays:[0],dates:[{date:'2026-11-25',name:'창립기념일'}]},status:'host' as const,lastReceivedAt:null,message:''}
+ sharingFixture({role:'host',personalHolidays:{...calendar,weekdays:[1]},holidays})
+ render(<App api={memoryApi(hotfix).api} today={new Date(2026,10,23)}/>)
+ fireEvent.click(await screen.findByRole('button',{name:'달력'}))
+ fireEvent.click(screen.getByLabelText('선택 날짜'))
+ const picker=within(screen.getByRole('group',{name:'선택 날짜 달력'}))
+ const month=within(screen.getByRole('region',{name:'월간 달력'}))
+ for(const [scope,suffix] of [[picker,''],[month,' 일정 추가']] as const) {
+  expect(scope.getByRole('button',{name:'2026-11-25'+suffix})).toHaveAttribute('aria-description','창립기념일')
+  expect(scope.getByRole('button',{name:'2026-11-26'+suffix})).toHaveAttribute('aria-description','연차')
+  expect(scope.getByRole('button',{name:'2026-11-23'+suffix,pressed:true})).toHaveClass('nonworking-day')
+  expect(scope.getByRole('button',{name:'2026-11-28'+suffix})).not.toHaveClass('nonworking-day')
+  expect(scope.getByRole('button',{name:'2026-12-01'+suffix})).toHaveClass('adjacent-date')
+ }
+ fireEvent.click(picker.getByRole('button',{name:'2026-11-26'}))
+ expect(screen.getByLabelText('선택 날짜')).toHaveValue('2026-11-26')
+ expect(month.getByRole('button',{name:'2026-11-26 일정 추가'})).toHaveAttribute('aria-pressed','true')
+})
 it('recomputes working days after holiday updates without changing schedule input',async()=>{
  const f=sharingFixture({role:'host',personalHolidays:calendar,holidays:{calendar:{weekdays:[0,6],dates:[{date:'2026-11-25',name:'창립기념일'}]},status:'host',lastReceivedAt:null,message:''}})
  render(<App api={memoryApi(hotfix).api}/>);

@@ -199,6 +199,7 @@ it('edits and deletes the clicked row without selecting it and returns focus aft
   await user.click(rowDelete)
   const confirm = within(screen.getByRole('dialog', { name: '장비 삭제' }))
   expect(confirm.getByText(/DEV-API/)).toBeVisible()
+  expect(confirm.getByRole('button', { name: '취소' })).toHaveFocus()
   await user.click(confirm.getByRole('button', { name: '취소' }))
   expect(rowDelete).toHaveFocus()
   expect(screen.getByRole('heading', { name: device.name })).toBeVisible()

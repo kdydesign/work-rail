@@ -9,17 +9,19 @@ declare global {
 const api = window.deviceRunConfirmation
 const overlay = document.querySelector<HTMLElement>('#overlay')!
 const panel = overlay.querySelector('section')!
+const close = panel.querySelector<HTMLButtonElement>('#close')!
 const cancel = panel.querySelector<HTMLButtonElement>('#cancel')!
 const run = panel.querySelector<HTMLButtonElement>('#run')!
 
 function decide(decision: DeviceConfirmationDecision) {
   if (cancel.disabled) return
+  close.disabled = true
   cancel.disabled = true
   run.disabled = true
   api.decide(decision)
 }
 
-cancel.onclick = () => decide('cancel')
+close.onclick = cancel.onclick = () => decide('cancel')
 run.onclick = () => decide('run')
 overlay.onmousedown = event => {
   if (event.target === overlay) event.preventDefault()
@@ -31,9 +33,10 @@ document.onkeydown = event => {
   }
   if (event.key === 'Tab') {
     event.preventDefault()
-    const active = document.activeElement
-    if (active === cancel || (active !== run && event.shiftKey)) run.focus()
-    else cancel.focus()
+    const controls = [close, cancel, run]
+    const current = controls.findIndex(button => button === document.activeElement)
+    if (current === -1) cancel.focus()
+    else controls[(current + (event.shiftKey ? -1 : 1) + controls.length) % controls.length].focus()
   }
 }
 
@@ -52,8 +55,9 @@ void api.getModel().then(async model => {
   await startLocalizedWindow(() => {
     document.title = tr('매크로 실행')
     panel.querySelector('#title')!.textContent = document.title
+    close.setAttribute('aria-label', tr('닫기'))
     cancel.textContent = tr('취소')
-    run.textContent = tr('실행')
+    run.querySelector('span')!.textContent = tr('실행')
     const template = tr('{0}에서 ‘{1}’ 매크로를 실행할까요?')
     question.replaceChildren(...template.split(/(\{[01]\})/).map(part =>
       part === '{0}' ? names[0] : part === '{1}' ? names[1] : part))

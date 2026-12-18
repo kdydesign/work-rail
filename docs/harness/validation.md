@@ -217,7 +217,10 @@ Linux x64에서 타입·릴리즈 검사, 세 시간대 단위 검사, UI 502건
   [DB 검사](../../tests/native/)와 [실패 E2E](../../tests/e2e/failures.spec.ts)를 참조한다.
 - 가상화·포커스: 화면 밖 행 제거 시 BODY로 포커스를 잃지 않고, 숨긴 overflow의 native scroll이 좌표를 바꾸지 않는지 확인한다.
   [검토 회귀](../../tests/e2e/review.spec.ts)를 따른다. 모달을 연 채 창을 좁혀도 최상위 모달을 inert 배경 밖에 두고 Escape/복귀를 확인한다.
-- 공통 UI: shadcn/Radix 변경은 [구성 지도](../design/architecture.md#renderer-공통-ui와-스타일)와
+- [공통 UI](../design/shared-controls.md) 변경 시 [선택과 스위치](../../tests/ui/choice-controls.test.tsx)·[목록 초점](../../tests/ui/select-focus.test.tsx)·[Node 작업](../../tests/ui/node-detail.test.tsx)과 해당 메뉴의 UI 검사를 실행한다.
+  실제 앱에서는 [창과 유리 표면](../../tests/e2e/forest-crystal.spec.ts)·[버전 작업 대비와 Home](../../tests/e2e/node-presentation.spec.ts)·[네 언어와 작은 창](../../tests/e2e/locale-layout.spec.ts)을 확인한다.
+  선택한 값과 키보드로 가리킨 행, 날짜 강조, 가려지는 메뉴, 잘린 상태 문구, 입력 오류와 대화상자 하단을 살핀다. 다크 모드에서 색·아이콘과 문구, 초점 표시를 함께 확인한다.
+- shadcn/Radix 변경은 [구성 지도](../design/architecture.md#renderer-공통-ui와-스타일)와
   [UI 회귀](../../tests/ui/planrail-design.test.tsx)·[실제 Electron 회귀](../../tests/e2e/planrail-design.spec.ts)를 대조한다.
   중첩 Select/날짜 팝오버의 포커스·Escape, 도움말·릴리즈노트를 포함한8개 툴팁의 실제 위치, 확인창 중 제목 표시줄 클릭을 포함한다.
   Linux에 창 관리자가 없으면 native 최소화/최대화 상태 검사는 환경 한계로 표시하지만 실제 명령 전달과 숨김/복원은 검사한다.

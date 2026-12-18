@@ -1,16 +1,16 @@
+import { ActionButton } from '../components/ActionButton'
 import { tr } from '../../shared/locale'
 import { AlertDialog, Dialog } from 'radix-ui'
 import { useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { IconButton } from '../components/Icon'
+import { PopupHeading } from '../components/PopupHeading'
 import { deviceError } from './useDeviceRail'
 
-export function DeviceDialog({ title, children, confirm, disabled, danger, showCloseButton, discardMessage, className, focusAfterSubmit, validate, onSubmit, onSubmitError, onClose }: {
+export function DeviceDialog({ title, children, confirm, disabled, danger, discardMessage, className, focusAfterSubmit, validate, onSubmit, onSubmitError, onClose }: {
   title: string
   children: ReactNode
   confirm: string
   disabled?: boolean
   danger?: boolean
-  showCloseButton?: boolean
   discardMessage?: string
   className?: string
   focusAfterSubmit?: () => void
@@ -22,6 +22,7 @@ export function DeviceDialog({ title, children, confirm, disabled, danger, showC
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [confirmDiscard, setConfirmDiscard] = useState(false)
+  const cancel = useRef<HTMLButtonElement>(null)
   const returnFocus = useRef<HTMLElement | null>(null)
   const pending = useRef(false)
   const submitted = useRef(false)
@@ -57,28 +58,30 @@ export function DeviceDialog({ title, children, confirm, disabled, danger, showC
         onPointerDown={event => event.preventDefault()}/>
       <Dialog.Content data-slot="dialog-content" className={'workrail-dialog glass-popup device-dialog' + (className ? ' ' + className : '')} aria-describedby={undefined}
         onPointerDownOutside={event => event.preventDefault()}
+        onOpenAutoFocus={event => {
+          if (!danger) return
+          event.preventDefault()
+          cancel.current?.focus()
+        }}
         onCloseAutoFocus={event => {
           event.preventDefault()
           const canRestoreOpener = opener instanceof HTMLElement && opener.isConnected
           if (focusAfterSubmit && (submitted.current || !canRestoreOpener)) focusAfterSubmit()
           else if (canRestoreOpener) opener.focus()
         }}>
-        <div className="glass-popup-heading">
-          <Dialog.Title className="glass-popup-title">{title}</Dialog.Title>
-          {showCloseButton && <Dialog.Close asChild>
-            <IconButton icon="close" label={title + tr(" 닫기")} disabled={busy}/>
-          </Dialog.Close>}
-        </div>
+        <PopupHeading closeLabel={tr("{0} 닫기", title)} onClose={requestClose} disabled={busy}>
+          <Dialog.Title>{title}</Dialog.Title>
+        </PopupHeading>
         <form className="glass-popup-form" noValidate={!!validate} onSubmit={submit}>
           <div className="glass-popup-body device-dialog-body planrail-scroll">
             <fieldset disabled={busy}>{children}</fieldset>
           </div>
           {error && <p role="alert" className="device-error">{error}</p>}
           <div className="glass-popup-footer">
-            <Dialog.Close type="button" className="workrail-control" disabled={busy}>{tr("취소")}</Dialog.Close>
-            <button type="submit" disabled={busy || disabled} className={'workrail-control ' + (danger ? 'device-danger' : 'workrail-primary')}>
+            <Dialog.Close ref={cancel} type="button" className="workrail-control" data-wr-variant="flat" disabled={busy}>{tr("취소")}</Dialog.Close>
+            <ActionButton variant="solid" type="submit" disabled={busy || disabled} className="workrail-control" tone={danger ? 'danger' : undefined}>
               {busy ? tr("처리 중…") : confirm}
-            </button>
+            </ActionButton>
           </div>
         </form>
         {confirmDiscard && <AlertDialog.Root open onOpenChange={open => { if (!open) setConfirmDiscard(false) }}>
@@ -88,15 +91,15 @@ export function DeviceDialog({ title, children, confirm, disabled, danger, showC
               event.preventDefault()
               if (returnFocus.current?.isConnected) returnFocus.current.focus()
             }}>
-              <div className="glass-popup-heading">
-                <AlertDialog.Title className="glass-popup-title">{tr("변경사항을 버릴까요?")}</AlertDialog.Title>
-              </div>
+              <PopupHeading onClose={() => setConfirmDiscard(false)}>
+                <AlertDialog.Title>{tr("변경사항을 버릴까요?")}</AlertDialog.Title>
+              </PopupHeading>
               <div className="glass-popup-body">
                 <AlertDialog.Description>{discardMessage}</AlertDialog.Description>
               </div>
               <div className="glass-popup-footer">
-                <AlertDialog.Cancel className="workrail-control workrail-primary">{tr("편집 계속")}</AlertDialog.Cancel>
-                <AlertDialog.Action className="workrail-control" onClick={onClose}>{tr("변경사항 버리기")}</AlertDialog.Action>
+                <AlertDialog.Cancel className="workrail-control" data-wr-variant="flat">{tr("편집 계속")}</AlertDialog.Cancel>
+                <AlertDialog.Action className="workrail-control workrail-primary" data-wr-tone="danger" onClick={onClose}>{tr("변경사항 버리기")}</AlertDialog.Action>
               </div>
             </AlertDialog.Content>
           </AlertDialog.Portal>

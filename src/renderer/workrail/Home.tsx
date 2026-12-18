@@ -1,3 +1,5 @@
+import { ActionButton } from '../components/ActionButton'
+import { Badge } from '../components/Badge'
 import { formatLocaleDate, tr } from '../../shared/locale'
 import { missingMacNodeManager } from '../../shared/node-management'
 import { CalendarDays, FolderOpen } from 'lucide-react'
@@ -81,7 +83,7 @@ export function Home({ fileWidgetRef, onFileEditChange, showPlan = true, showNod
           {scheduleStale && (
             <div className="workrail-message">
               <p role="alert">{snapshot ? tr("마지막으로 조회한 일정입니다. ") : ''}{timelineError?.message ?? tr("일정을 확인하지 못했습니다.")}</p>
-              <button type="button" className="workrail-control" onClick={onRefresh}>{tr("일정 다시 조회")}</button>
+              <ActionButton variant="soft" className="workrail-control" onClick={onRefresh}>{tr("일정 다시 조회")}</ActionButton>
             </div>
           )}
           {sharingStale && <p className="workrail-note">{tr("마지막으로 동기화한 공유 일정을 표시합니다.")}</p>}
@@ -99,10 +101,10 @@ export function Home({ fileWidgetRef, onFileEditChange, showPlan = true, showNod
                       </span>
                     </div>
                     <div className="workrail-schedule-badges">
-                      {schedule.sharing || project?.sharing ? <span className="sharing-badge">{tr("공유")}</span> : <span className="workrail-tag">{tr("개인")}</span>}
-                      <span className="workrail-tag workrail-schedule-due" data-due-today={daysLeft === 0 || undefined}>
+                      {schedule.sharing || project?.sharing ? <Badge tone="shared">{tr("공유")}</Badge> : <Badge>{tr("개인")}</Badge>}
+                      <Badge tone={daysLeft === 0 ? 'attention' : 'neutral'} data-due-today={daysLeft === 0 || undefined}>
                         {daysLeft === 0 ? tr("오늘 마감") : daysLeft === 1 ? tr("1일 남음") : tr("{0}일 남음", daysLeft)}
-                      </span>
+                      </Badge>
                     </div>
                   </li>
                 )
@@ -111,7 +113,7 @@ export function Home({ fileWidgetRef, onFileEditChange, showPlan = true, showNod
           )}
           {phase === 'ready' && today.length === 0 && <p className="workrail-muted">{tr("오늘의 일정이 없습니다.")}</p>}
           {today.length > maxSchedules && <p className="workrail-muted">{tr("오늘 일정 {0}개 중 처음 {1}개를 표시합니다.", today.length, maxSchedules)}</p>}
-          <button type="button" className="workrail-control workrail-primary workrail-home-plan-link" onClick={onPlanrail}>{tr("PlanRail에서 전체 일정 보기")}</button>
+          <ActionButton variant="solid" className="workrail-control workrail-home-plan-link" onClick={onPlanrail}>{tr("PlanRail에서 전체 일정 보기")}</ActionButton>
         </section>,
         environment:showNode && <section className="workrail-surface workrail-home-node" aria-labelledby="workrail-home-node-heading">
           <HomeWidgetHeader className="workrail-card-heading" heading={<h3 id="workrail-home-node-heading">{tr("내 개발 환경")}</h3>}>
@@ -129,7 +131,7 @@ export function Home({ fileWidgetRef, onFileEditChange, showPlan = true, showNod
                 {ready && state?.manager.status !== 'checking' && state?.checkedAt && !nodeInspectionStale(inventory) &&
                   <div className="workrail-manager-line">
                     <ManagerBadge node={inventory} />
-                    {state.activeSource === 'standalone' && <span className="workrail-tag">{tr("기존 Node 설치")}</span>}
+                    {state.activeSource === 'standalone' && <Badge>{tr("기존 Node 설치")}</Badge>}
                   </div>}
                 <EnvironmentActions node={node} onEnvironment={onEnvironment} />
               </div>
@@ -141,7 +143,7 @@ export function Home({ fileWidgetRef, onFileEditChange, showPlan = true, showNod
               {ready && !!state?.conflicts.length && <p className="workrail-note">{tr("Node 환경 충돌 {0}건을 확인해 주세요.", state.conflicts.length)}</p>}
             </>
           )}
-          <button type="button" className="workrail-control workrail-primary workrail-home-node-link" onClick={() => onNode('overview')}>{tr("NodeRail 열기")}</button>
+          <ActionButton variant="solid" className="workrail-control workrail-home-node-link" onClick={() => onNode('overview')}>{tr("NodeRail 열기")}</ActionButton>
         </section>,
         sharing:showPlan && <SharingWidget onOpen={onPlanrail} sharing={sharing} error={sharingError} onSettings={onSettings} version={version}/>,
         node:showNode && <HomeNodeWidget node={node} inventory={inventory} working={working} onNode={onNode}/>,
@@ -168,10 +170,10 @@ function ManagerFolderButton({ node }: { node: NodeManagement }) {
   return <NodeTooltip trigger={
     <span className="workrail-folder-target" role={reason ? 'group' : undefined} tabIndex={reason ? 0 : undefined}
       aria-label={reason ? name + ' · ' + reason : undefined}>
-      <button type="button" className="workrail-control workrail-folder-button" disabled={!!reason}
+      <ActionButton size="compact" iconOnly className="workrail-control workrail-folder-button" disabled={!!reason}
         aria-label={name} aria-description={reason ?? undefined} onClick={() => void node.openManagerFolder()}>
         <FolderOpen aria-hidden="true" size={17} />
-      </button>
+      </ActionButton>
     </span>
   }>{reason ? name + ' · ' + reason : name}</NodeTooltip>
 }
@@ -187,8 +189,8 @@ function HomeNodeWidget({ node, inventory, working, onNode }: { node: NodeManage
       {(working || !showStatus) && <HomeVersionList node={inventory} />}
       {!working && <NodeOperationStatus node={node} showLogs />}
       {!working && hasMessages && <div className="workrail-widget-recovery">
-        <button type="button" className="workrail-control" disabled={!nodeCanRecheck(node) || node.recheckPending}
-          onClick={() => void node.refresh()}>{tr("다시 확인")}</button>
+        <ActionButton variant="soft" className="workrail-control" disabled={!nodeCanRecheck(node) || node.recheckPending}
+          onClick={() => void node.refresh()}>{tr("다시 확인")}</ActionButton>
         <button type="button" className="workrail-link" onClick={() => onNode('overview')}>{tr("NodeRail에서 자세히 보기")}</button>
       </div>}
       <HomeWidgetFooter tool="node" onOpen={() => onNode('installed')}>

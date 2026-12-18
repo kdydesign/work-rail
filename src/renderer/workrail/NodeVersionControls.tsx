@@ -1,3 +1,5 @@
+import { ActionButton } from '../components/ActionButton'
+import { Badge } from '../components/Badge'
 import { tr } from '../../shared/locale'
 import { useId, useLayoutEffect, useRef, useState, type ReactElement, type Ref } from 'react'
 import { Archive, ArrowRightLeft, Check, Circle, CircleCheck, Copy, Download, TriangleAlert } from 'lucide-react'
@@ -33,8 +35,8 @@ export function NodeVersionAction({ node, version, release }: { node: NodeManage
   const description = useId()
   const status = nodeVersionStatus(node, version)
   if (status === 'active') return <div className="workrail-version-action">
-    <span className="workrail-current-version" data-version-state="active" aria-current="true">
-      <Check aria-hidden="true" size={16} strokeWidth={3} />{tr("사용 중")}</span>
+    <Badge tone="success" data-version-state="active" aria-current="true">
+      <Check aria-hidden="true" size={14} strokeWidth={3} />{tr("사용 중")}</Badge>
   </div>
   const reason = status === 'missing' ? release?.installReason : null
   const build = status === 'missing' && !reason && release?.sourceOnly
@@ -44,7 +46,7 @@ export function NodeVersionAction({ node, version, release }: { node: NodeManage
     : status === 'installed' ? !canChange || node.state?.capabilities?.use.available === false
     : !canChange || !!nodeInstallReason(node.state, release) || node.catalogPending || node.state?.catalog.status !== 'ready'
   return <div className="workrail-version-action">
-    <button type="button" className="workrail-control" data-version-state={status ?? 'unknown'}
+    <ActionButton variant={status === 'missing' ? 'outline' : 'soft'} size="compact" className="workrail-control" data-version-state={status ?? 'unknown'}
       aria-label={version + ' ' + action} aria-describedby={reason || build ? description : undefined}
       disabled={disabled} onClick={() => {
         if (status === 'installed' || status === 'missing') void node.mutate({ kind: status === 'installed' ? 'use' : 'install', version })
@@ -53,7 +55,7 @@ export function NodeVersionAction({ node, version, release }: { node: NodeManage
       {status === 'installed' && <ArrowRightLeft aria-hidden="true" size={15} />}
       {status === 'missing' && <Download aria-hidden="true" size={15} />}
       {action}
-    </button>
+    </ActionButton>
     {(reason || build) && <span id={description} className="workrail-action-reason">{reason ?? tr("소스 컴파일")}</span>}
   </div>
 }
@@ -96,8 +98,8 @@ function OperationLog({ node, open, onToggle }: { node: NodeManagement; open: bo
     {open ? <section aria-label={tr("작업 로그")} className={'workrail-surface workrail-log-panel' + (failure ? ' plan-warning' : '')}>
       <header className="workrail-log-header">
         <h4>{failure && <TriangleAlert aria-hidden="true" size={16} />}{tr("작업 로그")}</h4>
-        {content && <NodeTooltip trigger={<button type="button" className="workrail-control workrail-log-copy" aria-label={tr("진단 복사")}
-          onClick={event => copy(event.currentTarget)}><Copy aria-hidden="true" size={15} /></button>}>{tr("진단 복사")}</NodeTooltip>}
+        {content && <NodeTooltip trigger={<ActionButton size="compact" iconOnly className="workrail-control workrail-log-copy" aria-label={tr("진단 복사")}
+          onClick={event => copy(event.currentTarget)}><Copy aria-hidden="true" size={15} /></ActionButton>}>{tr("진단 복사")}</NodeTooltip>}
         <IconButton tooltip icon="close" label={tr("작업 로그 닫기")} data-log-toggle onClick={toggle} />
       </header>
       {failure && <p role="alert">{failure.message}</p>}
@@ -129,8 +131,8 @@ export function NodeOperationStatus({ node, showLogs = false, stackedProgress = 
   return <div className="workrail-operation">
     {progress && <div className="workrail-operation-progress">
       <p role="status">{stacked ? <>{stacked.name}<br />{stacked.description}</> : progress}</p>
-      {canCancel && <button type="button" className="workrail-control" disabled={node.cancelPending}
-        onClick={() => void node.cancelOperation()}>{tr("작업 취소")}</button>}
+      {canCancel && <ActionButton size="compact" className="workrail-control" disabled={node.cancelPending}
+        onClick={() => void node.cancelOperation()}>{tr("작업 취소")}</ActionButton>}
     </div>}
     {alerts.map(message => <p key={message} className="workrail-message" role="alert">{message}</p>)}
     {hasLog && <OperationLog key={environmentId + (logId ?? '')} node={node} open={open}

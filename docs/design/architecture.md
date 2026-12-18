@@ -193,18 +193,21 @@ main은 DB commit 후에만 성공을 반환한다. renderer는 처리 중 중�
 
 현재 UI는 공식 shadcn/ui 소스를 로컬 컴포넌트로 포함하고 Radix의 동작을 사용한다.
 [출처·고정 커밋·수정 범위](../../resources/licenses/shadcn-ui-NOTICE.md)와 MIT 원문을 배포 파일에도 포함한다.
-기존 C안 배치 위에 [Forest Crystal](forest-crystal.md) 외형을 적용한다. 이전 A Zinc의 재질·색상을 대체하며 공식 예제와 색상·크기·간격은 다를 수 있다.
+현재 기준은 [공통 UI](shared-controls.md)다. [Forest Crystal](forest-crystal.md)의 흑연색 창·패널은 유지하고 일곱 메뉴의 조작과 상태 표현을 공통화했다. 폼 제출, 권한, 저장, 전송, 탭 연결과 초점 복귀는 호출 화면이 책임진다. 컴포넌트는 값과 상태를 전달받아 표시하고 동작을 콜백으로 돌려준다.
 
 | 사용처 | 실제 구성·수정 위치 |
 | --- | --- |
+| 작업과 상태 | [ActionButton](../../src/renderer/components/ActionButton.tsx)은 명령의 종류, 크기와 위험 여부를 표시한다. [Badge](../../src/renderer/components/Badge.tsx)는 공유·역할·일반·주의·성공·실패에 따라 상태를 표시한다. NodeRail과 Home의 버전 작업은 [같은 컴포넌트](../../src/renderer/workrail/NodeVersionControls.tsx)를 사용한다. |
+| 창 제목과 동작 | [PopupHeading](../../src/renderer/components/PopupHeading.tsx)은 호출자가 넘긴 제목 요소와 X를 배치한다. Radix 대화상자와 HTML dialog는 [공통 팝업 구조](../../src/renderer/components/glass-popup.css)로 표시한다. 독립 매크로 확인창은 동일한 CSS를 읽는다. |
+| 설정·편집·연결 탭 | [Tabs](../../src/renderer/components/Tabs.tsx)는 설정과 편집기에서 선택, 키보드 이동과 가로 스크롤을 처리한다. WorkTab은 연결 탭마다 닫기 버튼을 별도로 두고 탭을 여닫는 정책과 드래그는 각 도구가 처리한다. |
 | 일정 추가의 소속 프로젝트 | [EditorPanel](../../src/renderer/components/EditorPanel.tsx) → [앱 Select](../../src/renderer/components/Select.tsx) → [shadcn Select](../../src/renderer/components/ui/select.tsx) → Radix. 프로젝트 색상·이름·키보드 이동을 연결한다. 일정 편집에서는 읽기 전용이다. |
-| 날짜 입력·선택 달력 | [DatePicker](../../src/renderer/components/DatePicker.tsx)는 shadcn Input·Button·Popover·Select를 조합한다. 날짜 격자는 기존 [calendarGrid](../../src/visualization/calendar.ts)를 사용하며 shadcn Calendar/React DayPicker로 교체하지 않았다. 한국어·월요일 시작·0001~9999년 계약을 유지하기 위한 구성이다. |
+| 날짜 입력·선택 달력 | [DatePicker](../../src/renderer/components/DatePicker.tsx)는 shadcn Input·Button·Popover·Select를 조합한다. 월간 달력과 [calendarGrid](../../src/visualization/calendar.ts)와 [CalendarDay](../../src/renderer/components/CalendarDay.tsx)를 공유한다. 월요일 시작과 0001~9999년 계약을 유지하고, 일정 입력과 조회에 같은 휴일을 표시한다. |
 | 프로젝트 목록·날짜 팝오버 | [앱 Popover](../../src/renderer/components/Popover.tsx)가 shadcn/Radix 위치 계산과 로컬 portal container를 연결한다. 편집 패널 안의 중첩 선택기도 같은 DOM 포커스 범위를 유지한다. |
 | 아이콘 버튼·툴팁 | [IconButton](../../src/renderer/components/Icon.tsx)은 shadcn Button을 사용하고 호출부가 `tooltip`을 명시적으로 켠 버튼만 Tooltip으로 감싼다. 도움말·릴리즈노트·설정 등 추가된 제목 버튼도 포함한다. [App](../../src/renderer/App.tsx)의 Provider가 250ms 지연을 설정한다. |
 | 저장·삭제 확인 | [ConfirmDialog](../../src/renderer/components/ConfirmDialog.tsx)는 shadcn AlertDialog를 사용한다. 제목 표시줄은 모달 중에도 클릭 가능하지만 본문 차단과 확인창 포커스 보호는 유지한다. 미저장 초안 폐기는 확인 없이 처리한다. 트레이 생성 실패 등 main의 종료 예외 안내는 Electron 대화상자를 사용한다. |
 | 시작일·종료일 알림·공유 프로젝트로 저장 | [ReminderFields](../../src/renderer/components/ReminderFields.tsx) → [로컬 Switch](../../src/renderer/components/ui/switch.tsx) → 기존 `radix-ui`의 Switch. shadcn 원문 복사 없이 작성한 래퍼이며 별도 의존성을 추가하지 않는다. 두 알림 값과 저장 흐름은 유지한다. |
 
-스타일은 [App](../../src/renderer/App.tsx)에서 `shadcn.css` → `styles.css` → `flat-glass.css` → `planrail.css` → `forest-crystal.css` 순서로 가져온다.
+스타일은 [App](../../src/renderer/App.tsx)에서 `shadcn.css` → `styles.css` → `flat-glass.css` → `planrail.css` → `forest-crystal.css` → `workrail.css` 순으로 불러온 뒤 버튼·배지·선택 컨트롤·탭과 날짜의 공통 스타일을 적용한다. 도구를 처음 열 때 추가로 읽는 CSS에는 배치와 도구 고유 상태만 둔다.
 [Tailwind 토큰](../../src/renderer/shadcn.css)은 theme/utilities만 사용하며 preflight는 적용하지 않는다.
 [기본 레이아웃](../../src/renderer/styles.css)·[C안 구조](../../src/renderer/flat-glass.css) 위에
 [Planrail 상태·동작 스타일](../../src/renderer/planrail.css), [Forest Crystal 재질](../../src/renderer/forest-crystal.css)을 적용한다.

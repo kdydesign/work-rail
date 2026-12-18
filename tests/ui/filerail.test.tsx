@@ -126,7 +126,7 @@ it('keeps the failed tab available and asks for a fresh password before reconnec
   expect(screen.getByText('user@[2001:db8::2]:22')).toBeVisible()
   fireEvent.click(screen.getByRole('button',{name:'다시 연결'}))
   login('second')
-  await screen.findByText('SFTP 연결됨 · QA')
+  expect(await screen.findByText('SFTP 연결됨 · QA')).toHaveAttribute('data-badge','success')
   const tab = api.connect.mock.calls[0]
   expect(api.connect).toHaveBeenLastCalledWith(tab[0],'qa','second')
   expect(screen.getAllByRole('tab')).toHaveLength(2)
@@ -419,6 +419,7 @@ it('switches only the right pane through the tab keyboard controls during an upl
   const {api,local,remote} = await connectedPanes()
   const serverTab = screen.getByRole('tab',{name:'QA'})
   const listTab = screen.getByRole('tab',{name:'서버 목록'})
+  expect(screen.getByRole('button',{name:'QA 탭 닫기'})).toHaveAttribute('title','QA 탭 닫기')
   fireEvent.doubleClick(local.getByRole('option',{name:/docs/}))
   await local.findByDisplayValue('/local/docs')
   fireEvent.click(local.getByRole('option',{name:/notes.txt/}))

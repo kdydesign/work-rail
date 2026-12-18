@@ -1,0 +1,107 @@
+/* Command buttons and Radix asChild/Close actions share this surface. Tabs,
+   selectable dates and list rows keep their own hit areas and selection rules. */
+button:is([data-wr-variant], .workrail-control, .primary, .danger, [data-slot="button"]):not(:where(.picker-grid *, [role="tab"], .holiday-weekdays *)) {
+  --action-bg: transparent;
+  --action-fg: var(--muted);
+  --action-hover: var(--hover);
+  --action-hover-fg: var(--text);
+  --action-active: var(--control);
+  --action-edge: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 0;
+  border-radius: 7px;
+  background: var(--action-bg);
+  color: var(--action-fg);
+  font-weight: 600;
+  line-height: 1.3;
+  box-shadow: none;
+  transition: background-color 100ms ease, color 100ms ease;
+
+  &:is([data-wr-variant="soft"], [aria-current="page"], [aria-current="true"], [aria-pressed="true"]:not(:where(.workrail-favorite))) {
+    --action-bg: var(--wr-tint);
+    --action-fg: var(--wr-text);
+    --action-hover: color-mix(in srgb, var(--wr-accent) 23%, transparent);
+    --action-active: color-mix(in srgb, var(--wr-accent) 30%, transparent);
+  }
+  &:is([data-wr-variant="solid"], .primary, .workrail-primary) {
+    --action-bg: var(--wr-accent);
+    --action-fg: var(--wr-ink);
+    --action-hover-fg: var(--wr-ink);
+    --action-hover: var(--wr-hover);
+    --action-active: var(--wr-pressed);
+  }
+  &:is([data-wr-tone="danger"], .danger) {
+    --action-fg: var(--wr-red);
+    --action-hover: var(--wr-red-tint);
+    --action-hover-fg: var(--wr-red);
+    --action-active: color-mix(in srgb, var(--wr-red) 25%, transparent);
+    &[data-wr-variant="soft"] {
+      --action-bg: var(--wr-red-tint);
+      --action-hover: color-mix(in srgb, var(--wr-red) 20%, transparent);
+    }
+    &:is([data-wr-variant="solid"], .primary, .workrail-primary) {
+      --action-bg: var(--wr-red);
+      --action-fg: #331c1c;
+      --action-hover-fg: #331c1c;
+      --action-hover: #f6b3af;
+      --action-active: #df8e8b;
+    }
+  }
+  &[data-wr-variant="outline"] {
+    --action-fg: var(--wr-outline-text);
+    --action-edge: var(--wr-outline);
+    border: 1px solid var(--action-edge);
+  }
+  &.window-close { --action-hover: #b92f40; --action-hover-fg: white; }
+  &.sharing-status.connected { --action-fg: var(--workrail-status-green); }
+  &.sharing-status.unavailable { --action-fg: var(--wr-red); }
+  &:enabled:hover:not([aria-disabled="true"]) {
+    background: var(--action-hover);
+    color: var(--action-hover-fg);
+    filter: none;
+  }
+  &:enabled:active:not([aria-disabled="true"]) { background: var(--action-active); }
+  &:focus-visible { outline: 2px solid var(--wr-accent); outline-offset: 2px; }
+  &:disabled { opacity: .48; cursor: default; }
+  & > svg { flex: none; }
+}
+
+button:is([data-wr-size], .workrail-control, [data-slot="button"]):not(:where(.icon-button, [role="tab"], .picker-grid *, .holiday-weekdays *)) {
+  min-height: 32px;
+  padding: 4px 11px;
+  font-size: 13px;
+}
+button[data-wr-size="compact"]:not([hidden]) {
+  min-height: 26px;
+  padding: 2px 8px;
+  font-size: 12px;
+  border-radius: 6px;
+  gap: 5px;
+}
+button[data-wr-size="large"]:not([hidden]) {
+  min-height: 40px;
+  font-size: 14px;
+  border-radius: 8px;
+}
+button[data-wr-icon][data-wr-size] {
+  flex: none;
+  padding: 0;
+  width: 32px;
+  height: 32px;
+}
+button[data-wr-icon][data-wr-size="compact"] { width: 26px; height: 26px; }
+button[data-wr-icon][data-wr-size="large"] { width: 40px; height: 40px; }
+button[data-wr-icon][data-wr-size] svg { width: 16px; height: 16px; }
+button[data-wr-icon][data-wr-size="compact"] svg { width: 14px; height: 14px; }
+button[data-wr-icon][data-wr-size="large"] svg { width: 19px; height: 19px; }
+button[data-wr-variant][hidden] { display: none; }
+@media (forced-colors: active) {
+  button:is([data-wr-variant], .workrail-control, [data-slot="button"]) { border: 1px solid ButtonText; }
+  button:is([data-wr-variant="solid"], .workrail-primary, [aria-current="page"]) { outline: 1px solid Highlight; }
+}
+@media (prefers-reduced-motion: reduce) {
+  button:is([data-wr-variant], .workrail-control, .primary, .danger, [data-slot="button"]) { transition: none; }
+}

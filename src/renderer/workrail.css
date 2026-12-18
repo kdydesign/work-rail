@@ -105,44 +105,12 @@
   box-shadow: none;
 }
 
-.workrail-control {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 34px;
-  padding: 5px 11px;
-  border: 1px solid var(--control-border);
-  border-radius: 8px;
-  background: var(--control) var(--control-sheen);
-  box-shadow: var(--control-shadow);
-  color: var(--text);
-  font-size: 13px;
-  white-space: nowrap;
-}
-
 .workrail-home :is(.workrail-control, .workrail-widget-open) {
   max-width: 100%;
   white-space: normal;
   overflow-wrap: anywhere;
 }
 .workrail-home .workrail-control svg { flex: none; }
-
-.workrail-control:hover:enabled {
-  background-color: var(--hover);
-}
-
-.workrail-primary:enabled, .workrail-dock .workrail-control[aria-current="page"],
-.workrail-control[aria-pressed="true"] {
-  border-color: var(--selected-border);
-  background: var(--selected-control) var(--selected-sheen);
-  color: var(--accent-foreground);
-}
-
-.workrail-control:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
 
 .workrail-dock .workrail-control {
   min-width: 105px;
@@ -151,13 +119,7 @@
   border-radius: 8px;
 }
 
-.workrail-dock .workrail-control:not([aria-current]) {
-  border-color: transparent;
-  background: transparent;
-  box-shadow: none;
-}
-.workrail-dock .workrail-control svg { color: var(--accent); }
-.workrail-primary:hover:enabled { background-color: var(--selected-control); }
+
 
 .workrail-screen {
   overflow: auto;
@@ -237,20 +199,6 @@
   overflow-wrap: anywhere;
 }
 
-.workrail-tag {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  justify-self: end;
-  width: fit-content;
-  padding: 2px 7px;
-  border: 1px solid var(--border);
-  border-radius: 5px;
-  background: var(--subtle);
-  color: var(--muted);
-  font-size: 12px;
-  white-space: nowrap;
-}
 
 .workrail-home-node {
   display: flex;
@@ -337,7 +285,6 @@
   max-width: 100%;
 }
 .workrail-current-heading h3 { font-size: 13px; color: var(--muted); }
-.workrail-current-badges .workrail-tag { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .workrail-node-current .workrail-active { min-width: 0; }
 .workrail-node-current .workrail-active strong { font-size: 27px; }
 .workrail-release-link {
@@ -572,18 +519,8 @@
 .workrail-widget-heading h3 svg { flex: none; color: var(--accent); }
 .workrail-sharing-widget .workrail-sharing-manage { justify-self: start; }
 .workrail-widget-heading .workrail-muted { font-weight: 650; }
-.workrail-widget-role {
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  padding-inline: 5px;
-  font-size: 11px;
-  font-weight: 650;
-}
 .workrail-sharing-summary { display: flex; gap: 5px 12px; flex-wrap: wrap; font-size: 12px; align-items: baseline; }
 .workrail-sharing-summary strong { margin-inline-start: 6px; color: var(--text); }
-.workrail-connection { display: inline-flex; align-items: baseline; gap: 4px; }
-.workrail-connection::before { content: ''; width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--muted); }
-.workrail-connection[data-connected="true"]::before { background: var(--workrail-status-green); }
 .workrail-widget-meta {
   display: flex;
   justify-content: space-between;
@@ -607,7 +544,7 @@
   text-align: start;
 }
 .workrail-link:hover:enabled { background: transparent; color: var(--text); text-decoration: underline; }
-.workrail-widget-open { display: inline-flex; align-items: center; gap: 2px; margin-inline-start: auto; white-space: nowrap; }
+.workrail-widget-open { color: var(--wr-text); display: inline-flex; align-items: center; gap: 2px; margin-inline-start: auto; white-space: nowrap; }
 .workrail-widget-open:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .workrail-widget > .workrail-link { font-size: 12px; }
 .workrail-widget-data, .workrail-widget-data dd, .workrail-widget ul { margin: 0; padding: 0; }
@@ -624,15 +561,15 @@
   font-size: 12px;
 }
 .workrail-widget-versions li { justify-content: space-between; }
-.workrail-widget-versions :is(.workrail-control, .workrail-current-version), .workrail-control.device-widget-ssh, .workrail-member-more { min-height: 24px; padding: 2px 8px; font-size: 12px; }
-.workrail-widget-members { display: grid; gap: 4px; }
+.workrail-member-more { min-height: 24px; padding: 2px 8px; font-size: 12px; }
+.workrail-widget-members { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
 .workrail-widget-more {
   display: inline-flex;
   align-items: center;
   justify-self: start;
   gap: 5px;
   min-height: 24px;
-  color: var(--version-blue);
+  color: var(--wr-text);
   font-size: 12px;
 }
 .workrail-member-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 650; }
@@ -651,7 +588,6 @@
   white-space: nowrap;
 }
 .app-tooltip.workrail-member-tooltip { white-space: normal; overflow-wrap: anywhere; }
-.workrail-member-connected { flex: none; color: var(--workrail-status-green); }
 
 .workrail-manager-line, .workrail-environment-actions, .workrail-home-environment-actions, .workrail-operation-progress {
   display: flex;
@@ -663,68 +599,9 @@
 .workrail-home-environment-actions { justify-content: space-between; }
 .workrail-home-environment-actions > .workrail-environment-actions { margin-inline-start: auto; }
 .workrail-environment-actions .workrail-control { min-height: 28px; padding: 3px 8px; font-size: 12px; }
-.workrail-manager-badge[data-ready="true"] {
-  --badge-border: color-mix(in srgb, var(--workrail-status-green), transparent 63%);
-  border-color: var(--badge-border);
-  background: color-mix(in srgb, var(--workrail-status-green), transparent 91%);
-  box-shadow: none;
-  opacity: 1;
-  color: var(--workrail-status-green);
-}
-:root {
-  --version-blue: #154776;
-  --version-blue-glass: linear-gradient(#e4f1fd, #c9def1);
-  --version-blue-edge: #7295af;
-  --version-green: #204c36;
-  --version-green-fill: #d4e5da;
-  --version-green-edge: #7a9c87;
-  --version-gray: #50575e;
-  --version-gray-edge: #89939c;
-}
-:root[data-theme="dark"] {
-  --version-blue: #c0e7ff;
-  --version-blue-glass: linear-gradient(#324b60, #2a3e4e);
-  --version-blue-edge: #6592b2;
-  --version-green: #d0e9d9;
-  --version-green-fill: #344c42;
-  --version-green-edge: #729682;
-  --version-gray: #d1dbe2;
-  --version-gray-edge: #62707b;
-}
-.workrail-current-version {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 10px;
-  border: 1px solid var(--version-green-edge);
-  border-radius: 6px;
-  background: var(--version-green-fill);
-  color: var(--version-green);
-  font-size: 13px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-.workrail-control[data-version-state], .workrail-control.device-widget-ssh { gap: 5px; }
-.workrail-control[data-version-state="installed"], .workrail-control.device-widget-ssh {
-  color: var(--version-blue);
-  background: var(--version-blue-glass);
-  border-color: var(--version-blue-edge);
-}
-.workrail-control[data-version-state="missing"] {
-  color: var(--version-gray);
-  background: transparent;
-  border-color: var(--version-gray-edge);
-  box-shadow: none;
-}
-.workrail-control:is([data-version-state="missing"], [data-version-state="installed"], .device-widget-ssh):hover:enabled {
-  border-color: currentColor;
-}
-.workrail-control[data-version-state]:disabled {
-  opacity: 1;
-  box-shadow: none;
-}
-.workrail-version-status { display: inline-flex; align-items: center; color: var(--version-gray); }
-.workrail-version-status[data-state="installed"] { color: var(--version-blue); }
+.workrail-version-action button { min-width: 76px; }
+.workrail-version-status { display: inline-flex; align-items: center; color: var(--wr-outline-text); }
+.workrail-version-status[data-state="installed"] { color: var(--wr-text); }
 .workrail-version-status[data-state="active"] { color: var(--workrail-status-green); }
 .workrail-version-status[data-state="unknown"] { color: var(--warning-text); }
 .workrail-version-action { display: grid; justify-items: center; gap: 3px; }

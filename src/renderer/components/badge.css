@@ -1,0 +1,38 @@
+[data-badge] {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  gap: 4px;
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: 100%;
+  height: 20px;
+  padding-inline: 7px;
+  border-radius: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -.018em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--badge-text);
+  background: color-mix(in srgb, var(--badge-fill) 13%, transparent);
+}
+[data-badge][data-size="compact"] {
+  height: 18px;
+  padding-inline: 6px;
+  font-size: 11px;
+}
+[data-badge="shared"] { --badge-text: var(--wr-text); --badge-fill: var(--wr-accent); }
+[data-badge="role"] { --badge-text: #cfc1ed; --badge-fill: #bea4f1; }
+[data-badge="neutral"] { --badge-text: #c5cfd0; --badge-fill: #bbc7c8; }
+[data-badge="attention"] { --badge-text: #f0c584; --badge-fill: #f0b253; }
+[data-badge="success"] { --badge-text: #a1d7ab; --badge-fill: #88cc95; }
+[data-badge="error"] { --badge-text: #f0a09d; --badge-fill: #ed8680; }
+[data-badge][aria-current="true"] { font-weight: 700; }
+
+@media (forced-colors: active) {
+  [data-badge] { background: Canvas; color: CanvasText; border: 1px solid CanvasText; }
+}

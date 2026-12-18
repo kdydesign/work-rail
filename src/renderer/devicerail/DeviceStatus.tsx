@@ -1,3 +1,4 @@
+import { Badge } from '../components/Badge'
 import { tr, getLocale, formatLocaleDate } from '../../shared/locale'
 import { useEffect, useState } from 'react'
 import { deviceServices, type DeviceObservation, type DeviceHealth, type RailDevice } from '../../shared/device-rail'
@@ -37,8 +38,8 @@ export function DeviceStatus({ observation, configured = true, prefix = '', stat
   const stale = state !== 'unconfigured' && observation?.checkedAt != null && now - observation.checkedAt >= staleAfterMs
   const label = (prefix && prefix + ' ') + (statusText ?? stateLabels[state])
   return <span className="device-status-group">
-    <span className="device-status" data-tone={state === 'failed' ? 'bad' : state}>{label}</span>
-    {stale && <span className="device-stale">{tr("오래됨")}</span>}
+    <Badge size="compact" tone={state === 'failed' ? 'error' : state === 'ok' ? 'success' : 'neutral'}>{label}</Badge>
+    {stale && <Badge size="compact" tone="attention">{tr("오래됨")}</Badge>}
   </span>
 }
 

@@ -40,14 +40,14 @@ function PublisherPicker({publisher, sharing, disabled, save, onDirty}:{
       <label><input type="radio" name="publisher-source" checked={!usingHost} onChange={()=>setSelection(publisher.deviceId??devices[0]?.id??'')}/>{tr("다른 PC 지정")}</label>
     </div>
     {!usingHost&&<div className="publisher-device"><span>{tr("배포할 PC")}</span>
-      {devices.length ? <Select label={tr("배포할 PC")} compact escapeClipping value={selection} disabled={disabled}
+      {devices.length ? <Select label={tr("배포할 PC")} size="compact" escapeClipping value={selection} disabled={disabled}
         options={devices.map(device=>({value:device.id,label:device.name}))} onChange={setSelection}/>
         : <span>{tr("승인된 PC 없음")}</span>}
     </div>}
     {address&&<p className="publisher-preview">{tr("배포 주소")} <code>{address}:{sharing?.port??publisher.port}</code></p>}
     <div className="update-actions">
       <Button type="button" disabled={!changed} onClick={()=>setSelection(publisher.deviceId)}>{tr("변경 취소")}</Button>
-      <Button type="button" disabled={!changed||(!usingHost&&!candidate)} onClick={()=>save(selection)}>{tr("배포 PC 저장")}</Button>
+      <Button data-wr-variant="solid" type="button" disabled={!changed||(!usingHost&&!candidate)} onClick={()=>save(selection)}>{tr("배포 PC 저장")}</Button>
     </div>
   </fieldset>
 }
@@ -89,7 +89,7 @@ export function UpdateDistribution({updates,sharing,disabled=false,onDirty}:Dist
         <div><dt>{tr("상태")}</dt><dd role="status">{catalog.importing?tr("ZIP 검사·가져오기 중"):!state.connected?tr("배포 주소를 열면 배포를 시작할 수 있습니다."):catalog.publishing?tr("배포 중"):catalog.canPublish?tr("배포 시작 가능"):tr("배포 파일을 가져오세요.")}</dd></div>
       </dl>
       <div className="update-actions"><Button disabled={locked} onClick={()=>void updates.run('importBundle')}>{tr("업데이트 ZIP 가져오기")}</Button>
-        <Button disabled={locked||!catalog.canPublish||!state.connected} onClick={()=>void updates.run('publish')}>{tr("배포 시작")}</Button>
+        <Button data-wr-variant="solid" disabled={locked||!catalog.canPublish||!state.connected} onClick={()=>void updates.run('publish')}>{tr("배포 시작")}</Button>
         <Button disabled={locked||!catalog.publishing} onClick={()=>void updates.run('withdraw')}>{tr("배포 중지")}</Button></div>
     </>}
     {state&&role==='receiver'&&<>

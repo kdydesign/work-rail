@@ -63,6 +63,8 @@ it('navigates typed and suggested addresses per pane, retaining the old listing 
   expect(within(historyMenu).getByRole('option',{name:'D:\\'})).toBeVisible()
   expect(within(historyMenu).queryByRole('option',{name:'missing'})).toBeNull()
   fireEvent.keyDown(address,{key:'ArrowDown'})
+  expect(within(historyMenu).getByRole('option',{selected:true})).toHaveTextContent(target)
+  expect(address).toHaveAttribute('aria-activedescendant',within(historyMenu).getByRole('option',{name:'C:\\Users\\tester'}).id)
   fireEvent.keyDown(address,{key:'Enter'})
   await waitFor(() => expect(address).toHaveValue('C:\\Users\\tester'))
   expect(left.queryByRole('alert')).toBeNull()

@@ -1,3 +1,4 @@
+import { ActionButton } from '../components/ActionButton'
 import { tr } from '../../shared/locale'
 import {useRef, useState} from 'react'
 import {Copy} from 'lucide-react'
@@ -52,10 +53,10 @@ export function ResponseBody({received, jsonType, hidden}: {received:string, jso
         <button aria-pressed={original} disabled={!received} title={tr("받은 그대로의 원문 (읽기 전용)")}
           onClick={()=>selectMode('original')}>{tr("원문")}</button>
       </div>
-      <button disabled={!received} aria-label={tr("응답 본문 복사")} title={tr("응답 본문 복사")} onClick={async()=>{
+      <ActionButton size="compact" iconOnly disabled={!received} aria-label={tr("응답 본문 복사")} title={tr("응답 본문 복사")} onClick={async()=>{
         try { await copyBody(shown); setFeedback(tr("복사됨")) }
         catch { setFeedback(tr("클립보드를 사용할 수 없습니다.")) }
-      }}><Copy size={13} aria-hidden="true"/></button>
+      }}><Copy size={13} aria-hidden="true"/></ActionButton>
       <FormatBodyButton label={tr("응답 본문 포맷 정렬")} disabled={!received || original} onClick={formatted}/>
       <span role="status">{feedback}</span>
       <input type="search" placeholder={tr("본문 검색")} aria-label={tr("응답 본문 검색")} disabled={!received}

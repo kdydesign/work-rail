@@ -2,6 +2,15 @@
   "2.4.0": {
     "summary": "Server groups, server and macro duplication, PostRail editor improvements, protected variables and encrypted backups",
     "menus": {
+      "settings": [
+        "Across WorkRail, primary actions use solid mint buttons and repeated actions use a subtle tint. Use the arrow keys to move between settings tabs. Dialog actions are in the lower right."
+      ],
+      "planrail": [
+        "An outline marks today and a filled background marks the selected date. The date picker and monthly calendar show the same holidays."
+      ],
+      "noderail": [
+        "Use has a switch icon for installed versions. Install has a download icon and a gray outline for versions you can download."
+      ],
       "home": [
         "Screenshots copy faster. Press the screenshot shortcut again while saving to select the next area. Images are copied in capture order."
       ],

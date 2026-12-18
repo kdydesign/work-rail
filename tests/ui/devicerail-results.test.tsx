@@ -56,6 +56,7 @@ it('shows the captured endpoint, finish time, exit code and standard output insi
   expect(result).toHaveAttribute('open')
   expect(summary('상태 확인').closest('details')).not.toHaveAttribute('open')
   expect(within(line).getByText('성공')).toBeVisible()
+  expect(within(line).getByText('성공')).toHaveAttribute('data-badge', 'success')
   expect(line.querySelector('time')).toHaveAttribute('datetime', '2026-11-28T06:42:10.000Z')
   const body = within(result)
   expect(body.getByText('이전 QA 이름')).toBeVisible()
@@ -86,6 +87,8 @@ it.each([
   await userEvent.click(line)
   expect(result).toHaveAttribute('open')
   expect(within(line).getByText(label)).toBeVisible()
+  const tone = {failed:'error', uncertain:'attention', cancelled:'neutral'}[saved.phase]
+  expect(within(line).getByText(label)).toHaveAttribute('data-badge', tone)
   const detail = within(result).getByText('실행 결과').nextElementSibling
   expect(detail?.textContent).toBe(saved.phase === 'uncertain' ? saved.message : label + ' · ' + saved.message)
   expect(output('표준 출력', result)).toBe(saved.stdout || '출력 없음')
@@ -108,6 +111,7 @@ it('names the run button for the server and macro, and shows every pending phase
     rerender(<Panel qaRuns={[run]}/>)
     const line = summary('상태 확인')
     expect(within(line).getByText(label)).toBeVisible()
+    if (phase === 'running') expect(within(line).getByText(label)).toHaveAttribute('data-badge', 'neutral')
     expect(line.querySelector('time')).toHaveAttribute('datetime', '2026-11-28T06:42:08.000Z')
     expect(within(line.closest('details')!).queryByText('종료')).toBeNull()
     expect(screen.getByRole('button', { name: 'QA-03 버전 확인 실행' })).toBeDisabled()

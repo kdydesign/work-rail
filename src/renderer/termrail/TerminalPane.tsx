@@ -1,3 +1,4 @@
+import { ActionButton } from '../components/ActionButton'
 import { tr } from '../../shared/locale'
 import {useEffect, useLayoutEffect, useRef, useState, type FormEvent} from 'react'
 import type {Terminal} from '@xterm/xterm'
@@ -54,11 +55,11 @@ function LoginPrompt({active, onLogin, onStartup}: {
         onCut={password ? event => event.preventDefault() : undefined}
         onDragStart={password ? event => event.preventDefault() : undefined} />
     </label>
-    {onStartup && !password && <button type="button" onClick={() => {
+    {onStartup && !password && <ActionButton size="compact" variant="soft" onClick={() => {
       setSubmitted(true)
       setFileError(false)
       void onStartup().catch(() => {setSubmitted(false); setFileError(true)})
-    }}>{tr("시작 파일로 로그인")}</button>}
+    }}>{tr("시작 파일로 로그인")}</ActionButton>}
     {fileError && <p role="alert">{tr("시작 파일로 로그인할 수 없습니다. 직접 로그인하거나 서버의 시작 파일을 확인하세요.")}</p>}
   </form>
 }
@@ -72,11 +73,11 @@ function HostKeyPrompt({status, trust, onClose}: {status: TerminalStatus; trust(
     <span>{tr("서버 지문")} {status.fingerprint}</span>
     <span>{tr("서버 관리자가 제공한 지문과 일치하는지 확인하세요.")}</span>
     <div>
-      <button type="button" onClick={onClose}>{tr("거부")}</button>
-      <button type="button" disabled={submitted || !status.fingerprint}
+      <ActionButton size="compact" onClick={onClose}>{tr("거부")}</ActionButton>
+      <ActionButton size="compact" variant="soft" disabled={submitted || !status.fingerprint}
         onClick={() => {setSubmitted(true); void trust()}}>
         {status.previousFingerprint ? tr("변경된 키 신뢰") : tr("키 신뢰")}
-      </button>
+      </ActionButton>
     </div>
   </section>
 }

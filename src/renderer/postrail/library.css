@@ -52,13 +52,12 @@
 .pr-copy-status:not(:empty) { margin-top: 4px; }
 .pr-env-manager { display: inline-flex; align-items: center; gap: 5px; }
 dialog.postrail-popup {
-  inset: auto; margin: 0; box-sizing: border-box; color: var(--text); font-size: 13px;
+  position: fixed; inset: auto; margin: 0; width: min(340px, calc(100vw - 16px));
+  max-height: calc(100dvh - 64px); font-size: 13px;
 }
 .postrail-popup::backdrop { background: transparent; }
 dialog.postrail-popup:is(.pr-confirmation-dialog,.pr-request-dialog,.pr-values-dialog) { inset: 0; margin: auto; }
 :is(.pr-confirmation-dialog,.pr-request-dialog,.pr-values-dialog)::backdrop { background: rgb(8 15 22 / 48%); }
-.postrail-popup .quick-reminder-heading { margin-bottom: 12px; }
-.postrail-popup .quick-reminder-heading button { width: 28px; height: 28px; }
 .postrail-popup h3 { margin: 10px 0 6px; font-size: 13px; }
 .postrail-popup p { overflow-wrap: anywhere; }
 .postrail-popup .pr-field { display: grid; gap: 4px; margin: 0 0 10px; font-size: 13px; font-weight: 600; }
@@ -66,34 +65,22 @@ dialog.postrail-popup:is(.pr-confirmation-dialog,.pr-request-dialog,.pr-values-d
 .postrail-popup .pr-library-url { --pr-template-pad: 7px 10px; font-weight: 400; }
 .postrail-popup :is(input:not([type="checkbox"]), select, textarea) { min-height: 36px; padding: 6px 10px; border-radius: 8px; font-weight: 400; }
 .postrail-popup textarea { resize: vertical; font: 12px/1.5 ui-monospace, monospace; }
-.postrail-popup .editor-actions { flex-wrap: wrap; padding: 0; }
-.postrail-popup .editor-actions button { flex: none; min-height: 32px; padding: 5px 10px; font-size: 13px; }
 .postrail-popup .pr-leading { margin-right: auto; }
 .postrail-popup [role=alert] { color: var(--workrail-status-error); }
 .pr-variable { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1fr) 30px; gap: 6px; align-items: center; margin-bottom: 6px; }
-.pr-variable-icon, .pr-setting-action {
-  border: 1px solid var(--control-border); background: var(--control-sheen), var(--control); color: var(--text);
-  box-shadow: var(--control-shadow); border-radius: 7px;
-}
-.pr-variable-icon { width: 30px; height: 30px; display: grid; place-items: center; padding: 0; }
-.pr-variable-icon .icon { width: 16px; height: 16px; }
 .pr-env-details { font-size: 12px; margin-top: 8px; }
 .pr-env-details summary { cursor: pointer; color: var(--muted); overflow-wrap: anywhere; }
 .pr-env-details summary small { margin-left: 6px; }
 .pr-env-details[open] summary { margin-bottom: 8px; }
 .pr-check { display: flex; align-items: center; gap: 4px; margin: 5px 0; }
 .pr-env-tools { display: flex; gap: 6px; }
-.pr-setting-action { min-height: 26px; padding: 2px 7px; }
 @media (max-width:620px) { .pr-sidebar { max-height: 220px; } }
 .pr-transfer-buttons { display: flex; flex-wrap: wrap; gap: 4px; padding-top: 6px; border-top: 1px solid var(--control-border); }
 .pr-transfer-buttons button { flex: 1 1 auto; max-width: 100%; overflow-wrap: anywhere; white-space: normal; font-size: 11px; }
 
 dialog.postrail-popup:is(.pr-request-dialog,.pr-values-dialog) { max-width: calc(100vw - 24px); }
-/* Native modal overlays must stay in the dialog's top layer. Only the form scrolls. */
-dialog.postrail-popup.pr-request-dialog { width: 480px; padding: 0; overflow: visible; }
-.pr-request-dialog > form { max-height: calc(100vh - 124px); overflow: auto; }
-.pr-request-dialog .quick-reminder-heading { margin: 0; padding: 12px 18px; border-bottom: 1px solid var(--rim); }
-.pr-request-dialog fieldset { padding: 16px 18px 0; }
+/* The select menu mounts directly under the modal, outside the scrolling body. */
+dialog.postrail-popup.pr-request-dialog[open] { width: 480px; overflow: visible; }
 .pr-request-dialog .pr-field { min-width: 0; gap: 6px; margin-bottom: 14px; }
 .pr-request-dialog fieldset:has(> .pr-group-name) { display: grid; grid-template-columns: auto minmax(0,1fr); column-gap: 10px; }
 .pr-request-dialog .pr-group-name { grid-column: 1 / -1; grid-template-columns: subgrid; column-gap: normal; margin: 0; }
@@ -101,7 +88,6 @@ dialog.postrail-popup.pr-request-dialog { width: 480px; padding: 0; overflow: vi
 .pr-request-selects { display: grid; grid-template-columns: minmax(0,1fr); gap: 12px; }
 .pr-request-selects:has(> :nth-child(2)) { grid-template-columns: minmax(112px, 32%) minmax(0, 1fr); }
 .pr-request-selects .select-trigger { width: 100%; min-height: 36px; font-weight: 400; }
-.pr-request-dialog .editor-actions { grid-column: 1 / -1; margin: 16px -18px 0; padding: 12px 18px; border-top: 1px solid var(--rim); }
 @media (max-width: 370px) {
   .pr-request-selects:has(> :nth-child(2)) { grid-template-columns: minmax(0,1fr); gap: 0; }
 }

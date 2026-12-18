@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
+import { NodeVersionAction } from '../../src/renderer/workrail/NodeVersionControls'
 import { NodeScreen } from '../../src/renderer/workrail/NodeScreen'
 import { useNodeManagement, type NodeManagement } from '../../src/renderer/workrail/useNodeManagement'
 import { TooltipProvider } from '../../src/renderer/components/ui/tooltip'
@@ -218,4 +219,23 @@ it('copies only Windows operation history when the screen includes private manag
     if (descriptor) Object.defineProperty(document, 'execCommand', descriptor)
     else Reflect.deleteProperty(document, 'execCommand')
   }
+})
+
+it('distinguishes switching from downloading in the compact version action without changing the command', () => {
+  const mutate = vi.fn()
+  function Actions() {
+    const node = { ...useNodeManagement(false), available: true, error: null, environment: windows, mutate,
+      state: { ...snapshot, installedVersions: ['22.0.0', '20.0.0'] } }
+    return <><NodeVersionAction node={node} version="20.0.0" /><NodeVersionAction node={node} version="24.0.0" /></>
+  }
+  render(<Actions />)
+  const use = screen.getByRole('button', { name: '20.0.0 사용' })
+  const install = screen.getByRole('button', { name: '24.0.0 설치' })
+  expect(use).toHaveAttribute('data-wr-variant', 'soft')
+  expect(install).toHaveAttribute('data-wr-variant', 'outline')
+  for (const action of [use, install]) {
+    expect(action).toHaveAttribute('data-wr-size', 'compact')
+    fireEvent.click(action)
+  }
+  expect(mutate.mock.calls).toEqual([[{ kind: 'use', version: '20.0.0' }], [{ kind: 'install', version: '24.0.0' }]])
 })

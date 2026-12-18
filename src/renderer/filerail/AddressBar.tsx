@@ -77,13 +77,13 @@ export function AddressBar({explorer, busy}: {explorer: Explorer; busy: boolean}
       </div>
     </PopoverAnchor>
     {shown && <PopoverContent role="listbox" id={listId} className="select-popover fr-address-menu" data-compact=""
-      aria-label={tr("폴더 경로 목록")} align="start" sideOffset={3} collisionPadding={8}
+      aria-label={tr("폴더 경로 목록")} align="start" sideOffset={5} collisionPadding={{top:48,bottom:9,left:9,right:9}}
       onOpenAutoFocus={event => event.preventDefault()} onCloseAutoFocus={event => event.preventDefault()}
       onInteractOutside={event => {
         if (input.current?.parentElement?.contains(event.target as Node)) event.preventDefault()
       }}>
       {locations.map((path, index) => <div key={path} id={listId + '-' + index} role="option"
-        aria-selected={highlight === index} data-highlighted={highlight === index || undefined}
+        aria-selected={path === listing?.path} data-highlighted={highlight === index || undefined}
         data-state={path === listing?.path ? 'checked' : undefined} onMouseDown={event => event.preventDefault()}
         onClick={() => navigate(path, true)}><span>{path}</span>
         {path === listing?.path && <span data-slot="select-item-indicator"><Check aria-hidden="true"/></span>}

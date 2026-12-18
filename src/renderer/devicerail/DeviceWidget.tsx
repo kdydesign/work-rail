@@ -1,3 +1,4 @@
+import { ActionButton } from '../components/ActionButton'
 import { tr } from '../../shared/locale'
 import { Terminal } from 'lucide-react'
 import { useRef, useState, type KeyboardEvent } from 'react'
@@ -67,8 +68,8 @@ export function DeviceWidget({ rail, onOpen, onOpenSsh }: {
           <button type="button" className="device-widget-name" onClick={() => { rail.selectDevice(device.id); onOpen() }}>{device.name}</button>
           <DeviceStatus observation={health?.ssh} prefix="SSH" now={now}/>
           <FavoriteServiceSummary device={device} health={health} now={now}/>
-          {onOpenSsh && <button type="button" className="workrail-control device-widget-ssh" aria-label={tr("{0} SSH 열기", device.name)}
-            onClick={() => onOpenSsh(device)}><Terminal size={15} aria-hidden="true"/>{tr("SSH 열기")}</button>}
+          {onOpenSsh && <ActionButton variant="soft" size="compact" className="workrail-control device-widget-ssh" aria-label={tr("{0} SSH 열기", device.name)}
+            onClick={() => onOpenSsh(device)}><Terminal size={15} aria-hidden="true"/>{tr("SSH 열기")}</ActionButton>}
         </li>
       })}</ul></TooltipProvider>}
     {rail.error && <p role="alert" className="device-error">{rail.error}</p>}

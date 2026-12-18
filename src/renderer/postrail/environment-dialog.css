@@ -3,13 +3,11 @@ dialog.postrail-popup.pr-environment-dialog {
   padding: 0; overflow: hidden;
 }
 dialog.pr-confirmation-dialog:has(.pr-discard) { width: min(466px, calc(100vw - 24px)); padding: 0; }
-dialog.pr-environment-dialog[open], dialog.pr-confirmation-dialog[open]:has(.pr-discard) { display: flex; flex-direction: column; }
 .pr-environment-dialog::backdrop { background: rgb(8 15 22 / 48%); }
-.pr-environment-dialog .quick-reminder-heading, .pr-confirmation-dialog:has(.pr-discard) .quick-reminder-heading { margin: 0; padding: 12px 16px; flex: none; border-bottom: 1px solid var(--rim); }
 .pr-environment-dialog form { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 .pr-environment-dialog .pr-environment-grid { display: grid; grid-template-columns: 220px minmax(0,1fr); grid-template-rows: minmax(0,1fr); min-height: 0; flex: 1; overflow: hidden; }
 .pr-environment-list { padding: 12px 8px; background: var(--control); border-right: 1px solid var(--rim); overflow-y: auto; }
-.pr-environment-list button, .pr-environment-tabs button, .pr-login-views button {
+.pr-environment-name, .pr-login-views button {
   background: transparent; color: var(--muted); border: 1px solid transparent; border-radius: 5px; font: inherit; padding: 5px 8px;
 }
 .pr-environment-row {
@@ -23,29 +21,20 @@ dialog.pr-environment-dialog[open], dialog.pr-confirmation-dialog[open]:has(.pr-
   overflow: hidden; white-space: normal; overflow-wrap: anywhere; line-height: 18px;
 }
 .pr-environment-name:focus-visible { outline-offset: 1px; }
-.pr-environment-row .pr-env-row-action {
-  display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 4px; border-radius: 6px;
-  border: 1px solid var(--control-border); background: var(--control-sheen), var(--control);
-}
 .pr-environment-list button:hover:enabled { background-color: var(--hover); color: var(--text); }
-.pr-environment-list .pr-new-environment { display: flex; gap: 4px; align-items: center; margin-bottom: 10px; color: var(--accent-text,var(--text)); }
+.pr-environment-list .pr-new-environment { margin-bottom: 10px; }
 .pr-new-environment .icon { height: 14px; width: 14px; }
 .pr-login-views button[aria-pressed=true] {
   color: var(--text); background: var(--selected-control); border-color: var(--selected-border);
 }
 .pr-environment-dialog .pr-environment-fields { padding: 12px 16px; display: flex; flex-direction: column; min-height: 0; min-width: 0; overflow: hidden; }
 .pr-environment-scroll { min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; padding-right: 4px; }
-.pr-environment-tabs { display: flex; gap: 8px; flex-shrink: 0; border-bottom: 1px solid var(--control-border); margin-bottom: 10px; }
-.pr-environment-tabs button { border: none; border-bottom: 2px solid transparent; border-radius: 0; padding: 6px 10px; }
-.pr-environment-tabs button[aria-selected=true] { color: var(--text); font-weight: 650; border-bottom-color: var(--accent); }
-.pr-environment-tabs button:hover:enabled { background: var(--hover); }
+.pr-environment-tabs { flex-shrink: 0; border-bottom: 1px solid var(--control-border); margin-bottom: 10px; }
 .pr-variable-heading { font-size: 12px; color: var(--muted); }
 .pr-env-rows[data-variables=true] .pr-variable {
   grid-template-columns: minmax(0,.8fr) minmax(0,1fr) repeat(3,30px);
 }
 .pr-env-rows[data-variables=true] .pr-variable-remove { grid-column: -2; grid-row: 1; }
-.pr-env-rows .pr-variable-icon[aria-pressed=true] { background: var(--selected-control); border-color: var(--selected-border); color: var(--accent-text,var(--text)); }
-.pr-env-rows .pr-variable-icon:hover:enabled { background-color: var(--hover); }
 .pr-env-rows > .pr-variable-icon { margin-left: auto; }
 .pr-env-rows small[role=alert] { grid-column: 1/-1; }
 .pr-env-tls { display: grid; gap: 5px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--control-border); }
@@ -69,12 +58,10 @@ dialog.pr-environment-dialog[open], dialog.pr-confirmation-dialog[open]:has(.pr-
 .pr-env-field .pr-field { margin-bottom: 2px; }
 .pr-env-pair { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
 .pr-env-session { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; }
-.pr-environment-dialog .editor-actions, .pr-confirmation-dialog .pr-discard + .editor-actions { margin: 0; padding: 10px 16px; border-top: 1px solid var(--rim); flex-shrink: 0; }
 .pr-environment-dialog .pr-environment-error { margin: 4px 16px; }
 .pr-env-field .pr-template { --pr-template-pad: 6px 10px; }
-.pr-discard { padding: 21px 18px; font-size: 14px; line-height: 1.55; }
+.pr-discard { font-size: 14px; line-height: 1.55; }
 .pr-discard .pr-env-note { margin: 5px 0 0; }
-.pr-discard + .editor-actions .danger { margin-right: 0; }
 @media (max-width: 600px) {
   .pr-environment-dialog .pr-environment-grid { grid-template-columns: 155px minmax(0,1fr); }
   .pr-environment-dialog .pr-environment-fields { padding: 8px; }

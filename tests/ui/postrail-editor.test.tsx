@@ -15,12 +15,37 @@ const library: PrLibrary = {requests:[first,second], groups:[], environmentId:'d
   {id:'dev', name:'개발', variables:{deviceUrl:'http://localhost:8080',site:'서울'}, apiOrigin:'',
     loginUrl:'',loginBody:'',loginHeaders:{},tokenPath:'',tokenHeader:'',tokenPrefix:''},
 ]}
+function choose(trigger:HTMLElement,name:string) {
+  fireEvent.keyDown(trigger,{key:'ArrowDown'})
+  fireEvent.click(screen.getByRole('option',{name}))
+}
 function controller() {
   return {library, available:true, submitting:false, logout:vi.fn(), clearError:vi.fn(), run:null, error:'', start:vi.fn().mockResolvedValue(true),
     sendError:vi.fn(), invalidDraft:vi.fn(), clearConsole:vi.fn(), consoleSince:vi.fn().mockResolvedValue([]), submittingRequestId:null,
     stop:vi.fn(), mutate:vi.fn().mockResolvedValue(library), reloadLibrary:vi.fn().mockResolvedValue(library),
     refresh:vi.fn(), page:vi.fn(), detail:vi.fn()} satisfies PostRailController
 }
+
+it('moves within request and response tabs, skipping the disabled GET body', () => {
+  const c = controller()
+  render(<><RequestEditor postrail={c} request={second}/><ResponsePane postrail={c} active selected=""/></>)
+  const request = within(screen.getByRole('tablist',{name:'요청 편집'}))
+  const response = within(screen.getByRole('tablist',{name:'응답 표시'}))
+  const headers = request.getByRole('tab',{name:'헤더'})
+  headers.focus()
+  fireEvent.keyDown(headers,{key:'ArrowLeft'})
+  expect(request.getByRole('tab',{name:'파라미터',selected:true})).toHaveFocus()
+  expect(headers).toHaveAttribute('tabindex','-1')
+  fireEvent.keyDown(document.activeElement!,{key:'End'})
+  expect(request.getByRole('tab',{name:'인증',selected:true})).toHaveFocus()
+  const body = response.getByRole('tab',{name:'본문'})
+  body.focus()
+  fireEvent.keyDown(body,{key:'ArrowRight'})
+  expect(response.getByRole('tab',{name:'헤더',selected:true})).toHaveFocus()
+  fireEvent.keyDown(document.activeElement!,{key:'Home'})
+  expect(body).toHaveFocus()
+  expect(request.getByRole('tab',{name:'인증'})).toHaveAttribute('aria-selected','true')
+})
 
 it('retains draft text across GET and other requests, uses exact indices, and sends the edited snapshot', async () => {
   const c = controller()
@@ -281,11 +306,20 @@ it('cycles literal matches on the current view without changing the edited body'
   expect(screen.getByText('1/2')).toBeVisible()
 })
 
+it('identifies a request failure even without an HTTP status',async()=>{
+  const c={...controller(),run}
+  c.detail.mockResolvedValue({...row,body:'',status:null,outcome:'error',message:'서버에 연결할 수 없습니다.'})
+  render(<ResponsePane postrail={c} active selected="1"/>)
+  expect(await screen.findByText(/서버에 연결할 수 없습니다/)).toHaveTextContent('1회차')
+  expect(screen.getByText('실패')).toHaveAttribute('data-badge','error')
+})
+
 it('keeps empty and interrupted response details in the header and disables empty body tools',async()=>{
   const c={...controller(),run}
   c.detail.mockResolvedValue({...row,body:'',outcome:'uncertain',message:'HTTP 200 · 응답 본문 수신 중단 · 결과 확인 필요'})
   render(<ResponsePane postrail={c} active selected="1"/>)
   const status=await screen.findByText(/응답 본문 수신 중단/)
+  expect(screen.getByText('HTTP 200')).toHaveAttribute('data-badge','attention')
   expect(status).toHaveTextContent(/HTTP 200.*1회차.*24ms/)
   for(const name of ['응답 본문 포맷 정렬','원문','편집본','응답 본문 복사']) expect(screen.getByRole('button',{name})).toBeDisabled()
   expect(screen.getByRole('searchbox')).toBeDisabled()
@@ -363,7 +397,7 @@ it('restores disabled headers after raw edits and shares one Content-Type across
   const request={...first,headers:{'X-First':'off','X-Last':'on'}}
   render(<RequestEditor postrail={c} request={request}/>)
   fireEvent.click(screen.getByRole('tab',{name:'헤더'}))
-  fireEvent.click(screen.getByRole('checkbox',{name:'헤더 1행 사용'}))
+  fireEvent.click(screen.getByRole('switch',{name:'헤더 1행 사용'}))
   fireEvent.click(screen.getByRole('button',{name:'raw'}))
   const raw=screen.getByRole('textbox',{name:'raw 요청 헤더'})
   expect(raw).toHaveValue('X-Last: on')
@@ -372,7 +406,7 @@ it('restores disabled headers after raw edits and shares one Content-Type across
   expect(raw).toHaveAccessibleDescription(/3행/)
   fireEvent.change(raw,{target:{value:'X-Last: on\nX-Note: a:b'}})
   fireEvent.click(screen.getByRole('button',{name:'Key / Value'}))
-  expect(screen.getByRole('checkbox',{name:'헤더 1행 사용'})).not.toBeChecked()
+  expect(screen.getByRole('switch',{name:'헤더 1행 사용'})).not.toBeChecked()
   expect(screen.getByRole('textbox',{name:'헤더 3행 값'})).toHaveValue('a:b')
   fireEvent.click(screen.getByRole('tab',{name:'본문'}))
   fireEvent.change(screen.getByLabelText('Content-Type'),{target:{value:'application/vnd.team+json'}})
@@ -410,14 +444,14 @@ it('restores each POST mode draft and saves repeat eligibility only through 변�
   const c=controller()
   render(<RequestEditor postrail={c} request={first}/>)
   const mode=screen.getByRole('combobox',{name:'본문 방식'})
-  fireEvent.change(mode,{target:{value:'raw'}})
+  choose(mode,'raw')
   fireEvent.change(screen.getByLabelText('raw 요청 본문'),{target:{value:'<city>${site}</city>'}})
   expect(screen.queryByText(/인덱스 900/)).toBeNull()
-  fireEvent.change(mode,{target:{value:'urlencoded'}})
+  choose(mode,'x-www-form-urlencoded')
   fireEvent.click(screen.getByRole('button',{name:'폼 추가'}))
   fireEvent.change(screen.getByLabelText('폼 1행 이름'),{target:{value:'title'}})
   fireEvent.change(screen.getByLabelText('폼 1행 값'),{target:{value:'A&B'}})
-  fireEvent.change(mode,{target:{value:'raw'}})
+  choose(mode,'raw')
   expect(screen.getByLabelText('raw 요청 본문')).toHaveValue('<city>${site}</city>')
   fireEvent.click(screen.getByLabelText('반복 보내기'))
   fireEvent.change(screen.getByLabelText('횟수'),{target:{value:'3'}})
@@ -461,14 +495,14 @@ it('selects multipart and binary files through the native request-scoped picker 
   try {
     render(<RequestEditor postrail={c} request={first}/>)
     const mode=screen.getByLabelText('본문 방식')
-    fireEvent.change(mode,{target:{value:'multipart'}})
+    choose(mode,'form-data')
     fireEvent.click(screen.getByRole('button',{name:'파트 추가'}))
     fireEvent.change(screen.getByLabelText('파트 1행 이름'),{target:{value:'images'}})
-    fireEvent.change(screen.getByLabelText('파트 1행 유형'),{target:{value:'file'}})
+    choose(screen.getByLabelText('파트 1행 유형'),'File')
     fireEvent.click(screen.getByRole('button',{name:'파트 1행 파일 선택'}))
     await waitFor(()=>expect(screen.getByRole('button',{name:'파트 1행 파일 선택'})).toHaveTextContent('사진.png'))
     fireEvent.change(screen.getByLabelText('파트 1행 MIME'),{target:{value:'image/png'}})
-    fireEvent.change(mode,{target:{value:'binary'}})
+    choose(mode,'binary')
     fireEvent.click(screen.getByRole('button',{name:'binary 파일 선택'}))
     await waitFor(()=>expect(screen.getByRole('button',{name:'binary 파일 선택'})).toHaveTextContent('사진.png'))
     fireEvent.click(screen.getByRole('button',{name:'변경 저장'}))
@@ -685,7 +719,7 @@ it('edits named repeat counters and sends the draft body using the saved counter
 it('hides unfinished repeat rows immediately, sends once with saved settings and restores the draft',async()=>{
   const c=controller()
   render(<RequestEditor postrail={c} request={first}/>)
-  const toggle=screen.getByLabelText('반복 보내기')
+  const toggle=screen.getByRole('switch',{name:'반복 보내기'})
   fireEvent.click(toggle)
   fireEvent.change(screen.getByLabelText('횟수'),{target:{value:'4'}})
   fireEvent.click(screen.getByRole('button',{name:'반복 키 추가'}))
@@ -865,4 +899,13 @@ it('blocks secret origins in the editor but allows protected variable paths',asy
   fireEvent.change(screen.getByLabelText('요청 URL'),{target:{value:'${deviceUrl}/${site}'}})
   await act(async()=>fireEvent.click(screen.getByRole('button',{name:'보내기'})))
   expect(c.start).toHaveBeenCalledOnce()
+})
+
+it('locks repeat and parameter choices while a request awaits confirmation',()=>{
+  const postrail={...controller(),submitting:true}
+  render(<RequestEditor postrail={postrail} request={{...first,headers:{Accept:'*/*'}}}/>)
+  expect(screen.getByRole('switch',{name:'반복 보내기'})).toBeDisabled()
+  expect(screen.getByRole('combobox',{name:'본문 방식'})).toBeDisabled()
+  fireEvent.click(screen.getByRole('tab',{name:'헤더'}))
+  expect(screen.getByRole('switch',{name:'헤더 1행 사용'})).toBeDisabled()
 })

@@ -1,3 +1,4 @@
+import {PopupHeading} from './PopupHeading'
 import { tr } from '../../shared/locale'
 import { createPortal } from "react-dom";
 import { useMemo, useState, useRef, useEffect } from "react";
@@ -63,7 +64,7 @@ export function DayScheduleList({
   return createPortal(
     <div className="scrim">
       <section
-        className="day-dialog"
+        className="day-dialog glass-popup"
         role="dialog"
         aria-modal="true"
         aria-labelledby="day-list-title"
@@ -74,11 +75,10 @@ export function DayScheduleList({
           } else trapTab(e, e.currentTarget);
         }}
       >
-        <div className="day-dialog-heading">
+        <PopupHeading closeLabel={tr("목록 닫기")} onClose={onClose}>
           <h2 ref={title} tabIndex={-1} id="day-list-title">
             {date} {tr("전체 일정")} {schedules.length}{tr("개")}</h2>
-          <button onClick={onClose}>{tr("목록 닫기")}</button>
-        </div>
+        </PopupHeading>
         <p className="help">{tr("위아래 키로 모든 일정 이동 · Home/End 처음과 끝")}</p>
         <div
           className="day-list"

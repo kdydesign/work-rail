@@ -1,7 +1,7 @@
 @import "./forest-crystal-tokens.css";
 @import "./components/glass-popup.css";
 
-/* Forest Crystal / Steel Blue. Material layer only: timeline geometry and interaction stay in
+/* WorkRail graphite glass. Material layer only: timeline geometry and interaction stay in
    the existing layout. Blur lives on pseudo-elements, never a fixed portal's ancestor. */
 html, body { background: transparent; }
 #root {
@@ -41,35 +41,11 @@ html, body { background: transparent; }
 .toolbar { min-height: 64px; padding: 12px 16px; gap: 16px; }
 .toolbar-view-title { font-size: 19px; font-weight: 700; }
 .toolbar .mode-switch { background: transparent; padding: 0; gap: 8px; border-radius: 0; }
-.toolbar .mode-switch .icon-button { width: 36px; height: 36px; }
+.toolbar .icon-button { width: 32px; height: 32px; }
 .toolbar .month-controls { border: 0; padding: 0; gap: 5px; }
 .toolbar .header-actions { border: 0; padding-left: 2px; gap: 8px; }
-.toolbar .icon-button, .sharing-filter button, .editor-actions button,
-.calendar-top .icon-button, .project-list-row > .icon-button,
-.project-popup-heading .icon-button, .project-popup-footer .icon-button,
-.confirm .actions button, .sharing-settings button:not(.date-picker button) {
-  border: 1px solid var(--control-border);
-  background: var(--control);
-  background-image: var(--control-sheen);
-  box-shadow: var(--control-shadow);
-  border-radius: 10px;
-  color: var(--text);
-}
-.toolbar .icon-button:hover:enabled, .sharing-filter button:hover:enabled,
-.editor-actions button:hover:enabled { background-color: var(--hover); }
 .sharing-filter { gap: 6px; margin-left: 2px; }
 .sharing-filter button { min-height: 36px; padding: 5px 11px; font-size: 13px; }
-button.primary, button.primary:hover:enabled, .toolbar button.primary, .project-popup-footer button.primary,
-.mode-switch button[aria-pressed="true"], .sharing-filter button[aria-pressed="true"],
-.sharing-role button[aria-pressed="true"] {
-  background-color: var(--selected-control);
-  background-image: var(--selected-sheen);
-  border: 1px solid var(--selected-border);
-  color: var(--accent-foreground);
-  box-shadow: var(--control-shadow);
-  filter: none;
-}
-.toolbar .primary:hover:enabled { background-color: var(--selected-control); }
 .month-input .date-input input, .editor input:not([type="checkbox"]), .holiday-form input, .select-trigger {
   background: var(--control);
   border: 1px solid var(--control-border);
@@ -149,7 +125,7 @@ button.primary, button.primary:hover:enabled, .toolbar button.primary, .project-
 .picker-grid button[aria-pressed="true"] { background: var(--selected-control); color: var(--accent-foreground); border: 1px solid var(--selected-border); }
 .select-popover [role="option"][data-highlighted] { background: var(--hover); }
 .confirm, .sharing-settings, .day-dialog { background: var(--popup-glass); border: 1px solid var(--rim); border-radius: 18px; backdrop-filter: blur(28px); }
-.sharing-settings { background: rgba(43, 46, 49, .3); backdrop-filter: blur(10px); max-height: calc(100vh - 160px); padding: 15px; }
+.sharing-settings { max-height: calc(100vh - 160px); }
 .sharing-settings-scroll { padding: 10px; }
 .confirm-overlay, .scrim { background: #20222570; }
 .app-tooltip, .toast { background: var(--text); color: var(--surface); }
@@ -300,34 +276,12 @@ button:disabled { box-shadow: none; }
 @keyframes save-flow { from { transform: translateX(-100%); } to { transform: translateX(434%); } }
 @media (prefers-reduced-motion: reduce) { .saving-progress::before { animation: none; width: 100%; opacity: .6; } }
 
-/* Match the legacy dark selector's specificity; keep the red sheen separate from Save. */
-.editor-actions button.danger,
-:root[data-theme="dark"] .editor-actions button.danger,
-.project-list-row > button.danger,
-.sharing-settings .sharing-device-actions > button.danger,
-.sharing-settings .holiday-actions > button.danger {
-  background: rgba(175, 90, 101, .18);
-  background-image: linear-gradient(155deg, #e2919c20, #713b4410 65%);
-  border: 1px solid rgba(226, 145, 156, .48);
-  color: #f4b4bc;
-  box-shadow: var(--control-shadow);
-}
-.editor-actions button.danger:hover:enabled,
-:root[data-theme="dark"] .editor-actions button.danger:hover:enabled,
-.project-list-row > button.danger:hover:enabled,
-.sharing-settings .sharing-device-actions > button.danger:hover:enabled,
-.sharing-settings .holiday-actions > button.danger:hover:enabled {
-  background-color: rgba(175, 90, 101, .28);
-  border-color: rgba(226, 145, 156, .65);
-  filter: none;
-}
 .icon-button.icon-close:not(.window-close) { background: none; border: none; box-shadow: none; }
 .icon-button.icon-close:not(.window-close):hover:enabled { background: var(--hover); }
 .ui-switch { transition: background-color 160ms ease, border-color 160ms ease; }
 .ui-switch [data-slot="switch-thumb"] { transform: translateX(0); transition: transform 160ms ease, background-color 160ms ease; }
 .gantt-name-line { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .gantt-name-line > .text-button { min-width: 0; flex: 0 1 auto; }
-.sharing-badge { flex: 0 0 auto; background: #ab75632b; border: 1px solid #dc9b7d8c; border-radius: 4px; color: var(--sharing-badge-text); padding: 0 4px; font-size: 10px; line-height: 16px; }
 .gantt-name-line .reminder-shortcut { flex: 0 0 auto; width: 20px; height: 20px; padding: 2px; background: transparent; border: 0; box-shadow: none; color: var(--accent); }
 .reminder-shortcut .icon { width: 15px; height: 15px; }
 .quick-reminder-backdrop { position: fixed; inset: 48px 0 0; z-index: 80; background: transparent; }
@@ -341,14 +295,13 @@ button:disabled { box-shadow: none; }
 .quick-reminder-popup .editor-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
 .quick-reminder-popup .editor-actions button { min-width: 76px; }
 @media(prefers-reduced-motion: reduce) { .ui-switch, .ui-switch [data-slot="switch-thumb"] { transition: none; } }
-@media(forced-colors: active) { .sharing-badge { background: Canvas; color: CanvasText; border-color: CanvasText; } }
 
 /* LAN update controls share the existing titlebar and dark surface palette. */
 .titlebar .update-anchor { position:relative;display:inline-flex;align-items:center;-webkit-app-region:no-drag; }
 .update-trigger { border:1px solid #f92d2de0;border-radius:5px;padding:0px 6px;font-size:9px;font-weight:700;letter-spacing:.06em;color:#d8e9f5;background:#c42c2c6b;line-height:18px; }
 .update-trigger:hover:enabled { background:#cf2c2c8c; }.update-trigger:focus-visible { outline:2px solid #a1c5e1;outline-offset:3px; }.update-trigger:disabled { opacity:.45;cursor:default; }
 .update-popover { color:#dce3ea;background:#252b32;border:1px solid #485360;border-radius:10px;padding:14px;box-shadow:0 12px 32px #0008;font-size:12px;line-height:1.6;-webkit-app-region:no-drag; }
-.update-heading { display:flex;align-items:center;justify-content:space-between;gap:12px; }.update-heading h2 { font-size:14px;font-weight:600; }.update-popover p { margin:8px 0; }.update-popover progress { width:100%;height:7px;accent-color:#90b6d1; }
+.update-heading { display:flex;align-items:center;justify-content:space-between;gap:12px; }.update-heading h2 { font-size:14px;font-weight:600; }.update-popover p { margin:8px 0; }.update-popover progress { width:100%;height:7px;accent-color:var(--wr-accent); }
 .update-actions { display:flex;flex-wrap:wrap;gap:8px;margin-top:12px; }.update-blocked { position:fixed;top:49px;left:50%;transform:translateX(-50%);z-index:10000;max-width:calc(100vw - 32px);padding:12px 18px;border:1px solid #7993a9;border-radius:8px;background:#293540;color:#edf4fa;font-size:13px; }
 .update-distribution { border-top:0px !important;padding-top:14px;margin-top:14px; }
 html[data-update-frozen="true"] .saving-content { opacity:.65; }
@@ -375,27 +328,12 @@ html[data-update-frozen="true"] .saving-content { opacity:.65; }
 .holiday-tooltip span { font-size:11px;font-weight:400;margin-top:3px; }
 @media(max-width:800px){.holiday-form{grid-template-columns:repeat(2,minmax(0,1fr))}.holiday-form>.holiday-actions{grid-column:auto;justify-content:flex-end;margin-top:24px}}
 
-/* Settings scope outranks shared button material without recoloring unrelated controls. */
-.sharing-settings .holiday-weekdays button[aria-pressed=true],
-.sharing-settings .sharing-role button[aria-pressed=true] {
- background:linear-gradient(155deg,#ffffff0c,transparent),rgba(211,110,110,.14);
- border-color:rgba(220,145,145,.55);color:#ffd0d0;
+.sharing-settings .holiday-weekdays button[aria-pressed=true] {
+  background: var(--wr-red-tint); color: var(--wr-red); border-color: var(--wr-red);
 }
-.sharing-settings .holiday-weekdays button[aria-pressed=true]:hover:enabled,
-.sharing-settings .sharing-role button[aria-pressed=true]:hover:enabled {background-color:rgba(211,110,110,.25);}
-.settings-tabs {display:flex;flex-wrap:wrap;gap:6px;border-bottom:1px solid var(--border);padding:8px 0 12px;flex-shrink:0;}
-.settings-title-controls {display:flex;align-items:center;gap:6px;}
-.sharing-settings .settings-tabs button { height:auto; min-height:32px; max-width:100%; white-space:normal; overflow-wrap:anywhere; }
+.settings-tabs {border-bottom:1px solid var(--border);flex-shrink:0;}
 @media (max-height:540px) {
  .sharing-settings.sharing-settings-host { max-height:calc(100dvh - 20px); gap:6px; }
- .sharing-settings .editor-title h2 { margin-block:4px; }
- .sharing-settings .settings-tabs {
-   padding-block:4px 8px;
-   max-block-size:25dvh;
-   overflow-y:auto;
-   scrollbar-width:thin;
-   scroll-padding-block:4px;
- }
 }
 @media (max-width:710px) {
  .toolbar {gap:6px; min-height:48px; padding:6px 8px;}
@@ -411,9 +349,7 @@ html[data-update-frozen="true"] .saving-content { opacity:.65; }
 .settings-language :is(label,p) {grid-column:1/-1; margin:0;}
 .settings-language label {font-weight:600;}
 .settings-language p {color:var(--muted);}
-.settings-language select {max-width:100%;}
-.settings-language button {min-height:36px; justify-self:start;}
-.sharing-settings .settings-tabs button[aria-selected=true] {background:var(--selected-control);border-color:var(--selected-border);}
+.settings-language > button {justify-self:start;}
 .sharing-settings [role=tabpanel][hidden] {display:none;}
 .sharing-settings section.holiday-settings {margin-top:18px;}
 .working-days {color:#ffd0d0;}

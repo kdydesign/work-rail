@@ -24,7 +24,7 @@ function ImportDialog({file,notice,apply,close}:{
   close:()=>void
 }) {
   const password = useBackupPassword('unlock')
-  return <DeviceDialog showCloseButton className="backup-dialog" title={file.locked ? tr("백업 잠금 해제") : notice.legacyTitle}
+  return <DeviceDialog className="backup-dialog" title={file.locked ? tr("백업 잠금 해제") : notice.legacyTitle}
     confirm={tr("전체 가져오기")} disabled={file.locked && !password.valid} onClose={close}
     onSubmit={()=>file.locked ? apply(password.take()) : apply()}
     onSubmitError={file.locked ? password.reportError : undefined}>

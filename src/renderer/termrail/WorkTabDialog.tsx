@@ -1,7 +1,8 @@
+import { ActionButton } from '../components/ActionButton'
 import { tr } from '../../shared/locale'
 import {useLayoutEffect, useRef, useState} from 'react'
 import type {Library} from './layout'
-import { IconButton } from '../components/Icon'
+import { PopupHeading } from '../components/PopupHeading'
 
 export type WorkTabAction =
   | {kind: 'rename'; id: string; name: string; anchor: HTMLElement}
@@ -36,10 +37,7 @@ export function WorkTabDialog({action, dismiss, apply, counts}: {
   }
   return <dialog ref={dialog} className="glass-popup termrail-dialog termrail-workspace-dialog" data-standard-dialog aria-label={heading}
     onCancel={event => {event.preventDefault(); cancel()}}>
-    <div className="glass-popup-heading">
-      <h2 className="glass-popup-title">{heading}</h2>
-      <IconButton icon="close" label={tr("대화 상자 닫기")} onClick={cancel}/>
-    </div>
+    <PopupHeading closeLabel={tr("대화 상자 닫기")} onClose={cancel}><h2>{heading}</h2></PopupHeading>
     <form className="glass-popup-form" onSubmit={event => {
       event.preventDefault()
       if (rename && !name.trim()) return
@@ -54,8 +52,8 @@ export function WorkTabDialog({action, dismiss, apply, counts}: {
             : tr("‘{0}’ 레이아웃을 목록에서 삭제할까요?", action.saved.name)}</p>}
       </div>
       <div className="glass-popup-footer">
-        <button className="workrail-control" type="button" onClick={cancel}>{tr("취소")}</button>
-        <button className="workrail-control workrail-primary" type="submit" disabled={rename && !name.trim()}>{submitLabel}</button>
+        <ActionButton className="workrail-control" onClick={cancel}>{tr("취소")}</ActionButton>
+        <ActionButton variant="solid" className="workrail-control" tone={action.kind === 'deleteLayout' ? 'danger' : undefined} type="submit" disabled={rename && !name.trim()}>{submitLabel}</ActionButton>
       </div>
     </form>
   </dialog>

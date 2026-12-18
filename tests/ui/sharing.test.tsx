@@ -130,7 +130,7 @@ it.each(['host','member','personal'] as const)('keeps the committed %s role in t
  const footer=screen.getByRole('contentinfo',{name:'PlanRail 상태'}),label=role==='host'?'호스트':role==='member'?'멤버':'개인 전용';
  expect(within(footer).getByText(label)).toBeVisible();
  expect(within(footer).getByLabelText(role==='personal'?/^공유 연결 상태: 공유 미설정 ·/:/^공유 연결 상태: 연결을 확인할 수 없습니다 ·/)).toHaveAttribute('data-connected','false');
- expect(container.querySelector('.brand .role-badge')).toBeNull();
+ expect(container.querySelector('.brand [data-badge="role"]')).toBeNull();
  if(role!=='personal'){
   act(()=>f.emit({status:'connected'}));expect(within(footer).getByText(label)).toBeVisible();
   expect(within(footer).getByLabelText(role==='host'?/^공유 연결 상태: 공유 제공 중 ·/:/^공유 연결 상태: 연결 정상 ·/)).toHaveAttribute('data-connected','true');

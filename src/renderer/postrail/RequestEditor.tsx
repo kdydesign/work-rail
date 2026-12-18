@@ -1,3 +1,7 @@
+import { Badge } from '../components/Badge'
+import { ActionButton } from '../components/ActionButton'
+import {Tabs} from '../components/Tabs'
+import {Switch} from '../components/ui/switch'
 import {postRailDiagnostic, postRailFileSelectionError} from '../../shared/postrail-display'
 import { tr } from '../../shared/locale'
 import {useEffect,useEffectEvent,useId,useLayoutEffect,useMemo,useRef,useState} from 'react'
@@ -230,6 +234,7 @@ export function RequestEditor({postrail,request,active=true,onDirtyChange,onOpen
     }
   },[sendError,base.id,library.environmentId])
   const busy=postRailBusy(run?.phase ?? 'idle')
+  const choicesDisabled=busy || saving || postrail.submitting
   function fieldProps(field:Field) {
     return {id:id+field,'aria-invalid':!!request && !!errors[field],'aria-describedby':request && errors[field] ? id+field+'-error' : undefined}
   }
@@ -308,12 +313,14 @@ export function RequestEditor({postrail,request,active=true,onDirtyChange,onOpen
       <div className="pr-request-name">
         {request && <span>{library.groups.find(g=>g.id===request.groupId)?.name ?? tr("미분류")} /</span>}
         <h1>{request?.name ?? tr("저장한 요청 없음")}</h1>
-        {request && <button className="pr-auth-badge" onClick={()=>viewAs({tab:'auth'})}>{authLabel}</button>}
-        {dirty && <button className="pr-save workrail-control workrail-primary" aria-keyshortcuts="Control+s Meta+s" disabled={saving || saveBlocked} onClick={()=>void save()}><Save size={14} aria-hidden="true"/>{saving?tr("저장 중…"):tr("변경 저장")}</button>}
+        {request && <button type="button" className="pr-auth-badge" onClick={()=>viewAs({tab:'auth'})}>
+          <Badge size="compact" tone={useAuth ? 'shared' : 'neutral'}>{authLabel}</Badge>
+        </button>}
+        {dirty && <ActionButton variant="soft" size="compact" className="pr-save workrail-control" aria-keyshortcuts="Control+s Meta+s" disabled={saving || saveBlocked} onClick={()=>void save()}><Save size={14} aria-hidden="true"/>{saving?tr("저장 중…"):tr("변경 저장")}</ActionButton>}
       </div>
       <div className="pr-endpoint">
         <div className="pr-address">
-          <div className="pr-method"><Select compact escapeClipping label={tr("HTTP 메서드")} value={input.method} disabled={!request} options={methodOptions} onChange={value=>{
+          <div className="pr-method"><Select size="toolbar" escapeClipping label={tr("HTTP 메서드")} value={input.method} disabled={!request || choicesDisabled} options={methodOptions} onChange={value=>{
             const method=value as PrMethod
             if (method!=='POST' && repeating) pauseRepeat()
             edit({method})
@@ -327,37 +334,35 @@ export function RequestEditor({postrail,request,active=true,onDirtyChange,onOpen
           </Tooltip></TooltipProvider>}
           <TemplateField completeVariables {...fieldProps('url')} aria-label={tr("요청 URL")} value={input.url} disabled={!request || saving} onValueChange={url=>edit(changedAddress(input,url))}/>
         </div>
-        {busy ? <button className="workrail-control" disabled={run?.phase==='stopping'} onClick={()=>void postrail.stop()}>
-          {run?.phase==='stopping'?tr("중지 중…"):tr("중지")}</button> :
-          <button className="workrail-control workrail-primary pr-send" onClick={()=>void send()}
-            disabled={!request || !environment || !count || !!repeatIssue || saving || postrail.submitting || !postrail.available}>{repeating && count ? tr("{0}회 보내기", count):tr("보내기")}</button>}
+        {busy ? <ActionButton tone="danger" className="workrail-control" disabled={run?.phase==='stopping'} onClick={()=>void postrail.stop()}>
+          {run?.phase==='stopping'?tr("중지 중…"):tr("중지")}</ActionButton> :
+          <ActionButton variant="solid" className="workrail-control pr-send" onClick={()=>void send()}
+            disabled={!request || !environment || !count || !!repeatIssue || saving || postrail.submitting || !postrail.available}>{repeating && count ? tr("{0}회 보내기", count):tr("보내기")}</ActionButton>}
       </div>
       {fieldError('url')}
       <div className="pr-options">
         {!environment && postrail.available && <span>{tr("오른쪽 아래 환경 관리에서 전송할 환경을 추가하세요.")}</span>}
-        {request && input.method==='POST' && <span className="pr-repeat-toggle"><label><input type="checkbox" checked={repeating}
-          onChange={e=>e.target.checked ? edit(view.pausedRepeat ?? {savedRepeatCount:'1'}) : pauseRepeat()}/>{tr("반복 보내기")}</label><BuiltinHelp indexName={indexName}/></span>}
+        {request && input.method==='POST' && <span className="pr-repeat-toggle"><label>{tr("반복 보내기")}<Switch checked={repeating} disabled={choicesDisabled}
+          onCheckedChange={enabled=>enabled ? edit(view.pausedRepeat ?? {savedRepeatCount:'1'}) : pauseRepeat()}/></label><BuiltinHelp indexName={indexName}/></span>}
         {listSize!==null ? <RepeatCount size={listSize}/> : repeating && <label>{tr("횟수")} <input inputMode="numeric" value={rawCount} aria-invalid={!count}
           aria-describedby={!count?id+'count-error':undefined} onChange={e=>edit({savedRepeatCount:e.target.value})}/></label>}
         {range && <span id={!count?id+'count-error':undefined}>{range}</span>}
         {busy && <span>{tr("{0} / {1}회 완료", run?.completed, run?.total)}</span>}
         {address.plaintext && <span className="pr-http">{tr("HTTP 평문 연결")}</span>}
       </div>
-      {repeating && <RepeatFields indexName={indexName} key={viewKey} rows={repeatRows} disabled={busy || saving} issue={repeatIssue} onChange={editCounters}
+      {repeating && <RepeatFields indexName={indexName} key={viewKey} rows={repeatRows} disabled={choicesDisabled} issue={repeatIssue} onChange={editCounters}
         onReload={draft?.repeatBase && !equivalent(draft.repeatBase,postRailRepeatVariables(base)) ?
           ()=>edit({repeatVariables:undefined}) : undefined}/>}
     </div>
     <section className="workrail-surface pr-pane pr-request-pane" aria-label={tr("요청")}>
       <div className="pr-bar"><h2>{tr("요청")}</h2>
-        <div className="pr-tabs" role="tablist" aria-label={tr("요청 편집")}>
-          {(Object.keys(tabs) as Tab[]).map(key=><button key={key} role="tab" aria-selected={tab===key}
-            disabled={!request || (input.method==='GET' && key==='body')} onClick={()=>viewAs({tab:key})}>{tabs[key]}</button>)}
-        </div>
+        <Tabs<Tab> className="pr-tabs" label={tr("요청 편집")} selected={tab} onSelect={key=>viewAs({tab:key})}
+          items={(Object.keys(tabs) as Tab[]).map(id=>({id,label:tabs[id],disabled:!request || (input.method==='GET' && id==='body')}))}/>
         {environment && <small>{environment.name} · {run?.authenticatedEnvironmentIds.includes(environment.id)?tr("인증됨"):environment.loginUrl?tr("로그인 필요"):tr("로그인 미설정")}</small>}
       </div>
       <div className="pr-content pr-scroll" ref={content}>
         {!request ? <p>{tr("왼쪽 ＋에서 요청을 추가하세요.")}</p>
-        : tab==='body' ? <RequestBody key={request.id} request={input} change={edit} mime={mime} changeMime={changeMime}
+        : tab==='body' ? <RequestBody choicesDisabled={choicesDisabled} key={request.id} request={input} change={edit} mime={mime} changeMime={changeMime}
             headersInvalid={!!parsed?.error} explicitMime={mimeRow>=0} id={id+'body'} error={errors.body} fileError={sendError?.message ?? ''}/>
         : tab==='headers' ? <>
           <div className="pr-modes">
@@ -366,7 +371,7 @@ export function RequestEditor({postrail,request,active=true,onDirtyChange,onOpen
           </div>
           {view.raw ? <TemplateField {...fieldProps('headers')} className="pr-raw-editor pr-scroll" multiline value={raw} aria-label={tr("raw 요청 헤더")}
             placeholder="Accept: application/json" onValueChange={rawText=>edit({rawText:rawText===rawHeaders(rows)?undefined:rawText})}/> :
-            <ParameterTable key={request.id+'-headers'} entryRow rows={headerRows} label={tr("헤더")} newRow={emptyField} onChange={changeRows} issue={tableIssue}/>}
+            <ParameterTable choicesDisabled={choicesDisabled} key={request.id+'-headers'} entryRow rows={headerRows} label={tr("헤더")} newRow={emptyField} onChange={changeRows} issue={tableIssue}/>}
           {(!tableIssue || view.raw) && fieldError('headers')}
         </> : tab==='params' ? <>
           <div className="pr-modes">
@@ -380,7 +385,7 @@ export function RequestEditor({postrail,request,active=true,onDirtyChange,onOpen
               {pathIssue(name) && <small className="pr-error">{postRailDiagnostic(pathIssue(name))}</small>}</label>)
               : <p>{tr("URL의 경로에 :id처럼 이름을 입력하세요.")}</p>}
           </div> :
-            <ParameterTable key={request.id+'-query'} entryRow label={tr("쿼리")} rows={queryRows} newRow={emptyField} onChange={queryRows=>edit({
+            <ParameterTable choicesDisabled={choicesDisabled} key={request.id+'-query'} entryRow label={tr("쿼리")} rows={queryRows} newRow={emptyField} onChange={queryRows=>edit({
               queryRows:queryRows.length || base.queryRows ? queryRows : undefined,url:urlWithQuery(input.url,queryRows),
             })}/>}
         </> : <div className="pr-auth">
@@ -391,7 +396,7 @@ export function RequestEditor({postrail,request,active=true,onDirtyChange,onOpen
           </div>
           <output aria-label={tr("현재 적용 결과")}>{tr("현재 적용 결과 ·")} {environment ? environment.name+' · '+authLabel : tr("환경 미선택")}</output>
           {!useAuth ? <p>{tr("환경 토큰을 보내지 않습니다. 직접 입력한 요청 헤더는 전송됩니다.")}</p> :
-            errors.auth ? <div>{fieldError('auth')}<button id={id+'auth'} onClick={onOpenEnvironment}>{tr("환경 관리 열기")}</button></div> :
+            errors.auth ? <div>{fieldError('auth')}<ActionButton size="compact" id={id+'auth'} onClick={onOpenEnvironment}>{tr("환경 관리 열기")}</ActionButton></div> :
             <p>{run?.authenticatedEnvironmentIds.includes(environment!.id)?tr("이 환경에 발급된 토큰을 재사용합니다."):tr("첫 전송 전에 이 환경의 로그인 요청으로 토큰을 발급받습니다.")}</p>}
           <label>{tr("응답 대기 시간(초)")}<input {...fieldProps('timeout')} inputMode="decimal" placeholder={tr("공통 기본값")} value={seconds}
             onChange={e=>edit({timeoutText:e.target.value})}/></label>

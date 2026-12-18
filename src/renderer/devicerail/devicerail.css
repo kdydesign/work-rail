@@ -76,26 +76,6 @@
   overflow-wrap: anywhere;
 }
 .device-table-footer { flex: none; justify-content: space-between; padding: 9px 8px; font-size: 12px; color: var(--muted); }
-.device-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  color: var(--muted);
-  font-size: 12px;
-  white-space: nowrap;
-}
-.device-status::before {
-  content: "";
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  border: 1px solid currentColor;
-  border-radius: 50%;
-}
-.device-status[data-tone="ok"] { color: var(--workrail-status-green); }
-.device-status[data-tone="bad"] { color: var(--workrail-status-error); }
-.device-status:is([data-tone="ok"], [data-tone="bad"])::before { background: currentColor; }
-.device-stale { color: var(--muted); font-size: 11px; }
 .device-detail > .workrail-surface { border-color: var(--selected-border); padding: 13px 15px; }
 .device-detail > .device-macro-surface { display: flex; flex: 1 1 0; overflow: hidden; padding: 0; }
 .device-macros { flex: 1; min-width: 0; overflow: auto; overscroll-behavior-y: contain; padding: 13px 15px; }
@@ -109,24 +89,7 @@
 .device-detail-head > .workrail-control { min-height: 30px; justify-self: end; }
 .device-detail-address { min-width: 0; padding-inline-start: 33px; }
 .device-detail-head h3, .device-widget-name, .device-macro-name { min-width: 0; overflow-wrap: anywhere; }
-.device-icon-button {
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-  padding: 4px;
-  width: 28px;
-  height: 28px;
-  color: var(--muted);
-  border: 1px solid transparent;
-  border-radius: 6px;
-  background: transparent;
-}
-.device-icon-button:hover:enabled { background: var(--hover); color: var(--text); }
-.device-icon-button.workrail-favorite[aria-pressed="true"] { background: transparent; border-color: transparent; }
-.device-icon-button.workrail-favorite[aria-pressed="true"]:hover:enabled { background: var(--hover); }
 .device-icon-button.workrail-favorite[aria-disabled="true"] { cursor: progress; }
-.device-manage-actions .device-icon-button { border-color: var(--control-border); background: var(--control) var(--control-sheen); }
-.device-manage-actions .device-icon-button:hover:enabled { background-color: var(--hover); }
 .device-table .device-name[aria-pressed="true"] { background: transparent; border-color: transparent; color: var(--text); }
 .device-table .device-name:hover:enabled { color: var(--accent); background: transparent; text-decoration: underline; text-underline-offset: 3px; }
 .device-screen button:focus-visible, .device-widget-name:focus-visible,
@@ -151,8 +114,6 @@
 }
 .device-observation h4 { margin: 0; font-size: 13px; font-weight: 600; }
 .device-observation-state { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 7px; margin-block: 5px 7px; }
-.device-observation-state .device-status { font-size: 15px; font-weight: 650; white-space: normal; overflow-wrap: anywhere; }
-.device-observation-state .device-status::before { flex: none; }
 .device-checking, .device-observation-message { color: var(--muted); font-size: 11px; }
 .device-observation-facts {
   display: grid;
@@ -181,7 +142,7 @@
 .device-macro-row + .device-macro-row { border-top: 1px solid var(--border); }
 .device-macro-row:last-child { padding-bottom: 2px; }
 .device-macro-name { padding-inline-start: 4px; font-size: 13px; font-weight: 500; }
-.device-macro-row .workrail-primary { gap: 4px; margin-inline-start: 4px; }
+.device-macro-row .workrail-control { gap: 4px; margin-inline-start: 4px; }
 .device-macro-result { grid-column: 2 / -1; min-width: 0; margin-top: 3px; font-size: 12px; }
 .device-macro-result summary {
   display: flex;
@@ -201,16 +162,6 @@
 .device-result-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; color: var(--muted); }
 .device-macro-result time { font-variant-numeric: tabular-nums; }
 .device-macro-result summary time { margin-inline-start: auto; flex: none; color: var(--muted); font-size: 11px; }
-.device-macro-result .device-result-badge {
-  --result-color: var(--muted);
-  color: var(--result-color);
-  border-color: color-mix(in srgb, var(--result-color) 48%, transparent);
-  background: color-mix(in srgb, var(--result-color) 12%, transparent);
-  white-space: nowrap;
-}
-.device-result-badge[data-phase="succeeded"] { --result-color: var(--workrail-status-green); }
-.device-result-badge[data-phase="failed"] { --result-color: var(--workrail-status-error); }
-.device-result-badge[data-phase="uncertain"] { --result-color: var(--warning-text); }
 .device-result-body { margin: 6px 0 3px 7px; border-inline-start: 1px solid var(--control-border); padding: 0 3px 0 14px; }
 .device-result-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; }
 .device-result-meta > div { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
@@ -248,7 +199,6 @@
 .device-widget-name:hover:enabled { background: transparent; color: var(--accent); text-decoration: underline; }
 .device-widget .device-widget-total { margin-top: 5px; color: var(--muted); font-size: 11px; }
 .device-widget-ssh { margin-inline-start: auto; }
-.device-favorites-list .device-status { font-size: 11px; }
 .device-empty { padding: 18px 8px; font-size: 13px; color: var(--muted); }
 .device-error { color: var(--workrail-status-error); font-size: 13px; }
 .device-dialog.workrail-dialog {

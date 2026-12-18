@@ -14,10 +14,18 @@
 .planrail-sharing-settings { flex: none; }
 .planrail-connection, .planrail-policy { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
 .planrail-connection { max-width: 29%; }
-.planrail-connection > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.planrail-connection .icon, .connection-unknown { width: 15px; height: 15px; flex: none; color: var(--workrail-status-error); }
-.planrail-connection[data-connected="true"] .icon { color: var(--workrail-status-green); }
-.connection-unknown { display: inline-flex; align-items: center; justify-content: center; border: 1px solid currentColor; border-radius: 50%; font-size: 11px; }
+.planrail-connection .icon { width: 15px; height: 15px; flex: none; }
+.sharing-connection-description { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sharing-connection-description + .sharing-connection-label[data-badge] { flex-shrink: 0; }
+.sharing-role-summary p { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.sharing-connection-label[data-badge] {
+  display: block;
+  flex-shrink: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 18px;
+}
 .planrail-policy { max-width: 100%; overflow-wrap: anywhere; margin-inline-start: auto; }
 .policy-icon { position: relative; display: inline-flex; width: 16px; height: 16px; color: var(--muted); flex: none; }
 .policy-icon svg { width: 16px; height: 16px; }

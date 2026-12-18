@@ -3,17 +3,17 @@
   align-items: center;
   flex: 1 1 90px;
   min-width: 0;
-  width: auto; height: auto; gap: 0; padding: 0;
+  width: auto; gap: 0; padding: 0;
 }
 .fr-address.select-trigger:focus-within { border-color: var(--accent); }
 .fr-address input {
-  flex: 1; width: 0; min-width: 0; height: 23px; padding: 0 5px;
+  flex: 1; width: 0; min-width: 0; height: 100%; padding: 0 5px;
   border: 0; outline: 0; color: var(--text); background: transparent;
   font: 12px ui-monospace, monospace; text-overflow: ellipsis;
 }
 .fr-address input:focus { text-overflow: clip; }
 .fr-address .fr-address-toggle {
-  display: grid; place-items: center; width: 21px; height: 23px; min-height: 0; padding: 0;
+  display: grid; place-items: center; width: 21px; height: 100%; min-height: 0; padding: 0;
   border: 0; box-shadow: none; color: var(--muted); background: transparent;
 }
 .fr-address-menu.select-popover[data-compact] {

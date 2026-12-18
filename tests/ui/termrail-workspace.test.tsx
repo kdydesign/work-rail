@@ -252,6 +252,21 @@ it('keeps the work name through collapse, save, restore, split, and window moves
   expect(screen.getByRole('tab', {name:'개발 점검 · 2'})).toBeInTheDocument()
 })
 
+it('keeps close separate while Home and End navigate live work tabs', () => {
+  render(<TermRail active/>)
+  openDev()
+  fireEvent.doubleClick(button('검증'))
+  const first = screen.getByRole('tab',{name:'개발'})
+  const last = screen.getByRole('tab',{name:'검증'})
+  fireEvent.keyDown(last,{key:'Home'})
+  expect(first).toHaveFocus()
+  expect(first).toHaveAttribute('aria-selected','true')
+  fireEvent.keyDown(first,{key:'End'})
+  expect(last).toHaveFocus()
+  expect(button('검증 작업 탭 닫기')).toHaveAttribute('title','검증 작업 탭 닫기')
+  expect(ssh.close).not.toHaveBeenCalled()
+})
+
 it('confirms closing only the selected work tab and focuses the surviving tab or opener', () => {
   const win = popup()
   vi.mocked(openTermWindow).mockReturnValue(win)
@@ -465,6 +480,7 @@ it('binds an open temporary connection to a server explicitly added at the same 
   render(<TermRail active deviceTarget={device}/>)
   const session = screen.getByTestId('session').textContent
   expect(screen.getByText('임시 연결')).toBeVisible()
+  expect(screen.getByText('임시 연결')).toHaveAttribute('data-badge', 'neutral')
   fireEvent.click(button('서버 추가'))
   const add = within(screen.getByRole('dialog', {name:'서버 추가'}))
   fireEvent.change(add.getByLabelText('서버 이름'), {target:{value:'직접 등록'}})
@@ -678,6 +694,7 @@ it('groups legacy profiles without changing saved layouts, sessions or startup b
   expect(read().profiles[2].groupId).toBeUndefined()
   fireEvent.contextMenu(button('QA2'))
   fireEvent.click(screen.getByRole('menuitem', {name:'그룹 삭제'}))
+  expect(button('취소')).toHaveFocus()
   fireEvent.click(button('삭제'))
   expect(read().profiles[0]).toEqual({...profiles[0], startup})
   expect(read().layouts).toEqual(layouts)

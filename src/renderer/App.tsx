@@ -1,3 +1,4 @@
+import { ActionButton } from './components/ActionButton'
 import { tr } from '../shared/locale'
 import {PlanTransfer} from "./components/PlanTransfer";
 import {localHolidaySources} from './state/holidaySources'
@@ -63,6 +64,10 @@ import "./flat-glass.css";
 import "./planrail.css";
 import "./forest-crystal.css";
 import "./workrail.css";
+import "./components/actions.css";
+import "./components/badge.css";
+import "./components/choice-controls.css";
+import "./components/tabs-calendar.css";
 const HomeFileRail = lazy(() => import('./filerail/HomeFileRail'))
 const FileRailConflicts = lazy(() => import('./filerail/FileRailConflicts'))
 const FileRail = lazy(() => import('./filerail/FileRail'))
@@ -120,6 +125,8 @@ export function App({
   const timeline = useTimeline(api),
     editor = useEditor();
   const sharing = useSharing(timeline.reconcile,timeline.phase === 'ready',window.timelineSharing,planVisible);
+  const holidaySources = localHolidaySources(sharing.state);
+  const holidays = effectiveHolidayCalendar(holidaySources);
   const [commonSettingsDirty,setCommonSettingsDirty]=useState(false);
   const [sharingSettingsDirty,setSharingSettingsDirty]=useState(false);
   const settingsDirty=commonSettingsDirty||sharingSettingsDirty;
@@ -665,8 +672,8 @@ export function App({
     {reminders.storageError&&<p>{tr("알림 처리 기록을 저장하지 못했습니다. 알림을 보내지 않았거나 전송 결과가 불명확할 수 있습니다.")}</p>}
     {reminders.unknown>0&&<p>{tr("알림 전송 결과를 확인하지 못했습니다. 중복 방지를 위해 자동으로 다시 보내지 않습니다.")}</p>}
     {reminders.failed>0&&<p>{tr("알림 전송에 실패했습니다. Windows 알림 설정을 확인해 주세요.")}</p>}
-    {reminders.failed>0&&<button type="button" className="workrail-control" onClick={()=>void reminders.retry()}>{tr("오늘의 실패한 알림 재시도")}</button>}
-    {reminders.error&&<button type="button" className="workrail-control" onClick={()=>void reminders.refresh()}>{tr("알림 상태 다시 조회")}</button>}
+    {reminders.failed>0&&<ActionButton className="workrail-control" onClick={()=>void reminders.retry()}>{tr("오늘의 실패한 알림 재시도")}</ActionButton>}
+    {reminders.error&&<ActionButton className="workrail-control" onClick={()=>void reminders.refresh()}>{tr("알림 상태 다시 조회")}</ActionButton>}
   </PlanWarning>:null;
   const statusView = (<>
     {reminderNotice}
@@ -674,14 +681,14 @@ export function App({
       {changeNotifications.storageError&&<p>{tr("공유 변경 알림 처리 기록을 저장하지 못했습니다. 알림을 보내지 않았거나 전송 결과가 불명확할 수 있습니다.")}</p>}
       {changeNotifications.unknown>0&&<p>{tr("공유 변경 알림 전송 결과를 확인하지 못했습니다. 중복 방지를 위해 다시 보내지 않습니다.")}</p>}
       {changeNotifications.failed>0&&<p>{tr("공유 변경 알림 전송에 실패했습니다. Windows 알림 설정을 확인해 주세요.")}</p>}
-      {changeNotifications.failed>0&&sharing.api&&<button type="button" className="workrail-control" disabled={sharing.busy||!changeNotifications.enabled} onClick={()=>void sharing.run(()=>sharing.api!.retryChangeNotifications())}>{tr("실패한 공유 변경 알림 재시도")}</button>}
+      {changeNotifications.failed>0&&sharing.api&&<ActionButton className="workrail-control" disabled={sharing.busy||!changeNotifications.enabled} onClick={()=>void sharing.run(()=>sharing.api!.retryChangeNotifications())}>{tr("실패한 공유 변경 알림 재시도")}</ActionButton>}
     </PlanWarning>}
     {reminderCorrections.map(schedule=><PlanWarning key={schedule.id}>
       <p>{schedule.name}{tr(": 알림 날짜가 0001-01-01 이전입니다. 며칠 전을 줄이거나 해당 알림을 끈 뒤 저장해 주세요. 수정 전까지 해당 알림을 보류합니다.")}</p>
-      <button type="button" className="workrail-control" onClick={()=>{
+      <ActionButton className="workrail-control" onClick={()=>{
         if(model?.kind==='schedule'&&model.id===schedule.id)document.getElementById('editor-daysBefore')?.focus();
         else request(caller=>editor.openSchedule(monthOf(schedule.startDate),schedule.projectId,schedule,caller));
-      }}>{schedule.name} {tr("알림 설정")}</button>
+      }}>{schedule.name} {tr("알림 설정")}</ActionButton>
     </PlanWarning>)}
     {sharing.writeOutcomeUnknown&&<PlanWarning>{tr("공유 저장 결과를 확인하지 못해 업데이트를 설치할 수 없습니다. 앱을 완전히 종료한 뒤 다시 실행하여 공유 설정을 확인하고 설치를 다시 시도해 주세요.")}</PlanWarning>}
     {sharing.error&&sharing.error.message!==timeline.error?.message&&!(sharing.error.code==='VALIDATION_ERROR'&&sharing.error.field)&&<PlanWarning>{sharing.error.message}</PlanWarning>}
@@ -716,6 +723,7 @@ export function App({
         inert={settingsVisible || !!quickReminder || !!confirmation || dayModalOpen || (narrow && !!model)}
       >
         <Toolbar
+          holidays={holidays}
           filter={filter} onFilter={value=>request(()=>setFilter(value))}
           sharingSync={sharing.state&&showMemberSharingControls(sharing.state)?<IconButton tooltip icon="refresh" label={tr("수동 동기화")} description={sharing.state.pendingPair||!sharing.state.address?tr("설정과 연결 승인이 필요합니다."):tr("호스트의 전체 공유 자료를 다시 받습니다.")} aria-busy={sharing.busy} className={sharing.busy?'sync-busy':''} disabled={sharing.busy||!!sharing.state.pendingPair||!sharing.state.address||['pairing','revoked'].includes(sharing.state.status)} onClick={()=>{setNotice('');void sharing.sync().then(ok=>{if(ok)setNotice(tr("동기화했습니다."))})}}/>:null}
           selectedDate={selectedDate}
@@ -764,7 +772,7 @@ export function App({
           {timeline.snapshot ? (
             <>
               <GanttView
-                holidays={effectiveHolidayCalendar(localHolidaySources(sharing.state))} holidaySources={localHolidaySources(sharing.state)} holidayNotice={holidayStatusDescription(sharing.state?.holidays)}
+                holidays={holidays} holidaySources={holidaySources} holidayNotice={holidayStatusDescription(sharing.state?.holidays)}
                 {...dragActions}
                 ref={gantt}
                 collapsed={preferences.collapsed} onToggleProject={preferences.toggleProject}
@@ -793,7 +801,7 @@ export function App({
                 }
               />
               <CalendarView
-                holidays={effectiveHolidayCalendar(localHolidaySources(sharing.state))} holidaySources={localHolidaySources(sharing.state)} holidayNotice={holidayStatusDescription(sharing.state?.holidays)}
+                holidays={holidays} holidaySources={holidaySources} holidayNotice={holidayStatusDescription(sharing.state?.holidays)}
                 {...dragActions} onMonth={navigateMonth}
                 onAddDate={addDate}
                 snapshot={visibleSnapshot!}

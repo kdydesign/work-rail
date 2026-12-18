@@ -1,3 +1,5 @@
+import { ActionButton } from '../components/ActionButton'
+import { Badge } from '../components/Badge'
 import {useId, useMemo, useRef, useState, type CSSProperties, type FormEvent} from 'react'
 import {createPortal} from 'react-dom'
 import {Download, Server, Upload} from 'lucide-react'
@@ -54,10 +56,10 @@ export function NameDialog({edit, busy, close, apply}: {edit: Edit; busy: boolea
         {errorText && <p role="alert">{errorText}</p>}
       </div>
       <footer className="glass-popup-footer">
-        <button type="button" className="workrail-control" disabled={busy} onClick={close}>{tr("취소")}</button>
-        <button className="workrail-control workrail-primary" aria-describedby={kind === 'delete' ? targetId : undefined} disabled={busy || (kind !== 'delete' && !name)}>
+        <ActionButton className="workrail-control" disabled={busy} onClick={close}>{tr("취소")}</ActionButton>
+        <ActionButton variant="solid" type="submit" className="workrail-control" tone={kind === 'delete' ? 'danger' : undefined} aria-describedby={kind === 'delete' ? targetId : undefined} disabled={busy || (kind !== 'delete' && !name)}>
           {serverProgress?.error !== undefined ? tr("다시 시도") : action}
-        </button>
+        </ActionButton>
       </footer>
     </form>
   </FileDialog>
@@ -153,8 +155,8 @@ export function FileWorkspace({api, tab, visible, active, connect, serverPane, s
   const TransferIcon = remoteFocused ? Download : Upload
   return <div className="fr-session" {...drop.events} hidden={!visible}>
     {visible && transferTools && createPortal(
-      <button type="button" className="fr-primary" disabled={showServers || busy || source.loading || target.loading || !selection.length || !source.listing || !target.listing || !connected}
-        onClick={() => void transfer(source,target)}><TransferIcon/>{remoteFocused ? tr("다운로드") : tr("업로드")}</button>, transferTools)}
+      <ActionButton variant="soft" size="compact" className="fr-primary" disabled={showServers || busy || source.loading || target.loading || !selection.length || !source.listing || !target.listing || !connected}
+        onClick={() => void transfer(source,target)}><TransferIcon/>{remoteFocused ? tr("다운로드") : tr("업로드")}</ActionButton>, transferTools)}
     <div className="fr-panes" style={{'--fr-ratio':ratio + '%'} as CSSProperties}>
       {pane(local,tr("내 컴퓨터"))}
       <div className="pane-divider fr-grip" role="separator" aria-label={tr("로컬과 서버 영역 크기")} aria-orientation="vertical"
@@ -178,7 +180,7 @@ export function FileWorkspace({api, tab, visible, active, connect, serverPane, s
           <code>{serverLoginAddress(tab.profile)}</code>
           {tab.error && <p role="alert">{tab.error}</p>}
           {tab.state === 'connecting' ? <span role="status">{tr("연결 중")}</span>
-            : connect ? <button type="button" className="workrail-control" onClick={connect}>{tr("다시 연결")}</button>
+            : connect ? <ActionButton variant="soft" className="workrail-control" onClick={connect}>{tr("다시 연결")}</ActionButton>
             : <span>{tr("서버가 목록에서 삭제되었습니다.")}</span>}
         </div>)}
       </div>}
@@ -187,7 +189,8 @@ export function FileWorkspace({api, tab, visible, active, connect, serverPane, s
       </div>}
     </div>
     {visible && footer && createPortal(<div className="planrail-status fr-status">
-      <i aria-hidden="true" className="fr-dot" data-state={tab?.state}/><span className="fr-connection" title={[status,tab?.profile.name].filter(Boolean).join(' · ')}>{status}{tab ? ' · ' + tab.profile.name : ''}</span>
+      <Badge tone={connected ? 'success' : tab?.state === 'disconnected' ? 'error' : 'neutral'}
+        className="fr-connection" title={[status,tab?.profile.name].filter(Boolean).join(' · ')}>{status}{tab ? ' · ' + tab.profile.name : ''}</Badge>
       {progress ? <FileTransferProgress progress={progress}/> : <span role="status" className="fr-notice">{busy ? tr("작업 중…") : notice}</span>}
       {!!selection.length && <span>{tr("{0}개 선택",selection.length)} · {fileSize(selectedSize)}</span>}
     </div>,footer)}

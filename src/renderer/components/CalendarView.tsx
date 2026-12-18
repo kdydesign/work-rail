@@ -1,6 +1,6 @@
 import {formatBusinessDate, tr, weekdayLabel} from '../../shared/locale'
-import {HolidayDateTooltip} from "./HolidayDateTooltip";
-import {holidayName,namedHoliday} from "../../domain/holidays";
+import {CalendarDay} from "./CalendarDay";
+import {localDate} from "../state/dateNavigation";
 import {restoreFocus} from '../state/restoreFocus';
 import {CalendarDragPreview, CalendarDragLabel} from './CalendarDragPreview';
 import {calendarPreviewSegments} from '../../visualization/calendar';
@@ -61,7 +61,7 @@ export function CalendarView({
       if(time-hover.current.since>=650){const m=shiftMonth(selectedMonth,direction as -1|1);if(m)onMonth?.(m,true);hover.current={direction,since:time}}
     },reset:()=>{hover.current=null},
   });
-  const now = new Date(), today = `${String(now.getFullYear()).padStart(4,"0")}-${String(now.getMonth()+1).padStart(2,"0")}-${String(now.getDate()).padStart(2,"0")}`;
+  const today = localDate(new Date());
   const bounds = monthBounds(selectedMonth);
   const grid = useMemo(() => calendarGrid(selectedMonth), [selectedMonth]),
     index = useMemo(() => indexSnapshot(snapshot), [snapshot]),
@@ -146,29 +146,17 @@ export function CalendarView({
         {grid.weeks.map((week, wi) => (
           <div className="calendar-week" key={wi}>
             <div className="calendar-dates">
-              {week.map((date, c) => {
-                const inMonth =
-                  date && date >= bounds.start && date <= bounds.end;
-                return (
-                  <HolidayDateTooltip key={c} date={date} calendar={holidays} sources={holidaySources}><button
-                    type="button"
-                    disabled={disabled || !date}
-                    aria-label={date ? tr("{0} 일정 추가", date) : tr("날짜 없음")}
-                    aria-description={date?namedHoliday(date,holidays)?.name:undefined}
-                    aria-pressed={date === selectedDate}
-                    aria-current={date === today ? "date" : undefined}
-                    onClick={() => date && onAddDate?.(date)}
-                    data-date={date ?? undefined}
-                    data-focus={date ? `date:${date}` : undefined}
-                    className={(inMonth ? "month-date" : "adjacent-date") + (date&&holidayName(date,holidays)?" nonworking-day":"") + (date && date === hoveredDate ? " date-hovered" : "")}
-                    key={c}
-                  >
-                    <time dateTime={date ?? undefined}>
-                      {date ? Number(date.slice(8)) : ""}
-                    </time>
-                  </button></HolidayDateTooltip>
-                );
-              })}
+              {week.map((date, c) => (
+                <CalendarDay key={c} date={date} month={selectedMonth.month} today={today}
+                  selectedDate={selectedDate} holidays={holidays} holidaySources={holidaySources} showTooltip
+                  disabled={disabled || !date}
+                  aria-label={date ? tr("{0} 일정 추가", date) : tr("날짜 없음")}
+                  onClick={() => date && onAddDate?.(date)}
+                  data-date={date ?? undefined}
+                  data-focus={date ? `date:${date}` : undefined}
+                  className={date && date === hoveredDate ? "date-hovered" : undefined}
+                />
+              ))}
             </div>
             <div className="calendar-lanes">
               {weeks[wi]

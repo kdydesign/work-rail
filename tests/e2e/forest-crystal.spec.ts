@@ -1,7 +1,7 @@
 import {test,expect,openPlanrail} from './fixture';
 test.use({seed:'hotfix'});
 
-test('approved graphite glass fills square window corners without a root border and with blue actions',async({desktop:{page:p}})=>{
+test('approved graphite glass fills square window corners without a root border and with mint actions',async({desktop:{page:p}})=>{
 
  await p.locator('[data-focus="schedule-add"]').click();
  const paint=await p.evaluate(()=>{
@@ -18,7 +18,7 @@ test('approved graphite glass fills square window corners without a root border 
  expect(paint.before).toBe('none');expect(paint.after).toBe('none');
  expect(paint.root).toBe('rgba(32, 34, 37, 0.42)');
  expect(paint.panel).toBe('rgba(43, 46, 49, 0.5)');
- expect(paint.button).toBe('rgba(71, 127, 174, 0.3)');
+ expect(paint.button).toBe('rgb(105, 191, 180)');
  expect(paint.blur).toBe('blur(2px)');expect(paint.opacity).toBe('1');
  const box=(await p.locator('#root').boundingBox())!;
  expect(box.x).toBe(0);expect(box.y).toBe(0);
@@ -94,10 +94,13 @@ test('calendar shares toolbar glass without a second painted panel in dark mode'
   const save=p.getByRole('button',{name:'저장',exact:true});
   await expect(save).toBeVisible();
   await expect.poll(()=>p.evaluate(()=>{
-   const selectors=['.sharing-filter [aria-pressed="true"]','.editor-actions .primary','[data-focus="schedule-add"]'];
+   const selectors=['.editor-actions .primary','[data-focus="schedule-add"]'];
    const colors=selectors.map(s=>{const c=getComputedStyle(document.querySelector(s)!);return [c.backgroundColor,c.color,c.borderColor]});
    return colors.every(c=>JSON.stringify(c)===JSON.stringify(colors[0]));
   })).toBe(true);
+  const filter=p.locator('.sharing-filter [aria-pressed="true"]');
+  await expect(filter).toHaveCSS('background-color','rgba(105, 191, 180, 0.14)');
+  await expect(filter).toHaveCSS('color','rgb(138, 214, 202)');
   await p.getByRole('button',{name:'취소',exact:true}).click();
  }
 });

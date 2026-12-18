@@ -1,3 +1,5 @@
+import { Badge } from './Badge'
+import { SharingRoleBadge, SharingConnectionBadge } from '../workrail/SharingMembers'
 import { tr } from '../../shared/locale'
 import {SettingsDialog,type SettingsProps} from './SettingsDialog'
 import {DormantSharingView} from './DormantSharingView'
@@ -90,7 +92,10 @@ export function SharingSettings({state,api,busy,error,projects,run,onClose,onHel
   onEscape={()=>{if(confirmation)dismissConfirmation();else close()}}
   tabs={[{id:'sharing' as const,label:tr("일정 공유"),content:<>
  {dormant?<DormantSharingView api={api} onBack={()=>{setDormant(false);requestAnimationFrame(()=>restoreFocus(dormantButton.current))}}/>:<>
- <div className="sharing-role-summary"><p role="status">{state.role==='host'?tr("호스트"):state.role==='member'||state.pendingPair?tr("멤버"):tr("개인 전용")} · {sharingDescription(state)}</p>
+ <div className="sharing-role-summary"><p role="status">
+  <SharingRoleBadge role={state.role==='personal'&&state.pendingPair?'member':state.role}/>
+  <SharingConnectionBadge sharing={state} description={sharingDescription(state)}/>
+ </p>
  {previousSharingRole&&!transition&&<Button type="button" disabled={actionBusy} aria-expanded={roleChoices} onClick={()=>{if(blockedReason){setRoleNotice(blockedReason);return}setRoleNotice('');setRoleChoices(v=>!v)}}>{tr("역할 변경")}</Button>}</div>
  {roleChoices&&!transition&&<div className="sharing-role" aria-label={tr("변경할 역할")}>{(['host','member'] as const).map(role=><Button key={role} type="button" disabled={actionBusy||previousSharingRole===role} onClick={()=>confirmRole(role)}>{role==='host'?tr("호스트"):tr("멤버")}{tr("로 전환")}</Button>)}</div>}
  {roleNotice&&<p role="status">{roleNotice}</p>}
@@ -108,7 +113,7 @@ export function SharingSettings({state,api,busy,error,projects,run,onClose,onHel
  <label htmlFor="sharing-address">{state.role==='host'||(state.role==='personal'&&choice==='host')?tr("공유할 LAN IP"):tr("호스트 IP")}</label>
  {state.role==='host'||(state.role==='personal'&&choice==='host')?<Select id="sharing-address" label={tr("공유할 LAN IP")} value={address} onChange={setAddress} options={[...state.availableAddresses].sort((a,b)=>Number(a.startsWith('127.'))-Number(b.startsWith('127.'))).map(ip=>({value:ip,label:ip.startsWith('127.')?tr("{0} · 이 PC에서만 사용", ip):ip}))}/>:<Input id="sharing-address" value={address} onChange={e=>setAddress(e.target.value)} placeholder="192.168.0.10"/>}
  <label htmlFor="sharing-port">{tr("포트")}</label><Input id="sharing-port" value={port} type="number" min={1} max={65535} onChange={e=>setPort(e.target.value)}/>
- <div className="sharing-address-actions"><Button type="submit">{state.role==='host'||(state.role==='personal'&&choice==='host')?tr("호스트 주소 저장"):tr("연결")}</Button>
+ <div className="sharing-address-actions"><Button type="submit" data-wr-variant="solid">{state.role==='host'||(state.role==='personal'&&choice==='host')?tr("호스트 주소 저장"):tr("연결")}</Button>
  {state.role==='host'&&<Button type="button" disabled={!state.hostingEnabled&&addressDirty} onClick={()=>void run(()=>api.setHosting({enabled:!state.hostingEnabled}))}>{state.hostingEnabled?tr("공유 중지"):tr("공유 시작")}</Button>}</div>
  {state.role==='host'&&addressDirty&&!state.hostingEnabled&&<p className="help sharing-address-hint">{tr("먼저 호스트 주소를 저장한 뒤 공유를 시작하세요.")}</p>}
  </form>
@@ -124,7 +129,7 @@ export function SharingSettings({state,api,busy,error,projects,run,onClose,onHel
  </>}
  </>},...(state.role==='host'&&!transition?[{id:'participants' as const,label:tr("참여자 · 승인"),content:<>
  {error&&error!==deviceError&&<p role="alert">{error.message}</p>}
- <section><h3>{tr("참여자 이름 · IP")} <span className="sharing-badge">{tr("연결")} {state.connectedMembers??0}{tr("대")}</span></h3><p className="help">{tr("공유 프로젝트의 참여자에 연결할 PC를 등록하세요.")}</p>
+ <section><h3>{tr("참여자 이름 · IP")} <Badge tone={state.connectedMembers?'success':'neutral'} size="compact">{tr("연결")} {state.connectedMembers??0}{tr("대")}</Badge></h3><p className="help">{tr("공유 프로젝트의 참여자에 연결할 PC를 등록하세요.")}</p>
  {state.devices.map(device=><SharingDeviceForm devices={state.devices} key={device.id} device={device} presence={state.memberPresence?.[device.id]} version={state.deviceVersions?.[device.id]} disabled={actionBusy} onDirty={value=>setDirtyDevices(v=>v[device.id]===value?v:{...v,[device.id]:value})} onSave={(name,ip)=>new Promise<Result<ApprovedDevice>>(resolve=>{const save=()=>void saveDevice({id:device.id,name,ip}).then(resolve);if(ip!==device.ip)ask(tr("참여자 IP를 수정할까요?"),tr("영향받는 공유 프로젝트: {0}. 기존 PC는 새 IP로 승인된 요청만 허용됩니다.", affected(device.id)),tr("IP 수정"),save);else save()})} onDelete={()=>ask(tr("참여자를 삭제할까요?"),tr("{0} ({1})의 등록과 모든 공유 권한을 제거합니다. 영향받는 공유 프로젝트: {2}. 프로젝트와 일정은 유지됩니다. 다시 연결하려면 재등록·승인이 필요합니다.", device.name, device.ip, affected(device.id)),tr("참여자 삭제"),()=>void run(()=>api.deleteDevice({id:device.id})))} onRevoke={()=>ask(tr("이 PC의 승인을 취소할까요?"),tr("영향받는 공유 프로젝트: {0}. 이 PC는 더 이상 공유 자료를 받을 수 없습니다.", affected(device.id)),tr("승인 취소"),()=>void run(()=>api.revokeDevice({id:device.id})))}/>)}
  <SharingDeviceForm devices={state.devices} disabled={actionBusy} onDirty={value=>setDirtyDevices(v=>v.new===value?v:{...v,new:value})} onSave={(name,ip)=>saveDevice({name,ip})}/>
  </section><section><h3 ref={approvalAnchor} tabIndex={-1}>{tr("연결 승인")}</h3>{!state.pendingPairs.length&&<p className="help">{tr("승인 대기 중인 PC가 없습니다.")}</p>}{state.pendingPairs.map(pair=><div key={pair.pairId}><p>{pair.name} · {pair.ip}</p><code className="sharing-fingerprint">{pair.fingerprint}</code><p>{tr("만료:")} {pair.expiresAt}</p><Button type="button" disabled={actionBusy} onClick={()=>ask(tr("전체 지문을 확인했나요?"),tr("멤버 화면의 전체 지문이 일치할 때만 승인하세요."),tr("일치 확인 후 승인"),()=>void run(()=>api.approve({pairId:pair.pairId,confirmed:true})))}>{tr("지문 확인 · 연결 승인")}</Button></div>)}</section>

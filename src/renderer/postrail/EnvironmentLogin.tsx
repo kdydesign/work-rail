@@ -1,6 +1,7 @@
 import {postRailDiagnostic} from '../../shared/postrail-display'
 import { tr } from '../../shared/locale'
 import {useId} from 'react'
+import {ActionButton} from '../components/ActionButton'
 import {Switch} from '../components/ui/switch'
 import {resolvePostRailTokenOrigin, type LoginErrors} from '../../shared/postrail-environment'
 import {type EnvironmentDraft} from './environment-draft'
@@ -61,7 +62,7 @@ export function EnvironmentLogin({draft,environment,errors,loginErrors,update,up
         <div className="pr-env-pair">{field('tokenHeader',tr("토큰 헤더"))}{field('tokenPrefix',tr("토큰 접두어"))}</div>
       </details>
       <div className="pr-env-session"><span>{hasToken ? tr("사용 가능한 토큰") : tr("저장된 토큰 없음")}</span>
-        {hasToken && <button type="button" className="pr-setting-action" onClick={clearToken}>{tr("저장된 토큰 비우기")}</button>}</div>
+        {hasToken && <ActionButton size="compact" onClick={clearToken}>{tr("저장된 토큰 비우기")}</ActionButton>}</div>
     </section>
   </div></EnvironmentVariables.Provider>
 }

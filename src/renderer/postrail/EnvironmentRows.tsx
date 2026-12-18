@@ -1,3 +1,4 @@
+import { ActionButton } from '../components/ActionButton'
 import {postRailDiagnostic} from '../../shared/postrail-display'
 import { tr } from '../../shared/locale'
 import {useEffect,useId,useLayoutEffect,useRef,useState,type InputHTMLAttributes} from 'react'
@@ -53,16 +54,16 @@ function VariableValue({row,environmentId,attributes,edit}:{
       placeholder={row.storedAs ? '••••••••' : attributes.placeholder}
       value={visible && row.storedAs ? revealed : row.value} readOnly={visible && !!row.storedAs}
       onChange={event=>{hide();setFailed(false);edit({value:event.target.value,storedAs:undefined})}}/>
-    <button type="button" className="pr-variable-icon" aria-pressed={secret} aria-label={lockLabel}
+    <ActionButton size="compact" iconOnly className="pr-variable-icon" aria-pressed={secret} aria-label={lockLabel}
       title={!automatic && row.storedAs ? tr('보호를 해제하려면 값을 다시 입력하세요.') : lockLabel}
       disabled={automatic || !!row.storedAs} onClick={()=>{hide();edit({secret:!secret})}}>
       {secret ? <Lock size={15} aria-hidden="true"/> : <LockOpen size={15} aria-hidden="true"/>}
-    </button>
-    {secret && <button type="button" className="pr-variable-icon pr-secret-eye" aria-label={revealLabel} title={revealLabel}
+    </ActionButton>
+    {secret && <ActionButton size="compact" iconOnly className="pr-variable-icon pr-secret-eye" aria-label={revealLabel} title={revealLabel}
       disabled={!row.value && (!row.storedAs || row.storedAs!==row.name.trim())}
       onClick={()=>{setFailed(false);if (show) hide();else setShow(true)}}>
       {show ? <EyeOff size={16} aria-hidden="true"/> : <Eye size={16} aria-hidden="true"/>}
-    </button>}
+    </ActionButton>}
     {failed && <small role="alert">{tr(lockedSecretsMessage)}</small>}
   </>
 }
@@ -120,12 +121,12 @@ export function EnvironmentRows({label,rows,errors,onChange,environmentId,comple
       const removeName=variable ? (row.name+tr(" 변수 삭제")).trim() : prefix+tr("삭제")
       return <div key={row.id} className="pr-variable">
         {field('name',nameLabel)}{field('value',tr("값"))}
-        <button type="button" className="pr-variable-icon pr-variable-remove" aria-label={removeName} title={tr("행 삭제")}
-          onClick={()=>remove(index)}><Icon name="trash"/></button>
+        <ActionButton size="compact" iconOnly className="pr-variable-icon pr-variable-remove" aria-label={removeName} title={tr("행 삭제")}
+          onClick={()=>remove(index)}><Icon name="trash"/></ActionButton>
         {issue && <small role="alert" id={descriptionId}>{postRailDiagnostic(issue.message)}</small>}
       </div>
     })}
-    <button id={addId} type="button" className="pr-variable-icon" aria-label={label+tr(" 추가")} title={label+tr(" 추가")}
-      onClick={add}><Icon name="plus"/></button>
+    <ActionButton size="compact" iconOnly id={addId} className="pr-variable-icon" aria-label={label+tr(" 추가")} title={label+tr(" 추가")}
+      onClick={add}><Icon name="plus"/></ActionButton>
   </div>
 }

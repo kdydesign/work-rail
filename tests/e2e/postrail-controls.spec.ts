@@ -22,7 +22,8 @@ test('creates a PUT request and edits its body using the saved method',async({de
   await expect(form).toBeHidden()
   await expect(page.getByRole('combobox',{name:'HTTP 메서드'})).toContainText('PUT')
   await expect(page.getByText('반복 보내기',{exact:true})).toHaveCount(0)
-  await page.getByLabel('본문 방식').selectOption('raw')
+  await page.getByLabel('본문 방식').click()
+  await page.getByRole('option',{name:'raw'}).click()
   await page.getByLabel('raw 요청 본문').fill('updated')
   await page.getByLabel('raw 요청 본문').press('Control+s')
   await expect.poll(()=>page.evaluate(async()=>(await window.postRail!.read()).requests[0])).toMatchObject({
@@ -45,12 +46,12 @@ test('keeps request controls compact and displays the send diagnostic above the 
 
   for (const name of ['실행 환경 선택','HTTP 메서드']) {
     const trigger=page.getByRole('combobox',{name})
-    expect((await trigger.boundingBox())!.height).toBeLessThanOrEqual(24)
+    expect((await trigger.boundingBox())!.height).toBe(32)
     const methodColor=name==='HTTP 메서드' ? await trigger.getByText('GET',{exact:true}).evaluate(el=>getComputedStyle(el).color) : undefined
     await trigger.press('ArrowDown')
     const menu=page.getByRole('listbox',{name})
     await expect(menu).toBeVisible()
-    expect((await menu.getByRole('option').first().boundingBox())!.height).toBeLessThanOrEqual(24)
+    expect((await menu.getByRole('option').first().boundingBox())!.height).toBe(30)
     if (methodColor) {
       const option=menu.getByRole('option',{name:'GET',exact:true}).getByText('GET',{exact:true})
       expect(await option.evaluate(el=>getComputedStyle(el).color)).toBe(methodColor)
@@ -254,7 +255,7 @@ test('resizes the sidebar, creates a POST in a centered dialog and formats a dra
   await expect(requestFormat).toBeDisabled()
   await expect(responseFormat).toBeDisabled()
   const style = await responseCopy.evaluate(appearance)
-  expect(style.icon).toBe(13)
+  expect(style.icon).toBe(14)
   expect(await requestFormat.evaluate(appearance)).toEqual(style)
   expect(await responseFormat.evaluate(appearance)).toEqual(style)
   await body.fill('{"name":"${index}","id":9007199254740993}')

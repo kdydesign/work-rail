@@ -1,3 +1,5 @@
+import { ActionButton } from '../components/ActionButton'
+import {tabDestination, WorkTab} from '../components/Tabs'
 import {useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent} from 'react'
 import {Plus, Server, X} from 'lucide-react'
 import {tr} from '../../shared/locale'
@@ -101,9 +103,7 @@ export default function FileRail({active = true, sharedConflicts = false}: {acti
     if (!button) return
     const ids = ['servers', ...tabs.map(tab => tab.id)]
     const index = ids.indexOf(button.id.slice('fr-tab-'.length))
-    const next = event.key === 'Home' ? 0 : event.key === 'End' ? ids.length - 1
-      : event.key === 'ArrowRight' ? (index + 1) % ids.length
-      : event.key === 'ArrowLeft' ? (index + ids.length - 1) % ids.length : undefined
+    const next = tabDestination(event.key,index,ids.length)
     if (next === undefined) return
     event.preventDefault()
     if (next !== index) {
@@ -176,23 +176,21 @@ export default function FileRail({active = true, sharedConflicts = false}: {acti
     <div className="fr-board">
       <header className="fr-strip">
         <div ref={tabList} className="fr-tabs" role="tablist" aria-label={tr("서버 탭")} onKeyDown={tabKey}>
-          <div className="fr-tab" data-selected={selectedTab === 'servers'}>
-            <button type="button" role="tab" id="fr-tab-servers" aria-controls="fr-panel-servers" aria-selected={selectedTab === 'servers'}
-              tabIndex={selectedTab === 'servers' ? 0 : -1} onClick={() => selectTab('servers')}>
-              <Server aria-hidden="true"/><span>{tr("서버 목록")}</span>
-            </button>
-          </div>
+          <WorkTab id="fr-tab-servers" aria-controls="fr-panel-servers" selected={selectedTab === 'servers'}
+            onClick={() => selectTab('servers')}>
+            <Server aria-hidden="true"/><span>{tr("서버 목록")}</span>
+          </WorkTab>
           <div className="fr-session-tabs">
-            {tabs.map(tab => <div key={tab.id} className="fr-tab" data-selected={tab.id === selectedTab}>
-              <button type="button" role="tab" id={'fr-tab-' + tab.id} aria-controls={'fr-panel-' + tab.id}
-                aria-selected={tab.id === selectedTab} tabIndex={tab.id === selectedTab ? 0 : -1}
-                onClick={() => selectTab(tab.id)}><i className="fr-dot" data-state={tab.state}/><span>{tab.profile.name}</span></button>
-              <button type="button" className="fr-close" aria-label={tr("{0} 탭 닫기",tab.profile.name)} onClick={() => void close(tab)}><X/></button>
-            </div>)}
+            {tabs.map(tab => <WorkTab key={tab.id} selected={tab.id === selectedTab}
+              id={'fr-tab-' + tab.id} aria-controls={'fr-panel-' + tab.id} title={tab.profile.name}
+              onClick={() => selectTab(tab.id)}
+              close={{label:tr("{0} 탭 닫기",tab.profile.name),onClick:() => void close(tab)}}>
+              <i className="fr-dot" data-state={tab.state}/><span>{tab.profile.name}</span>
+            </WorkTab>)}
           </div>
         </div>
         <div className="fr-transfer" ref={setTransferTools}/>
-        <button type="button" className="fr-add-server" onClick={() => setDialog('add')}><Plus aria-hidden="true"/>{tr("서버 추가")}</button>
+        <ActionButton variant="solid" size="compact" className="fr-add-server" onClick={() => setDialog('add')}><Plus aria-hidden="true"/>{tr("서버 추가")}</ActionButton>
       </header>
       {tabs.length ? tabs.map(tab => {
         const visible = tab.id === current?.id
@@ -202,7 +200,7 @@ export default function FileRail({active = true, sharedConflicts = false}: {acti
           connect={profile ? () => setDialog({login:profile}) : undefined}/>
       }) : <FileWorkspace transferTools={transferTools} footer={footer} api={api} visible active={active} serverPane={serverPane} showServers/>}
       {error && <div className="fr-global-error" role="alert">{error}
-        <button type="button" aria-label={tr("닫기")} onClick={() => setError('')}><X/></button>
+        <ActionButton size="compact" iconOnly aria-label={tr("닫기")} onClick={() => setError('')}><X/></ActionButton>
       </div>}
     </div>
     <footer className="filerail-footer" ref={setFooter}/>

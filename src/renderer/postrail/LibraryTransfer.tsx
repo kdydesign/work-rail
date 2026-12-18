@@ -1,3 +1,4 @@
+import { ActionButton } from '../components/ActionButton'
 import {useState} from 'react'
 import {tr} from '../../shared/locale'
 import type {PrLibrary} from '../../shared/postrail'
@@ -22,10 +23,10 @@ export function LibraryTransfer({library}:{library:PrLibrary}) {
   const count = groups.length+requests.length+environments.length
   return <>
     <div className="pr-transfer-buttons">
-      <button type="button" className="pr-setting-action" disabled={!api || picking}
-        onClick={()=>{setError(''); void pick()}}>{tr("JSON 가져오기")}</button>
-      <button type="button" className="pr-setting-action" disabled={!api || !count || picking}
-        onClick={()=>{setError(''); setExporting(true)}}>{tr("JSON 내보내기")}</button>
+      <ActionButton size="compact" className="pr-setting-action" disabled={!api || picking}
+        onClick={()=>{setError(''); void pick()}}>{tr("JSON 가져오기")}</ActionButton>
+      <ActionButton size="compact" className="pr-setting-action" disabled={!api || !count || picking}
+        onClick={()=>{setError(''); setExporting(true)}}>{tr("JSON 내보내기")}</ActionButton>
     </div>
     {result}
     {error && <p role="alert">{postRailDiagnostic(error)}</p>}

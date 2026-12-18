@@ -1,3 +1,4 @@
+import { ActionButton } from '../components/ActionButton'
 import { Copy, Pencil, Star, Trash2 } from 'lucide-react'
 import { type ReactNode, type RefObject } from 'react'
 import type { RailDevice } from '../../shared/device-rail'
@@ -16,14 +17,14 @@ export function ServerIdentity({ device, rail, grip, children }: {
   const pending = rail.pendingFavorites.has(device.id)
   return <div className="device-identity">
     {grip}
-    <button type="button" className="device-icon-button workrail-favorite" title={label}
+    <ActionButton size="compact" iconOnly className="device-icon-button workrail-favorite" title={label}
       aria-label={label} aria-pressed={device.favorite} aria-disabled={pending}
       onClick={event => {
         event.stopPropagation()
         if (!pending) void rail.toggleFavorite(device)
       }}>
       <Star size={18} fill={device.favorite ? 'currentColor' : 'none'} aria-hidden="true"/>
-    </button>
+    </ActionButton>
     {children}
     {device.alertsEnabled && <span className="device-alert-bell" role="img" title={tr("SSH 이상 알림 켜짐")} aria-label={tr("SSH 이상 알림 켜짐")}>
       <Icon name="bell"/>
@@ -35,18 +36,18 @@ export function DeviceTools({ label, disabled, onAction, onCopy }: {
   label: string; disabled: boolean; onAction: (kind: ManageAction) => void; onCopy?: () => void
 }) {
   return <div className="device-manage-actions" onClick={event => event.stopPropagation()}>
-    <button type="button" className="device-icon-button" aria-label={tr("{0} 수정", label)} title={tr("{0} 수정", label)}
+    <ActionButton size="compact" iconOnly className="device-icon-button" aria-label={tr("{0} 수정", label)} title={tr("{0} 수정", label)}
       disabled={disabled} onClick={() => onAction('edit')}>
       <Pencil size={15} aria-hidden="true"/>
-    </button>
-    {onCopy && <button type="button" className="device-icon-button" aria-label={tr("{0} 복사", label)} title={tr("{0} 복사", label)}
+    </ActionButton>
+    {onCopy && <ActionButton size="compact" iconOnly className="device-icon-button" aria-label={tr("{0} 복사", label)} title={tr("{0} 복사", label)}
       disabled={disabled} onClick={onCopy}>
       <Copy size={15} aria-hidden="true"/>
-    </button>}
-    <button type="button" className="device-icon-button" aria-label={tr("{0} 삭제", label)} title={tr("{0} 삭제", label)}
+    </ActionButton>}
+    <ActionButton size="compact" iconOnly className="device-icon-button" aria-label={tr("{0} 삭제", label)} title={tr("{0} 삭제", label)}
       disabled={disabled} onClick={() => onAction('delete')}>
       <Trash2 size={15} aria-hidden="true"/>
-    </button>
+    </ActionButton>
   </div>
 }
 

@@ -3,6 +3,21 @@ import {describe,it,expect,vi} from 'vitest'
 import {PlanRailStatus} from '../../src/renderer/workrail/PlanRailStatus'
 import {useReminders} from '../../src/renderer/state/useReminders'
 import type {ReminderApi,ReminderState} from '../../src/shared/reminder-api'
+import {personalState} from './sharing-fixture'
+
+it.each([
+  ['host', '호스트', 'connected', '연결됨', 'success'],
+  ['member', '멤버', 'connected', '연결됨', 'success'],
+  ['member', '멤버', 'pairing', '승인 대기', 'attention'],
+  ['host', '호스트', 'error', '공유 연결 오류', 'error'],
+  ['member', '멤버', 'disconnected', '연결을 확인할 수 없습니다', 'neutral'],
+  ['personal', '개인 전용', 'personal', '공유 미설정', 'neutral'],
+] as const)('keeps the %s role separate from %s connection state %s', (role, name, status, description, tone) => {
+  render(<PlanRailStatus sharing={{...personalState, role, status, message: ''}} muted={false} loading={false}/>)
+  expect(screen.getByText(name)).toHaveAttribute('data-badge', role === 'personal' ? 'neutral' : 'role')
+  expect(screen.getByText(description)).toHaveAttribute('data-badge', tone)
+  if (status === 'connected') expect(screen.getByText(role === 'host' ? '공유 제공 중' : '연결 정상')).toBeVisible()
+})
 
 describe('PlanRail notification policy',()=>{
  it('distinguishes enabled, muted and unavailable without implying delivered notifications',()=>{

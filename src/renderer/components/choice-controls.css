@@ -1,0 +1,146 @@
+/* The trigger and portalled list carry the same size even outside their form. */
+:is(.select-trigger, .select-popover) {
+  --field-height: 40px;
+  --field-type: 14px;
+  --field-radius: 8px;
+  --option-height: 36px;
+  --option-type: 13px;
+}
+:is(.select-trigger, .select-popover)[data-toolbar] {
+  --field-height: 32px;
+  --field-type: 13px;
+  --field-radius: 7px;
+  --option-height: 30px;
+}
+:is(.select-trigger, .select-popover)[data-compact] {
+  --field-height: 24px;
+  --field-type: 12px;
+  --field-radius: 6px;
+  --option-height: 26px;
+  --option-type: 12px;
+}
+.select-trigger:is([data-slot], .fr-address) {
+  min-height: 0;
+  height: var(--field-height);
+  font-size: var(--field-type);
+  font-weight: 400;
+  color: var(--text);
+  background: var(--control);
+  border: 1px solid var(--control-border);
+  border-radius: var(--field-radius);
+  box-shadow: none;
+}
+button.select-trigger[data-slot] {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  text-align: start;
+}
+button.select-trigger[data-compact] { padding-inline: 7px; gap: 4px; }
+button.select-trigger[data-slot]:enabled:hover { background: var(--control); border-color: var(--wr-muted); }
+button.select-trigger[data-slot][aria-expanded="true"], .fr-address.select-trigger:focus-within { border-color: var(--accent); }
+button.select-trigger[data-slot][aria-invalid="true"] { border-color: var(--danger-border); }
+.select-trigger > svg, .fr-address .fr-address-toggle > svg {
+  flex: none; width: 15px; height: 15px; color: var(--wr-muted); opacity: 1;
+}
+.select-trigger [data-slot="select-value"], .select-popover [data-slot="select-item"] > span:last-child {
+  display: flex; min-width: 0; align-items: center; gap: 9px;
+}
+.select-trigger [data-slot="select-value"] > span:last-child {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+:is(.select-trigger, .select-popover) .color-dot { flex: none; }
+.settings-language .custom-select { width: 100%; }
+.fr-home-server-picker > select { height: 24px; }
+
+/* A blurred dialog forms a containing block for fixed descendants. Only the
+   form body should clip its content when the list extends past the dialog. */
+:is(dialog, [role="dialog"], [role="alertdialog"]):has(> [data-radix-popper-content-wrapper] > .select-popover[role="listbox"]) {
+  overflow: visible;
+}
+.select-popover[role="listbox"] {
+  padding: 4px;
+  background: var(--surface);
+  border: 1px solid var(--control-border);
+  border-radius: 8px;
+  box-shadow: 0 12px 26px #0002;
+  color: var(--text);
+  translate: none;
+  overscroll-behavior: contain;
+}
+.select-popover[data-slot="select-content"] {
+  max-height: min(236px, var(--radix-select-content-available-height));
+  max-width: min(100vw - 18px, var(--radix-select-content-available-width));
+}
+/* The outer box already has the trigger minimum. Its viewport must fit inside the border and padding. */
+.select-popover[role="listbox"] [data-radix-select-viewport] { min-width: 0; padding: 0; }
+.select-popover[data-compact]:where([data-slot]) { width: var(--radix-select-trigger-width); }
+.select-popover[role="listbox"] [role="option"] {
+  min-height: var(--option-height);
+  padding: 4px 29px 4px 9px;
+  font-size: var(--option-type);
+  line-height: 1.3;
+  font-weight: 400;
+  border-radius: 5px;
+  color: var(--text);
+}
+.select-popover[role="listbox"] [role="option"][data-highlighted] { background: var(--hover); }
+.select-popover.fr-address-menu:has([role="option"]:hover) [data-highlighted]:not(:hover) { background: transparent; }
+.select-popover[role="listbox"] [role="option"][data-state="checked"] { color: var(--accent); font-weight: 600; }
+.select-popover[role="listbox"] [data-slot="select-item-indicator"] { right: 9px; color: var(--accent); }
+.select-popover[role="listbox"] [data-slot="select-item-indicator"] svg { width: 15px; height: 15px; }
+.select-popover [role="option"][data-disabled], button.select-trigger:disabled, button.ui-switch:disabled { opacity: .45; cursor: default; }
+
+button.ui-switch[data-slot="switch"] {
+  --switch-width: 36px;
+  --switch-height: 20px;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-start;
+  width: var(--switch-width);
+  min-width: var(--switch-width);
+  height: var(--switch-height);
+  min-height: 0;
+  padding: 3px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  box-shadow: inset 0 0 0 1.4px var(--wr-muted);
+}
+button.ui-switch[data-compact] { --switch-width: 32px; --switch-height: 18px; }
+button.ui-switch[data-slot] [data-slot="switch-thumb"] {
+  display: block;
+  pointer-events: none;
+  width: calc(var(--switch-height) - 6px);
+  height: calc(var(--switch-height) - 6px);
+  border-radius: 50%;
+  background: var(--muted);
+  box-shadow: none;
+}
+button.ui-switch[data-slot][aria-checked="true"],
+button.ui-switch[data-slot][aria-checked="true"]:hover:enabled {
+  background: var(--wr-accent);
+  box-shadow: none;
+}
+button.ui-switch[aria-checked="true"] [data-slot="switch-thumb"] {
+  transform: translateX(calc(var(--switch-width) - var(--switch-height)));
+  background: var(--wr-ink);
+}
+label:has(> button.ui-switch:enabled) { cursor: pointer; }
+button.ui-switch[data-slot]:hover:enabled { outline: 1px solid var(--accent); outline-offset: 2px; }
+button:is(.ui-switch, .select-trigger)[data-slot]:enabled:focus-visible,
+.fr-address.select-trigger:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (forced-colors: active) {
+  button.ui-switch[data-slot] { background: Canvas; box-shadow: none; outline: 1px solid ButtonText; }
+  button.ui-switch[data-slot] [data-slot="switch-thumb"] { background: ButtonText; }
+  button.ui-switch[data-slot][aria-checked="true"],
+  button.ui-switch[data-slot][aria-checked="true"]:hover:enabled { background: Highlight; }
+  button.ui-switch[aria-checked="true"] [data-slot="switch-thumb"] { background: HighlightText; }
+  button:is(.ui-switch, .select-trigger)[data-slot]:enabled:focus-visible { outline-color: Highlight; }
+  .select-popover[role="listbox"] [role="option"][data-highlighted] { outline: 1px solid Highlight; outline-offset: -1px; }
+}

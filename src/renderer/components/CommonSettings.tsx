@@ -1,3 +1,4 @@
+import {Select} from './Select'
 import {tr} from '../../shared/locale'
 import {localeNames, type LocalePreference} from '../../shared/locale-preference'
 import {useLocale, applyLocale} from '../state/locale'
@@ -51,12 +52,11 @@ export function CommonSettings({state,api,busy,error,run,onClose,onHelp,onGuard,
    {id:'language',label:tr('언어'),content:<section className="settings-language">
     <label htmlFor="workrail-display-language">{tr('표시 언어')}</label>
     <p>{tr('이 기기의 WorkRail에서 사용할 언어를 선택하세요.')}</p>
-    <select id="workrail-display-language" value={draft??language.preference} disabled={disabled||writing||!window.workrailLocale}
-     onChange={event=>{setDraft(event.target.value as LocalePreference);setLanguageError(false)}}>
-     <option value="system">{tr('시스템 설정 따르기')}</option>
-     {Object.entries(localeNames).map(([id,name])=><option key={id} lang={id} value={id}>{name}</option>)}
-    </select>
-    <Button id="workrail-apply-language" disabled={disabled||writing||!languageDirty} onClick={()=>void saveLanguage()}>{tr('적용')}</Button>
+    <Select id="workrail-display-language" label={tr('표시 언어')} value={draft??language.preference}
+     disabled={disabled||writing||!window.workrailLocale}
+     options={[{value:'system',label:tr('시스템 설정 따르기')},...Object.entries(localeNames).map(([value,label])=>({value,label,lang:value}))]}
+     onChange={value=>{setDraft(value as LocalePreference);setLanguageError(false)}}/>
+    <Button data-wr-variant="solid" id="workrail-apply-language" disabled={disabled||writing||!languageDirty} onClick={()=>void saveLanguage()}>{tr('적용')}</Button>
     {languageError&&<p role="alert">{tr('언어 설정을 저장하지 못했습니다. 다시 시도해 주세요.')}</p>}
    </section>},
    {id:'menu',label:tr('메뉴'),content:<MenuSettings menu={menu} disabled={disabled} onApply={onApplyMenu} onDirty={setMenuDirty}/>},

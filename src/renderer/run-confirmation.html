@@ -10,14 +10,19 @@
   <body>
     <main id="overlay">
       <section class="glass-popup" role="alertdialog" aria-modal="true" aria-labelledby="title" aria-describedby="question address" hidden>
-        <header class="glass-popup-heading"><h1 id="title" class="glass-popup-title">매크로 실행</h1></header>
+        <header class="glass-popup-heading">
+          <h1 id="title" class="glass-popup-title">매크로 실행</h1>
+          <button type="button" id="close" class="icon-button icon-close" data-wr-variant="flat" aria-label="닫기">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="m6 6 12 12M6 18 18 6"/></svg>
+          </button>
+        </header>
         <div class="glass-popup-body">
           <p id="question"><strong><bdi id="target"></bdi></strong>에서 ‘<strong><bdi id="macro"></bdi></strong>’ 매크로를 실행할까요?</p>
           <p id="address"></p>
         </div>
         <footer class="glass-popup-footer">
-          <button type="button" id="cancel">취소</button>
-          <button type="button" id="run">실행</button>
+          <button type="button" id="cancel" class="workrail-control" data-wr-variant="flat">취소</button>
+          <button type="button" id="run" class="workrail-control workrail-primary"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M6 3 21 12 6 21Z"/></svg><span>실행</span></button>
         </footer>
       </section>
     </main>

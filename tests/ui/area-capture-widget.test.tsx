@@ -65,6 +65,8 @@ it('edits capture preferences and shortcuts, shows partial chords, and restores 
   fireEvent.click(button('캡처 설정'))
   const dialog = within(screen.getByRole('dialog',{name:'캡처 설정'}))
   fireEvent.click(dialog.getByRole('radio',{name:'GIF'}))
+  fireEvent.click(dialog.getByText('마우스 커서 포함'))
+  expect(dialog.getByRole('switch',{name:'마우스 커서 포함'})).not.toBeChecked()
   expect(api.update).not.toHaveBeenCalled()
   fireEvent.click(dialog.getByRole('button',{name:'폴더 선택'}))
   await dialog.findByText('/captures')
@@ -82,7 +84,7 @@ it('edits capture preferences and shortcuts, shows partial chords, and restores 
   fireEvent.keyDown(record,{key:'K',code:'KeyK',ctrlKey:true,shiftKey:true})
   expect(record).toHaveValue('Ctrl + Shift + K')
   fireEvent.click(dialog.getByRole('button',{name:'저장'}))
-  await waitFor(() => expect(api.update).toHaveBeenCalledWith({format:'gif',recordShortcut:'Ctrl+Shift+K'}, true))
+  await waitFor(() => expect(api.update).toHaveBeenCalledWith({format:'gif',cursor:false,recordShortcut:'Ctrl+Shift+K'}, true))
   expect(api.editShortcuts).toHaveBeenLastCalledWith(false)
 })
 

@@ -1,3 +1,5 @@
+import { ActionButton } from '../components/ActionButton'
+import {Switch} from '../components/ui/switch'
 import {useEffect, useRef, useState, type KeyboardEvent} from 'react'
 import {Dialog} from 'radix-ui'
 import {FolderOpen} from 'lucide-react'
@@ -5,7 +7,7 @@ import {normalizeCaptureShortcut, type AreaCaptureApi, type CaptureAction, type 
 import {captureProfiles} from '../../shared/capture-profiles'
 import {tr} from '../../shared/locale'
 import {Select} from '../components/Select'
-import {IconButton} from '../components/Icon'
+import {PopupHeading} from '../components/PopupHeading'
 
 interface PreferencesProps {
   api:AreaCaptureApi
@@ -142,10 +144,7 @@ export function CapturePreferences({api,state,request,error,close}:PreferencesPr
       onEscapeKeyDown={event => {
         if (pending || document.activeElement?.matches('.capture-shortcut')) event.preventDefault()
       }}>
-      <div className="glass-popup-heading">
-        <Dialog.Title className="glass-popup-title">{tr('캡처 설정')}</Dialog.Title>
-        <Dialog.Close asChild><IconButton label={tr('닫기')} disabled={pending} icon="close"/></Dialog.Close>
-      </div>
+      <PopupHeading onClose={close} disabled={pending}><Dialog.Title>{tr('캡처 설정')}</Dialog.Title></PopupHeading>
       <div className="glass-popup-body">
         <fieldset disabled={busy}><legend>{tr('영역 녹화')}</legend>
           <div className="capture-pref-row"><span id="capture-format-label">{tr('기본 저장 형식')}</span>
@@ -161,12 +160,12 @@ export function CapturePreferences({api,state,request,error,close}:PreferencesPr
             </div>
           </div>
           <p>{captureEstimate(settings)} {settings.format === 'gif' ? tr('Home에서 스크롤하고 포인터를 움직인 시연 기준입니다.') : tr('목표 비트레이트를 기준으로 한 예상치입니다.')} {tr('실제 용량은 영역 크기와 화면 변화에 따라 달라집니다.')}</p>
-          <label className="capture-pref-row"><span>{tr('마우스 커서 포함')}</span><input type="checkbox" checked={settings.cursor}
-            onChange={event => change({cursor:event.target.checked})}/></label>
+          <label className="capture-pref-row"><span>{tr('마우스 커서 포함')}</span><Switch checked={settings.cursor}
+            disabled={busy} onCheckedChange={cursor => change({cursor})}/></label>
         </fieldset>
         <fieldset disabled={busy}><legend>{tr('저장')}</legend>
           <div className="capture-pref-row"><span>{tr('저장 폴더')}</span><output className="capture-folder" title={settings.folder}>{settings.folder}</output>
-            <button type="button" className="workrail-control" onClick={() => void chooseFolder()}><FolderOpen size={15}/>{tr('폴더 선택')}</button></div>
+            <ActionButton className="workrail-control" onClick={() => void chooseFolder()}><FolderOpen size={15}/>{tr('폴더 선택')}</ActionButton></div>
           <div className="capture-pref-row capture-control-row"><label htmlFor="capture-png">{tr('스크린샷 처리')}</label>
             <Select id="capture-png" escapeClipping label={tr('스크린샷 처리')} value={settings.png} disabled={busy}
               options={[{value:'clipboard',label:tr('클립보드 복사')},{value:'file',label:tr('PNG 파일 저장')},{value:'both',label:tr('저장하고 복사')}]}
@@ -183,8 +182,8 @@ export function CapturePreferences({api,state,request,error,close}:PreferencesPr
         {(formError || error) && <p role="alert">{formError || error}</p>}
       </div>
       <footer className="glass-popup-footer">
-        <Dialog.Close asChild><button type="button" className="workrail-control" disabled={pending}>{tr('취소')}</button></Dialog.Close>
-        <button type="button" className="workrail-control workrail-primary" disabled={busy} onClick={() => void save()}>{tr('저장')}</button>
+        <Dialog.Close asChild><ActionButton className="workrail-control" disabled={pending}>{tr('취소')}</ActionButton></Dialog.Close>
+        <ActionButton variant="solid" className="workrail-control" disabled={busy} onClick={() => void save()}>{tr('저장')}</ActionButton>
       </footer>
     </Dialog.Content>
   </Dialog.Portal>

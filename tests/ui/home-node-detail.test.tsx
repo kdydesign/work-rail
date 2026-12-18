@@ -36,8 +36,11 @@ it.each([
   const view = render(<Dashboard date={date} end={end} />)
   const schedules = within(screen.getByRole('list', { name: '오늘의 일정' }))
   expect(schedules.getByRole('listitem')).toHaveTextContent('개인' + remaining)
+  expect(schedules.getByText('개인')).toHaveAttribute('data-badge', 'neutral')
+  expect(schedules.getByText(remaining)).toHaveAttribute('data-badge', date === end ? 'attention' : 'neutral')
   view.rerender(<Dashboard date={end} end={end} />)
   expect(schedules.getByRole('listitem')).toHaveTextContent('개인오늘 마감')
+  expect(schedules.getByText('오늘 마감')).toHaveAttribute('data-badge', 'attention')
 })
 
 it('retains the pre-operation inventory while the live stage, cancellation and log stay accessible', () => {
@@ -66,6 +69,8 @@ it('retains the pre-operation inventory while the live stage, cancellation and l
   expect(screen.getByRole('button', { name: 'PlanRail에서 전체 일정 보기' })).toBeEnabled()
   view.rerender(<Dashboard node={{ state: { ...initial, revision: 3, installedVersions: ['24.22.3'], activeVersion: '24.22.3' } }} />)
   expect(widget.getByText('사용 중')).toHaveAttribute('aria-current', 'true')
+  expect(widget.getByText('사용 중')).toHaveAttribute('data-badge', 'success')
+  expect(widget.getByText('사용 중').closest('button')).toBeNull()
   expect(widget.queryByText('22.16.0')).toBeNull()
   expect(widget.queryByRole('status')).toBeNull()
 })

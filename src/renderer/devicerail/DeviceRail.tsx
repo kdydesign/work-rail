@@ -1,3 +1,4 @@
+import { ActionButton } from '../components/ActionButton'
 import { tr } from '../../shared/locale'
 import { BellOff, Plus, RefreshCw, Terminal } from 'lucide-react'
 import { useRef, useState } from 'react'
@@ -67,8 +68,8 @@ function DeviceDetail({ device, rail, now, onOpenSsh, onManage }: {
     <section className="workrail-surface device-info planrail-scroll" aria-label={tr("서버 정보")}>
       <header className="device-detail-head">
         <ServerIdentity device={device} rail={rail}><h3>{device.name}</h3></ServerIdentity>
-        {onOpenSsh && <button type="button" className="workrail-control workrail-primary" disabled={openingSsh} onClick={() => void openSsh()}>
-          <Terminal size={15} aria-hidden="true"/>{tr("SSH 열기")}</button>}
+        {onOpenSsh && <ActionButton variant="soft" className="workrail-control" disabled={openingSsh} onClick={() => void openSsh()}>
+          <Terminal size={15} aria-hidden="true"/>{tr("SSH 열기")}</ActionButton>}
         <div className="device-detail-address">
           <p className="device-address">{sshTarget}</p>
           {device.location && <span className="device-sub">{device.location}</span>}
@@ -146,11 +147,11 @@ export function DeviceRail({ rail, onOpenSsh }: { rail: DeviceRailController; on
     <div className="device-workarea">
       <header className="device-toolbar"><h2>{tr("서버 목록")}</h2>
         <DeviceTransfer rail={rail} reportError={setError}/>
-        <button type="button" className="workrail-control" disabled={(!devices.length && !rail.error) || refreshing}
+        <ActionButton className="workrail-control" disabled={(!devices.length && !rail.error) || refreshing}
           onClick={() => { if (rail.error && !rail.ready) void rail.reload(); else void refresh() }}>
-          <RefreshCw size={14} aria-hidden="true"/>{refreshing ? tr("검사 중…") : tr("다시 검사")}</button>
-        <button ref={registerButton} type="button" className="workrail-control workrail-primary" disabled={!rail.ready} onClick={() => setAction({ kind: 'create' })}>
-          <Plus size={15} aria-hidden="true"/>{tr("장비 등록")}</button>
+          <RefreshCw size={14} aria-hidden="true"/>{refreshing ? tr("검사 중…") : tr("다시 검사")}</ActionButton>
+        <ActionButton variant="solid" ref={registerButton} className="workrail-control" disabled={!rail.ready} onClick={() => setAction({ kind: 'create' })}>
+          <Plus size={15} aria-hidden="true"/>{tr("장비 등록")}</ActionButton>
       </header>
       {(error || rail.error) && <p role="alert" className="device-error">{error || rail.error}</p>}
       {rail.favoriteError && <p role="alert" className="device-error">{rail.favoriteError}</p>}

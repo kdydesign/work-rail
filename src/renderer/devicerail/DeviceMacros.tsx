@@ -1,3 +1,5 @@
+import { ActionButton } from '../components/ActionButton'
+import { Badge } from '../components/Badge'
 import { tr } from '../../shared/locale'
 import { ChevronRight, Copy, KeyRound, Pencil, Play, Plus, Trash2, Unplug } from 'lucide-react'
 import { useLayoutEffect, useRef, useState, type FormEvent, type Ref } from 'react'
@@ -11,6 +13,12 @@ export const phaseLabels: Record<DeviceMacroRun['phase'], string> = {
   get input() { return tr("입력 대기") }, get 'debug-password'() { return tr("디버그 비밀번호 대기") },
   get succeeded() { return tr("성공") }, get failed() { return tr("실패") }, get uncertain() { return tr("결과 확인 필요") }, get cancelled() { return tr("취소됨") },
 }
+const phaseTones = {
+  connecting: 'neutral', running: 'neutral', cancelled: 'neutral',
+  'host-key': 'attention', login: 'attention', input: 'attention', 'debug-password': 'attention',
+  succeeded: 'success', failed: 'error', uncertain: 'attention',
+} as const
+
 function active(run: DeviceMacroRun) {
   return run.finishedAt === undefined
 }
@@ -48,10 +56,10 @@ function RunAuth({ rail, run }: { rail: DeviceRailController; run: DeviceMacroRu
     </>}
     {error && <p className="device-error" role="alert">{error}</p>}
     <div className="device-action-bar">
-      <button type="button" className="workrail-control" disabled={busy} onClick={e => { void respond(e, true) }}>{tr("취소")}</button>
-      <button type="submit" className="workrail-control workrail-primary" disabled={busy || (trust ? !run.fingerprint : !username.trim())}>
+      <ActionButton className="workrail-control" disabled={busy} onClick={e => { void respond(e, true) }}>{tr("취소")}</ActionButton>
+      <ActionButton variant="solid" type="submit" className="workrail-control" disabled={busy || (trust ? !run.fingerprint : !username.trim())}>
         {trust ? tr("지문 승인") : tr("로그인")}
-      </button>
+      </ActionButton>
     </div>
   </form>
 }
@@ -86,16 +94,16 @@ function ShellInput({ rail, run }: { rail: DeviceRailController; run: DeviceMacr
       spellCheck={false} maxLength={4096} value={value} onChange={event => setValue(event.target.value)}/></label>
     {error && <p className="device-error" role="alert">{error}</p>}
     <div className="device-action-bar">
-      <button type="submit" className="workrail-control workrail-primary" disabled={busy || !value || !run.inputToken}>
+      <ActionButton variant="solid" type="submit" className="workrail-control" disabled={busy || !value || !run.inputToken}>
         {secret ? tr("비밀번호 보내기") : tr("한 줄 보내기")}
-      </button>
-      {run.phase === 'input' && <button type="button" className="workrail-control" disabled={busy}
+      </ActionButton>
+      {run.phase === 'input' && <ActionButton className="workrail-control" disabled={busy}
         onClick={() => { setValue(''); setManualSecret(!manualSecret) }}>
         {manualSecret ? tr("일반 명령 입력") : tr("비밀번호 입력")}
-      </button>}
-      {!secret && run.canConfirmReady && <button type="button" className="workrail-control" disabled={busy}
-        onClick={() => void send('ready')}>{tr("셸 준비 확인")}</button>}
-      <button type="button" className="workrail-control" disabled={busy} onClick={() => void send('cancel')}>{tr("취소")}</button>
+      </ActionButton>}
+      {!secret && run.canConfirmReady && <ActionButton className="workrail-control" disabled={busy}
+        onClick={() => void send('ready')}>{tr("셸 준비 확인")}</ActionButton>}
+      <ActionButton className="workrail-control" disabled={busy} onClick={() => void send('cancel')}>{tr("취소")}</ActionButton>
     </div>
   </form>
 }
@@ -137,7 +145,7 @@ function RunResult({ run, initiallyExpanded, follow, inspect }: {
       <ChevronRight size={14} aria-hidden="true"/>
       <span className="sr-only">{run.macroName}</span>
       <span className="device-result-name">{tr("결과")}</span>
-      <span className="sharing-badge device-result-badge" data-phase={run.phase}>{phase}</span>
+      <Badge size="compact" tone={phaseTones[run.phase]} data-phase={run.phase}>{phase}</Badge>
       <DeviceTime at={run.finishedAt ?? run.startedAt}/>
     </summary>
     {expanded && <div className="device-result-body">
@@ -209,17 +217,17 @@ function MacroPanel({ device, rail, addButtonRef, edit, copy, copyNotice, remove
       return <li key={macro.id} className="device-macro-row workrail-order-row" {...order.row(index)}>
         {order.grip(index)}
         <span className="device-macro-name">{macro.name}{macro.requiresStartup && <small className="device-sub">{tr("시작 파일 다시 선택")}</small>}</span>
-        <button type="button" aria-label={tr("{0} 수정", macro.name)} title={tr("{0} 수정", macro.name)} className="device-icon-button"
-          disabled={savingFavorite} onClick={() => edit(macro)}><Pencil size={14} aria-hidden="true"/></button>
-        <button type="button" aria-label={tr("{0} 복제", macro.name)} className="device-icon-button"
+        <ActionButton size="compact" iconOnly aria-label={tr("{0} 수정", macro.name)} title={tr("{0} 수정", macro.name)} className="device-icon-button"
+          disabled={savingFavorite} onClick={() => edit(macro)}><Pencil size={14} aria-hidden="true"/></ActionButton>
+        <ActionButton size="compact" iconOnly aria-label={tr("{0} 복제", macro.name)} className="device-icon-button"
           title={hasTarget ? tr("{0} 복제", macro.name) : tr("매크로를 복제하려면 다른 서버를 먼저 등록하세요.")}
-          disabled={!hasTarget} onClick={() => copy(macro)}><Copy size={14} aria-hidden="true"/></button>
-        <button type="button" aria-label={tr("{0} 삭제", macro.name)} title={tr("{0} 삭제", macro.name)} className="device-icon-button"
-          disabled={savingFavorite} onClick={() => remove(macro)}><Trash2 size={14} aria-hidden="true"/></button>
-        <button type="button" className="workrail-control workrail-primary" aria-label={tr("{0} {1} 실행", device.name, macro.name)}
+          disabled={!hasTarget} onClick={() => copy(macro)}><Copy size={14} aria-hidden="true"/></ActionButton>
+        <ActionButton size="compact" iconOnly aria-label={tr("{0} 삭제", macro.name)} title={tr("{0} 삭제", macro.name)} className="device-icon-button"
+          disabled={savingFavorite} onClick={() => remove(macro)}><Trash2 size={14} aria-hidden="true"/></ActionButton>
+        <ActionButton variant="soft" size="compact" className="workrail-control" aria-label={tr("{0} {1} 실행", device.name, macro.name)}
           aria-disabled={sending || pending?.macroId === macro.id || undefined}
           tabIndex={sending || pending?.macroId === macro.id ? -1 : undefined}
-          disabled={Boolean(pending && pending.macroId !== macro.id) || macro.requiresStartup} onClick={() => void start(macro)}><Play size={12} aria-hidden="true"/>{tr("실행")}</button>
+          disabled={Boolean(pending && pending.macroId !== macro.id) || macro.requiresStartup} onClick={() => void start(macro)}><Play size={12} aria-hidden="true"/>{tr("실행")}</ActionButton>
         {pending?.macroId === macro.id && (pending.phase === 'host-key' || pending.phase === 'login') &&
           <RunAuth key={pending.id + pending.phase} rail={rail} run={pending}/>}
         {pending?.macroId === macro.id && (pending.phase === 'input' || pending.phase === 'debug-password') &&

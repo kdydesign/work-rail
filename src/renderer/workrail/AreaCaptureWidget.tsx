@@ -1,3 +1,5 @@
+import { ActionButton } from '../components/ActionButton'
+import { Badge } from '../components/Badge'
 import {useCallback, useEffect, useRef, useState} from 'react'
 import {Camera, FolderOpen, ScanLine, Settings2, Square} from 'lucide-react'
 import {Dialog} from 'radix-ui'
@@ -73,30 +75,30 @@ export function AreaCaptureWidget() {
       <HomeWidgetHeader className="workrail-widget-heading" heading={
         <h3 id="capture-widget-title"><ScanLine size={17} aria-hidden="true"/>{tr('영역 캡처')}</h3>}>
         <div className="capture-tools">
-          <button type="button" className="workrail-link" disabled={!state} aria-label={tr('저장 폴더 열기')}
-            title={tr('저장 폴더 열기')} onClick={() => api && void request(api.openFolder())}><FolderOpen size={16}/></button>
-          <Dialog.Trigger asChild><button type="button" className="workrail-link" disabled={!idle}
-            aria-label={tr('캡처 설정')} title={tr('캡처 설정')}><Settings2 size={16}/></button></Dialog.Trigger>
+          <ActionButton size="compact" iconOnly className="workrail-link" disabled={!state} aria-label={tr('저장 폴더 열기')}
+            title={tr('저장 폴더 열기')} onClick={() => api && void request(api.openFolder())}><FolderOpen size={16}/></ActionButton>
+          <Dialog.Trigger asChild><ActionButton size="compact" iconOnly className="workrail-link" disabled={!idle}
+            aria-label={tr('캡처 설정')} title={tr('캡처 설정')}><Settings2 size={16}/></ActionButton></Dialog.Trigger>
         </div>
       </HomeWidgetHeader>
       {api && state && settingsOpen && <CapturePreferences api={api} state={state} request={request} error={error} close={() => setSettingsOpen(false)}/>}
     </Dialog.Root>
-    {controls && <div className="capture-meta"><b>{controls.format.toUpperCase()}</b>
+    {controls && <div className="capture-meta"><Badge>{controls.format.toUpperCase()}</Badge>
       <span>{controls.preset === 'small' ? tr('작게') : tr('표준')}</span><span>{captureEstimate(controls)}</span></div>}
     {state && <CaptureStatus state={state}/>}
     {error && !settingsOpen && <div className="capture-result" role="alert">{error}</div>}
     <div className="capture-actions">
-      <button type="button" disabled={!idle && !recording} className="capture-record" title={controls?.recordShortcut}
+      <ActionButton variant="soft" size="large" tone="danger" disabled={!idle && !recording} className="capture-record" title={controls?.recordShortcut}
         onPointerEnter={() => prepareSelector('record')} onFocus={() => prepareSelector('record')}
         onClick={() => api && void request(api.dispatch('record'))}>
         {recording ? <Square aria-hidden="true" fill="currentColor"/> : <RecordIcon/>}
         <span>{recording ? tr('녹화 종료') : tr('영역 녹화')}</span>
-      </button>
-      <button type="button" disabled={!idle} className="capture-shot" title={controls?.screenshotShortcut}
+      </ActionButton>
+      <ActionButton variant="soft" size="large" disabled={!idle} className="capture-shot" title={controls?.screenshotShortcut}
         onPointerEnter={() => prepareSelector('screenshot')} onFocus={() => prepareSelector('screenshot')}
         onClick={() => api && void request(api.dispatch('screenshot'))}>
         <Camera aria-hidden="true"/><span>{tr('스크린샷')}</span>
-      </button>
+      </ActionButton>
     </div>
   </section>
 }

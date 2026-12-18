@@ -1,3 +1,4 @@
+import { ActionButton } from '../components/ActionButton'
 import { tr } from '../../shared/locale'
 import { Terminal } from 'lucide-react'
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -41,7 +42,7 @@ function ConsoleOutput({ rail }: { rail: DeviceRailController }) {
   return <section id="devicerail-console" aria-label="console">
     <div className="device-console-tools">
       {clearError && <span className="device-error" role="alert">{clearError}</span>}
-      <button type="button" disabled={clearing || !entries.length} onClick={() => void clear()}>Clear</button>
+      <ActionButton size="compact" disabled={clearing || !entries.length} onClick={() => void clear()}>Clear</ActionButton>
     </div>
     {error && <p className="device-error" role="alert">{tr("console을 읽을 수 없습니다.")}</p>}
     <pre className="pr-console-log" ref={log} tabIndex={0} role="region" aria-label={tr("console 로그")}

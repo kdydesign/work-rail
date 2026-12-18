@@ -87,7 +87,19 @@ test('approved material tokens distinguish selected dates and today in dark mode
   await p.getByRole('button',{name:'달력',exact:true}).click();
   const selected=p.locator('.calendar-dates>button[aria-pressed="true"]'),today=p.locator('.calendar-dates>button[aria-current="date"]');
   await expect(selected).toHaveCount(1);
-  if(await today.count())expect(await selected.evaluate(e=>getComputedStyle(e).backgroundColor)).not.toBe(await today.evaluate(e=>getComputedStyle(e).backgroundColor));
+  if(await today.count()){
+    await expect(today.locator('time')).not.toHaveCSS('box-shadow','none');
+    if(await today.getAttribute('aria-pressed')==='false')expect(await selected.evaluate(e=>getComputedStyle(e).backgroundColor)).not.toBe(await today.evaluate(e=>getComputedStyle(e).backgroundColor));
+  }
+  await date.click();
+  const picker=p.getByRole('group',{name:'선택 날짜 달력',exact:true});
+  const picked=picker.getByRole('button',{name:'2026-11-13',pressed:true});
+  for(const day of [picked,selected]){
+    await expect(day.locator('time')).toHaveCSS('background-color','rgb(105, 191, 180)');
+    await expect(day.locator('time')).toHaveCSS('color','rgb(11, 48, 47)');
+  }
+  await date.press('Escape');
+  await expect(picker).toHaveCount(0);
   await p.getByRole('button',{name:'간트',exact:true}).click();
  }
 });
@@ -138,7 +150,11 @@ test('confirmation keeps window chrome usable and survives hide and restore',asy
   await physicalClick('이전 크기로 복원');await expect.poll(()=>d.app.evaluate(()=>(globalThis as any).windowControlCalls.unmaximize)).toBe(1);await expect.poll(()=>d.app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows().find(w=>w.webContents.getURL().endsWith('/index.html'))!.isMaximized())).toBe(false);
  }
  await expect(confirmation).toBeVisible();await expect(confirmation.getByRole('button',{name:'취소',exact:true})).toBeFocused();
- await p.keyboard.press('Shift+Tab');await expect(p.getByRole('button',{name:'일정 삭제',exact:true})).toBeFocused();await p.keyboard.press('Tab');await expect(confirmation.getByRole('button',{name:'취소',exact:true})).toBeFocused();
+ const close=confirmation.getByRole('button',{name:/닫기$/})
+ await p.keyboard.press('Shift+Tab');await expect(close).toBeFocused();
+ await p.keyboard.press('Shift+Tab');await expect(confirmation.getByRole('button',{name:'일정 삭제',exact:true})).toBeFocused();
+ await p.keyboard.press('Tab');await expect(close).toBeFocused();
+ await p.keyboard.press('Tab');await expect(confirmation.getByRole('button',{name:'취소',exact:true})).toBeFocused();
  await confirmation.getByRole('button',{name:'취소',exact:true}).click();await expect(confirmation).toHaveCount(0);await expect(p.getByLabel('일정 이름',{exact:true})).toHaveValue('창 제어 중 보존');
  await p.getByRole('button',{name:'편집 닫기',exact:true}).click();await expect(confirmation).toHaveCount(0);await expect(p.getByRole('dialog')).toHaveCount(0);
 });

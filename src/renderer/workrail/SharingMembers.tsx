@@ -1,3 +1,4 @@
+import { Badge } from '../components/Badge'
 import { tr } from '../../shared/locale'
 import { useEffect, useRef, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
@@ -5,7 +6,29 @@ import { Popover } from 'radix-ui'
 import type { SharingState } from '../../shared/sharing'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../components/ui/tooltip'
 
-export const sharingRoles = { get personal() { return tr("개인 전용") }, get host() { return tr("호스트") }, get member() { return tr("멤버") } } as const
+const sharingRoles = { get personal() { return tr("개인 전용") }, get host() { return tr("호스트") }, get member() { return tr("멤버") } } as const
+
+export function SharingRoleBadge({ role }: { role?: SharingState['role'] }) {
+  return <Badge size="compact" tone={role === 'host' || role === 'member' ? 'role' : 'neutral'}>
+    {role ? sharingRoles[role] : tr("역할 확인 불가")}
+  </Badge>
+}
+
+export function SharingConnectionBadge({ sharing, description, footer }: {
+  sharing: SharingState | null
+  description: string
+  footer?: boolean
+}) {
+  const connected = sharing?.status === 'connected' && sharing.role !== 'personal'
+  const tone = connected ? 'success' : sharing?.status === 'pairing' ? 'attention'
+    : sharing?.status === 'error' || sharing?.status === 'revoked' ? 'error' : 'neutral'
+  const label = footer && connected ? tr("연결됨") : footer && sharing?.status === 'pairing' ? tr("승인 대기") : description
+  return <>
+    {label !== description && <span className="sharing-connection-description">{description}</span>}
+    <Badge size="compact" tone={tone} className="sharing-connection-label"
+      title={footer ? undefined : description} data-connected={connected}>{label}</Badge>
+  </>
+}
 
 export function connectedMembers(sharing: SharingState | null) {
   if (sharing?.role !== 'host' || sharing.status !== 'connected') return []
@@ -58,7 +81,7 @@ export function SharingMembers({ members, footer = false }: { members: Connected
       {members.slice(0, limit).map(member => <li key={member.id}>
         <MemberName name={member.name} />
         <MemberVersion version={member.version} footer={footer} />
-        {!footer && <span className="workrail-member-connected">{tr("연결됨")}</span>}
+        {!footer && <Badge tone="success" size="compact">{tr("연결됨")}</Badge>}
       </li>)}
     </ul>}
     {overflow > 0 && <Popover.Root>
@@ -69,7 +92,7 @@ export function SharingMembers({ members, footer = false }: { members: Connected
           align="end" sideOffset={6} collisionPadding={8}>
           <strong>{tr("연결된 참여자")}</strong>
           <ul>{members.map(member => <li key={member.id}>
-            <span>{member.name}</span><span>{versionLabel(member.version)}</span><span className="workrail-member-connected">{tr("연결됨")}</span>
+            <span>{member.name}</span><span>{versionLabel(member.version)}</span><Badge tone="success" size="compact">{tr("연결됨")}</Badge>
           </li>)}</ul>
           <Popover.Close type="button" className="workrail-control">{tr("닫기")}</Popover.Close>
         </Popover.Content>

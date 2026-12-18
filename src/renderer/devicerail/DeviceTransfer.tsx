@@ -1,3 +1,4 @@
+import { ActionButton } from '../components/ActionButton'
 import {Download, Upload} from 'lucide-react'
 import {useState} from 'react'
 import {tr} from '../../shared/locale'
@@ -17,12 +18,12 @@ export function DeviceTransfer({rail, reportError}:{rail:DeviceRailController; r
   },cause=>reportError(deviceError(cause)),rail.reload)
   return <>
     {result}
-    <button type="button" className="workrail-control" disabled={!api || !rail.ready || picking}
+    <ActionButton size="compact" className="workrail-control" disabled={!api || !rail.ready || picking}
       onClick={()=>{reportError(''); void pick()}}>
-      <Upload size={14} aria-hidden="true"/>{tr("JSON 가져오기")}</button>
-    <button type="button" className="workrail-control" disabled={!api || !devices.length || picking}
+      <Upload size={14} aria-hidden="true"/>{tr("JSON 가져오기")}</ActionButton>
+    <ActionButton size="compact" className="workrail-control" disabled={!api || !devices.length || picking}
       onClick={()=>{reportError(''); setExporting(true)}}>
-      <Download size={14} aria-hidden="true"/>{tr("JSON 내보내기")}</button>
+      <Download size={14} aria-hidden="true"/>{tr("JSON 내보내기")}</ActionButton>
     {exporting && api && <BackupExport title={tr("DeviceRail 전체 백업")}
       summary={tr("장비 {0}대와 매크로 {1}개를 암호화합니다.",devices.length,devices.reduce((sum,device)=>sum+device.macros.length,0))}
       details={tr("SSH 인증 정보와 시작 파일은 제외됩니다.")}

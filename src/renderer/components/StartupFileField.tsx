@@ -1,3 +1,4 @@
+import { ActionButton } from './ActionButton'
 import { tr } from '../../shared/locale'
 import { useId } from 'react'
 import './startup-file-field.css'
@@ -21,12 +22,12 @@ export function StartupFileField({fileName, missing = false, disabled, onPick, o
     <div className="startup-file-field" role="group" aria-label={tr("시작 파일")}>
       <span className="startup-file-label">{tr("시작 파일")} <small>{tr("(선택)")}</small></span>
       <span className="startup-file-name" id={nameId} title={fileName}>{fileName ?? tr("선택한 파일 없음")}</span>
-      <button type="button" className="workrail-control" aria-label={tr("시작 파일 가져오기")}
+      <ActionButton variant="soft" size="compact" className="workrail-control" aria-label={tr("시작 파일 가져오기")}
         title={tr("UTF-8 파일의 첫 두 줄에 # workrail-user: 아이디와 # workrail-password: 비밀번호를 적으세요. 셋째 줄부터는 기본 셸에서 사용할 명령을 한 줄에 하나씩 적으세요.")}
         aria-describedby={missing ? `${nameId} ${missingId}` : nameId}
-        disabled={disabled} onClick={onPick}>{tr("가져오기")}</button>
-      {(fileName || missing) && <button type="button" className="workrail-control" aria-label={tr("시작 파일 제거")}
-        disabled={disabled} onClick={onRemove}>×</button>}
+        disabled={disabled} onClick={onPick}>{tr("가져오기")}</ActionButton>
+      {(fileName || missing) && <ActionButton size="compact" iconOnly className="workrail-control" aria-label={tr("시작 파일 제거")}
+        disabled={disabled} onClick={onRemove}>×</ActionButton>}
       {missing && <small className="startup-file-missing" id={missingId}>{tr("시작 파일을 다시 선택하세요.")}</small>}
     </div>
     <div className="startup-file-guide">
