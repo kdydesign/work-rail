@@ -1,5 +1,7 @@
 # 진행 상태
 
+2026-12-21 **WorkRail 2.4.1 · PlanRail 자동 검사 수정.** [문서 반영 후 빌드](https://github.com/kdydesign/work-rail/actions/runs/50702128569)에서 Windows와 Ubuntu는 테스트 일정이 끝난 뒤 첫 화면에서 간트 막대를 찾지 못했다. Windows에서는 승인 취소 후 비활성화된 동기화 버튼을 누르다 대기 시간이 초과됐다. [검증 절차](../harness/validation.md)에 따라 일정 날짜를 먼저 선택하고, 승인 취소는 멤버의 상태와 버튼으로 확인한다. `926f480` 기반 작업 트리에서 Linux x64, Node 24.22.1로 관련 Electron 검사 8건, 타입 검사와 저장소 검사를 통과했다. 제품 코드와 버전은 유지했다.
+
 2026-12-21 **WorkRail 2.4.1 · 배포 검증.** 제품 커밋 [`c5b56a3`](https://github.com/kdydesign/work-rail/commit/c5b56a3cc35a1c1929d4e14dbf5aa1979b4939a9)에서 [Windows·Linux 검사와 설치본](https://github.com/kdydesign/work-rail/actions/runs/50250689176), [Apple Silicon 개발 DMG](https://github.com/kdydesign/work-rail/actions/runs/50250689277), [저장소 검사](https://github.com/kdydesign/work-rail/actions/runs/50250689352)가 통과했다. [릴리즈 파일 검증](https://github.com/kdydesign/work-rail/actions/runs/50701896526)에서 Windows 설치본과 LAN ZIP 안의 EXE가 일치했고, DMG와 ZIP의 체크섬 및 첨부 파일 네 개의 크기와 SHA-256을 확인했다. Mac 개발용 DMG에는 Apple 공증이 없다. [설치·사용 안내](../release/user-guide.md) · [릴리즈](https://github.com/kdydesign/work-rail/releases/tag/v2.4.1)
 
 2026-12-18 **WorkRail 2.4.1 · Home 목록과 서버 선택.** 변경 전 1850×1000 창에서 즐겨찾기 5개를 표시하면 DeviceRail은 26px, PostRail은 18px 넘쳐 하단 링크가 가려졌다. [기본 위젯](../design/shared-controls.md#home-위젯과-간트-차트)의 행과 여백을 조정해 항목 5개와 하단 링크를 함께 표시한다. 오늘의 일정은 6개부터 목록 안에서 스크롤하며 상한은 10개다. FileRail 서버 선택 목록은 버튼 너비와 별개로 이름에 맞춰 넓힌다.

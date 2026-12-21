@@ -77,13 +77,18 @@ test('portalled controls retain real editor focus and nested Escape at a short v
 });
 test('approved material tokens distinguish selected dates and today in dark mode',async({desktop:{page:p}})=>{
  for(const theme of ['dark']){
+  // Only bars intersecting the visible dates are rendered. Start inside the seeded schedule.
+  const date=p.getByLabel('선택 날짜',{exact:true});
+  await date.fill('2026-11-13');
+  await date.press('Enter');
   await expect(p.locator('.gantt-name small').first()).toHaveCSS('font-size','12px');
-  await expect(p.locator('.gantt-bar').first()).toHaveCSS('font-size','13px');
+  const bar=p.locator('.gantt-bar[data-bar="1"]');
+  await expect(bar).toBeVisible();
+  await expect(bar).toHaveCSS('font-size','13px');
   await expect(p.getByRole('button',{name:'간트 배율 100%로 초기화'})).toHaveCSS('font-size','12px');
 
   const expected='#f1f2f3';
   expect(await p.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--text').trim())).toBe(expected);
-  const date=p.getByLabel('선택 날짜',{exact:true});await date.fill('2026-11-13');await date.press('Enter');
   await p.getByRole('button',{name:'달력',exact:true}).click();
   const selected=p.locator('.calendar-dates>button[aria-pressed="true"]'),today=p.locator('.calendar-dates>button[aria-current="date"]');
   await expect(selected).toHaveCount(1);

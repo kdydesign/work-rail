@@ -128,7 +128,15 @@ test('two isolated Electron profiles pair over pinned TLS, share readonly source
   m=await settings(member);await capture(member,'dark-member-disconnected-settings');await m.getByRole('button',{name:'설정 닫기'}).click();await capture(member,'dark-member-before-disconnected-toolbar');m=await settings(member);await capture(member,'dark-member-before-disconnected-settings');
   await h.getByRole('button',{name:'공유 시작',exact:true}).click();await m.getByRole('button',{name:'연결',exact:true}).click();await expect.poll(async()=>(await sharingState(member)).status).toBe('connected');await m.getByRole('button',{name:'설정 닫기'}).click();
   await host.restart();await expect.poll(async()=>(await sharingState(host)).status).toBe('connected');await member.page.getByRole('button',{name:'수동 동기화',exact:true}).click();await expect(member.page.locator('.planrail-connection')).toHaveAttribute('data-connected','true');
-  h=await settings(host);await h.getByRole('tab',{name:'참여자 · 승인'}).click();await h.getByRole('button',{name:'승인 취소',exact:true}).click();await host.page.getByRole('alertdialog').getByRole('button',{name:'승인 취소',exact:true}).click();await member.page.getByRole('button',{name:'수동 동기화',exact:true}).click();await expect.poll(async()=>(await sharingState(member)).status).toBe('revoked');await expect.poll(async()=>(await snapshot(member)).schedules.filter(s=>s.sharing==='member').length).toBe(0);expect((await snapshot(member)).schedules[0].name).toBe('개인 일정');
+  h=await settings(host);
+  await h.getByRole('tab',{name:'참여자 · 승인'}).click();
+  await h.getByRole('button',{name:'승인 취소',exact:true}).click();
+  await host.page.getByRole('alertdialog').getByRole('button',{name:'승인 취소',exact:true}).click();
+  // The next automatic sync can revoke access before a manual click reaches the member.
+  await expect.poll(async()=>(await sharingState(member)).status).toBe('revoked');
+  await expect(member.page.getByRole('button',{name:'수동 동기화',exact:true})).toBeDisabled();
+  await expect.poll(async()=>(await snapshot(member)).schedules.filter(s=>s.sharing==='member').length).toBe(0);
+  expect((await snapshot(member)).schedules[0].name).toBe('개인 일정');
   await expect.poll(()=>member.app.evaluate(()=>(globalThis as any).changeMessages?.length??0)).toBe(1);
   expect(await member.app.evaluate(()=>(globalThis as any).changeMessages[0])).toEqual({title:'공유 변경 알림',body:'공유가 종료되었습니다.'});
   m=await settings(member);await m.getByRole('button',{name:'연결 해제',exact:true}).click();await member.page.getByRole('alertdialog').getByRole('button',{name:'연결 해제',exact:true}).click();await expect.poll(async()=>(await sharingState(member)).role).toBe('personal');expect(await snapshot(member)).toMatchObject({schedules:[{id:'1',name:'개인 일정'}]});
