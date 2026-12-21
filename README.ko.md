@@ -14,7 +14,7 @@
 <p align="center">
   <a href="https://github.com/kdydesign/work-rail/stargazers"><img src="docs/readme/badge-star.svg" alt="GitHub stars"></a>
   <a href="https://github.com/kdydesign/work-rail/releases"><img src="docs/readme/badge-platform.svg" alt="Windows 11 x64 · macOS arm64"></a>
-  <a href="package.json"><img src="docs/readme/badge-version.svg" alt="WorkRail 2.4.0"></a>
+  <a href="package.json"><img src="docs/readme/badge-version.svg" alt="WorkRail 2.4.1"></a>
   <a href="LICENSE"><img src="docs/readme/badge-license.svg" alt="Apache-2.0"></a>
   <a href="https://github.com/kdydesign/work-rail/actions/workflows/app.yml"><img src="https://github.com/kdydesign/work-rail/actions/workflows/app.yml/badge.svg?branch=main" alt="Application CI"></a>
 </p>
@@ -27,13 +27,13 @@
 
 | 메뉴 | 할 수 있는 일 |
 | --- | --- |
-| **Home** | **영역 캡처**에서 시연을 녹화하거나 스크린샷을 찍을 수 있습니다. 날짜 옆 **위젯 편집**에서 자주 보는 일정·요청·서버를 고르세요. 제목을 끌어 위치를 바꾸고 오른쪽 아래 모서리를 끌어 크기를 조절할 수 있습니다. |
-| **PlanRail** | 설계·개발·QA 일정을 간트와 달력으로 보고, 선택한 프로젝트를 승인된 팀원과 공유 |
-| **NodeRail** | Windows의 nvm-windows, WSL2의 nodenv, Apple Silicon의 nvm·nodenv로 Node.js 버전을 관리 |
-| **TermRail** | 열린 SSH 탭을 다른 터미널 가장자리로 끌어 두 세션을 나란히 보세요. 레이아웃을 저장하면 같은 서버 조합을 다시 열 수 있습니다. |
-| **PostRail** | REST 요청을 저장하고 환경별로 응답을 확인하거나, 회차별로 값을 바꿔 POST 반복 전송 |
-| **DeviceRail** | SSH와 HTTP(S)·TCP 서비스 상태 확인, 터미널 열기, 매크로 실행, 서버 순서 변경과 설정 복사 |
-| **FileRail** | 내 컴퓨터와 SFTP 서버 사이에서 파일·폴더를 복사하고 여러 서버 연결을 각각의 탭에서 관리 |
+| **Home** | 오늘 마감할 일정을 보고 즐겨찾는 요청을 실행하거나 서버 상태를 확인하세요. **영역 캡처**로 시연을 녹화하거나 스크린샷을 찍을 수 있습니다. |
+| **PlanRail** | 설계·개발·QA 일정을 간트와 달력으로 보고, 선택한 프로젝트를 승인된 팀원과 공유하세요. |
+| **NodeRail** | Windows의 nvm-windows, WSL2의 nodenv, Apple Silicon의 nvm·nodenv로 Node.js 버전을 관리하세요. |
+| **TermRail** | SSH 서버를 프로젝트별로 묶으세요. 열린 탭을 다른 터미널 가장자리로 끌어 두 세션을 나란히 보고 배치를 저장할 수 있습니다. |
+| **PostRail** | API 키를 보호하고 회차마다 다른 값으로 POST를 보내세요. 환경을 바꿔도 각 환경의 다음 번호를 기억합니다. |
+| **DeviceRail** | SSH와 HTTP(S)·TCP 서비스 상태를 확인하세요. 매크로를 다른 서버에 복제하고 자주 쓰는 명령을 맨 위로 옮길 수 있습니다. |
+| **FileRail** | SFTP로 파일과 폴더를 전송하세요. 파일 탐색기나 Finder에서 빌드 파일을 서버 폴더로 끌어 놓으면 바로 업로드됩니다. |
 
 <a id="install-windows"></a>
 
@@ -50,6 +50,14 @@
 2. 디스크 이미지(.dmg)를 열고 WorkRail을 **응용 프로그램** 폴더로 드래그한 뒤 실행하세요.
 
 이 Mac 빌드는 Apple 공증을 받지 않아 처음 실행할 때 macOS가 악성 소프트웨어 유무를 확인할 수 없다는 메시지를 표시할 수 있습니다. 공식 WorkRail 릴리즈에서 받은 파일이고 신뢰한다면, 앱 실행을 한 번 시도한 뒤 **시스템 설정 → 개인정보 보호 및 보안 → 그래도 열기**를 선택하세요. [Apple의 앱 실행 안내](https://support.apple.com/ko-kr/102445)
+
+## Home에서 빌드 파일 올리기
+
+1. **FileRail → 서버 추가**에서 서버 이름과 SFTP 접속 정보(호스트, 포트, 사용자 이름)를 입력하고 저장합니다.
+2. **Home → FileRail 서버**에서 저장한 서버를 선택합니다. 새 호스트 키를 승인하기 전에 관리자가 알려 준 지문과 일치하는지 확인하세요.
+3. 대상 폴더를 연 뒤 파일 탐색기나 Finder에서 파일을 끌어 목록에 놓으면 업로드가 시작됩니다.
+
+일정 옆에 서버를 두고 싶다면 날짜 옆 **위젯 편집**을 누르세요. 위젯 제목을 끌어 자리를 옮기고 오른쪽 아래 모서리를 끌어 크기를 조절할 수 있습니다. 배치는 이 PC에 저장됩니다.
 
 ## 두 가지 값으로 API 테스트하기
 

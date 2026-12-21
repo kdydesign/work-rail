@@ -14,7 +14,7 @@
 <p align="center">
   <a href="https://github.com/kdydesign/work-rail/stargazers"><img src="docs/readme/badge-star.svg" alt="GitHub stars"></a>
   <a href="https://github.com/kdydesign/work-rail/releases"><img src="docs/readme/badge-platform.svg" alt="Windows 11 x64 · macOS arm64"></a>
-  <a href="package.json"><img src="docs/readme/badge-version.svg" alt="WorkRail 2.4.0"></a>
+  <a href="package.json"><img src="docs/readme/badge-version.svg" alt="WorkRail 2.4.1"></a>
   <a href="LICENSE"><img src="docs/readme/badge-license.svg" alt="Apache-2.0"></a>
   <a href="https://github.com/kdydesign/work-rail/actions/workflows/app.yml"><img src="https://github.com/kdydesign/work-rail/actions/workflows/app.yml/badge.svg?branch=main" alt="Application CI"></a>
 </p>
@@ -27,13 +27,13 @@
 
 | メニュー | できること |
 | --- | --- |
-| **Home** | **範囲キャプチャ**で操作を録画したり、スクリーンショットを撮ったりできます。 日付の横の「ウィジェットを編集」で、よく使う予定やリクエスト、サーバーを選びます。タイトルをドラッグすると移動し、右下の角をドラッグするとサイズを変更できます。 |
+| **Home** | 今日が期限の予定を確認し、お気に入りのリクエストを実行したり、サーバーの状態を確認したりできます。**範囲キャプチャ**で操作の録画やスクリーンショットの撮影もできます。 |
 | **PlanRail** | 設計・開発・QA の日程をガントチャートやカレンダーで管理し、選んだプロジェクトを承認済みのメンバーと共有できます。 |
 | **NodeRail** | Windows の nvm-windows、WSL2 の nodenv、Apple Silicon の nvm・nodenv で Node.js を管理できます。 |
-| **TermRail** | 開いている SSH タブを別のターミナルの端にドラッグすると、2 つのセッションを並べて表示できます。レイアウトを保存すれば、同じサーバーの組み合わせを再び開けます。 |
-| **PostRail** | REST リクエストを保存し、環境を選んで応答を確認できます。POST を繰り返すときは送信ごとに値を変えられます。 |
-| **DeviceRail** | SSH と HTTP(S)・TCP サービスの状態を確認し、ターミナルを開いたりマクロを実行したりできます。サーバーの並べ替えや設定のコピーもできます。 |
-| **FileRail** | パソコンと SFTP サーバーの間でファイルやフォルダーをコピーし、サーバーごとの接続をタブで管理します。 |
+| **TermRail** | SSH サーバーをプロジェクト別にまとめられます。開いているタブを別のターミナルの端にドラッグすると、2 つのセッションを並べてレイアウトを保存できます。 |
+| **PostRail** | API キーを保護し、毎回異なる値で POST を送信できます。連番は環境ごとに記録されます。 |
+| **DeviceRail** | SSH と HTTP(S)・TCP サービスの状態を確認できます。マクロを別のサーバーに複製したり、よく使うコマンドを先頭に移動したりできます。 |
+| **FileRail** | SFTP でファイルやフォルダーを転送できます。エクスプローラーや Finder からサーバーのフォルダーにビルドファイルをドラッグすると、アップロードが始まります。 |
 
 <a id="install-windows"></a>
 
@@ -50,6 +50,14 @@
 2. ディスクイメージ（.dmg）を開き、WorkRail を「アプリケーション」フォルダにドラッグして起動します。
 
 この Mac 版は Apple の公証を受けていません。初回起動時に、悪意のあるソフトウェアが含まれていないことを確認できないと表示される場合があります。WorkRail の公式リリースから入手し、信頼できるファイルであることを確認したら、一度起動を試した後で「システム設定」→「プライバシーとセキュリティ」→「このまま開く」を選択してください。[Apple の案内](https://support.apple.com/ja-jp/102445)
+
+## Home からビルドファイルをアップロードする
+
+1. **FileRail → サーバーを追加** で SFTP サーバーの名前、ホスト、ポート、ユーザー名を入力して保存します。
+2. **Home → FileRail サーバー** で登録したサーバーを選びます。新しいホスト鍵を承認する前に、管理者から受け取ったフィンガープリントと一致することを確認してください。
+3. 転送先のフォルダーを開き、エクスプローラーまたは Finder からファイル一覧にファイルをドラッグすると、アップロードが始まります。
+
+サーバーを予定の横に配置するには、日付の横の「ウィジェットを編集」を選びます。タイトルをドラッグすると移動し、右下の角をドラッグするとサイズを変更できます。配置はこのパソコンに保存されます。
 
 ## 2 つの値で API をテストする
 

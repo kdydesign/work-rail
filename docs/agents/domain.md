@@ -5,6 +5,7 @@
 
 | 확인할 내용 | 기준과 읽을 문서 |
 | --- | --- |
+| Home 위젯 크기·목록과 FileRail 서버 선택 (2.4.1) | [사용자 화면](../release/user-guide.md#홈과-도구) · [공통 UI 기준](../design/shared-controls.md#home-위젯과-간트-차트) · [회귀 검사](../harness/validation.md#home과-작업-패널-편집-210) |
 | PostRail 비밀값과 PostRail·DeviceRail 백업 (2.4.0) | [저장·전송·복원 경계](../design/architecture.md#postrail-비밀값과-암호화-백업-240) · [요청과 환경 이전](../release/user-guide.md#postrail-요청과-환경을-json으로-옮기기) · [장비와 매크로 이전](../release/user-guide.md#등록-장비와-매크로를-옮기기) |
 | TermRail 서버 그룹·패널, PostRail 그룹·본문 도구, TermRail·FileRail 서버 복제와 DeviceRail 매크로 복제 (2.4.0) | [선택한 시안·복제 기준·검증 경로](../superpowers/plans/2026-12-14-workrail-240.md) |
 | PostRail 반복 횟수와 DeviceRail 서버 순서·복사 (2.3.0) | [저장과 실행 경계](../design/architecture.md#postrail-반복-요청과-devicerail-서버-목록-230) · [반복 POST 예시](../release/user-guide.md#postrail에서-반복-post-보내기) · [서버 설정 복사](../release/user-guide.md#서버-순서-바꾸기와-등록-설정-복사하기) |
@@ -57,6 +58,7 @@
 | 호스트 배포 기반 앱 업데이트 | [승인 설계](../design/lan-app-updates.md). Q1~Q20·문서 전체·구현 진행 승인. [0.8.0 구현·검증](../implementation/2026-11-11-lan-app-updates.md)에 구현과 실제 Windows 미검증 범위를 기록했다. 호스트 ZIP 등록·멤버 UPDATE·파일 검증·안전한 설치 인계 계약 |
 | 사내 프로젝트 공유·동기화 | [설계·검토](../design/lan-project-sharing.md). Q1~Q27·후속 참여자 권한·UI 위치 확정. 보안·상태·알림 계약 검토 보정 완료. 당시 트레이 상태 클릭 진입은0.8.8 설정 버튼으로 대체. 필터별 간트 기간 유지. 0.6.0 [구현·검증 기록](../implementation/2026-11-10-lan-sharing.md), 실제 Windows·사내망 인수는 별도 |
 | Windows 자동 실행·수동 설치 종료 | [0.8.1 확정 설계](../design/windows-login-startup.md)·[구현 및 검증](../implementation/2026-11-12-startup-and-install.md). 사용자별 로그인 실행, 구버전0.8.0에 한정한 수동 설치 강제 종료와 기존 UPDATE 보호를 구분 |
+| 버전 변경과 GitHub 릴리즈 | [제품 버전 점검표](../release/policy.md#제품-버전) · [태그와 설치 파일 검증](../release/policy.md#github-릴리즈-게시) |
 | 설치·사용·보존 정책 | [배포 정책](../release/policy.md), [사용 안내](../release/user-guide.md) |
 | 당시 실행 증거 | [구현 기록](../implementation/), [Windows 검증](../release/windows-validation.md), [단계 인수인계](../wayfinder/handoffs/)의 SHA·환경·한계 |
 | 문서 점검·개선 제안 | [하네스 재점검](../harness/review.md). 제안은 구현·승인 상태와 분리 |

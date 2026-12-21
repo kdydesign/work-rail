@@ -1,5 +1,7 @@
 # 진행 상태
 
+2026-12-21 **WorkRail 2.4.1 · 배포 검증.** 제품 커밋 [`c5b56a3`](https://github.com/kdydesign/work-rail/commit/c5b56a3cc35a1c1929d4e14dbf5aa1979b4939a9)에서 [Windows·Linux 검사와 설치본](https://github.com/kdydesign/work-rail/actions/runs/50250689176), [Apple Silicon 개발 DMG](https://github.com/kdydesign/work-rail/actions/runs/50250689277), [저장소 검사](https://github.com/kdydesign/work-rail/actions/runs/50250689352)가 통과했다. [릴리즈 파일 검증](https://github.com/kdydesign/work-rail/actions/runs/50701896526)에서 Windows 설치본과 LAN ZIP 안의 EXE가 일치했고, DMG와 ZIP의 체크섬 및 첨부 파일 네 개의 크기와 SHA-256을 확인했다. Mac 개발용 DMG에는 Apple 공증이 없다. [설치·사용 안내](../release/user-guide.md) · [릴리즈](https://github.com/kdydesign/work-rail/releases/tag/v2.4.1)
+
 2026-12-18 **WorkRail 2.4.1 · Home 목록과 서버 선택.** 변경 전 1850×1000 창에서 즐겨찾기 5개를 표시하면 DeviceRail은 26px, PostRail은 18px 넘쳐 하단 링크가 가려졌다. [기본 위젯](../design/shared-controls.md#home-위젯과-간트-차트)의 행과 여백을 조정해 항목 5개와 하단 링크를 함께 표시한다. 오늘의 일정은 6개부터 목록 안에서 스크롤하며 상한은 10개다. FileRail 서버 선택 목록은 버튼 너비와 별개로 이름에 맞춰 넓힌다.
 
 [Home 검사](../../tests/e2e/node-presentation.spec.ts)는 4개 언어, 580~1850px 창과 일정 2·5·6·10·11개를 다룬다. [FileRail 검사](../../tests/e2e/filerail.spec.ts)는 서버명 한 줄 표시, 긴 이름의 말줄임과 전체 이름, Esc로 닫을 때 초점과 버튼 크기를 확인한다.

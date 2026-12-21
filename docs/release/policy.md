@@ -2,7 +2,11 @@
 
 ## 제품 버전
 
-제품 변경을 배포 단위로 묶어 기능 추가는 minor, 호환되는 오류 수정은 patch, 기존 사용 방식과 호환되지 않는 변경은 major를 올린다. 같은 변경 묶음에는 가장 큰 변경의 기준을 한 번 적용한다. package.json과 package-lock.json의 제품 버전, 앱 내 릴리즈노트를 함께 갱신한다. 문서·시안만 검토하거나 같은 커밋을 다시 빌드할 때는 현재 버전을 사용한다.
+제품 변경을 배포 단위로 묶어 기능 추가는 minor, 호환되는 오류 수정은 patch, 기존 사용 방식과 호환되지 않는 변경은 major를 올린다. 같은 변경 묶음에는 가장 큰 변경의 기준을 한 번 적용한다. 문서·시안만 검토하거나 같은 커밋을 다시 빌드할 때는 현재 버전을 사용한다.
+
+- **앱** — [package.json](../../package.json)의 `version`, [package-lock.json](../../package-lock.json)의 최상위와 루트 패키지 버전, [도움말 이미지 목록](../../src/renderer/help/images/capture.json)의 최상위 `version`을 맞춘다. 과거 캡처의 버전과 출처는 보존한다.
+- **릴리즈 노트** — [한국어 원본](../../src/shared/release-content.ts)과 [영어·일본어·중국어 간체](../../src/renderer/release-notes/content/)의 메뉴와 항목 순서를 맞춘다. [버전 목록 검사](../../tests/unit/release-content.test.ts)와 [번역 검사](../../tests/unit/offline-content-locales.test.ts)를 실행한다.
+- **공개 문서** — [버전 배지](../readme/badge-version.svg)의 표시 문구와 접근성 이름, [영어](../../README.md)·[한국어](../../README.ko.md)·[일본어](../../README.ja.md)·[중국어 간체](../../README.zh-CN.md) README의 배지 대체 텍스트를 함께 확인한다. 설치와 사용 예시는 현재 화면에 맞춘다.
 
 ## 앱 내 릴리즈 노트 작성
 
@@ -11,10 +15,12 @@
 ## GitHub 릴리즈 게시
 
 1. 제품 커밋에서 `package.json`, `package-lock.json`, [앱 내 릴리즈 노트](../../src/shared/release-content.ts)의 버전을 확인한다. 해당 SHA의 [Application](../../.github/workflows/app.yml), [macOS arm64](../../.github/workflows/macos.yml), [저장소 검사](../../.github/workflows/harness.yml) 결과를 확인한다. 이후 문서만 바뀌었다면 기존 빌드의 소스 SHA를 태그 대상으로 유지할 수 있다.
-2. 기존 태그와 릴리즈를 먼저 확인한다. 새 버전은 `v<버전>` 태그와 `WorkRail <버전>` 제목으로 초안을 만든다. 변경된 메뉴별 사용법과 플랫폼별 설치 조건을 쓴다.
+2. 기존 태그와 공개·초안 릴리즈를 확인한다. 새 버전은 `v<버전>` 태그와 `WorkRail <버전>` 제목으로 검증한 제품 커밋을 지정해 초안을 만든다. 직전 공개 버전 이후 여러 버전이 쌓였으면 그 사이의 주요 변경도 포함한다. 메뉴별 사용법과 플랫폼별 설치 조건을 쓴다.
 3. 같은 SHA의 Actions 산출물에서 Windows x64 설치 EXE, Windows용 LAN 업데이트 ZIP, Apple Silicon용 DMG를 고른다. `UPDATE-TEST-ONLY`와 이전 버전 검증용 설치본은 제외한다. 개발용 DMG에는 Apple 공증이 없음을 명시한다.
 4. Actions 압축 파일의 SHA-256을 GitHub의 digest와 대조한다. LAN ZIP 안의 manifest에서 버전·플랫폼·소스 SHA와 설치 파일 해시를 확인하고, ZIP 안의 EXE와 개별 EXE가 같은지 비교한다. DMG와 LAN ZIP은 각각 빌드에서 제공한 체크섬으로 확인한다.
 5. 공개 파일명으로 세 파일의 `SHA256SUMS.txt`를 만들고 네 파일을 초안에 첨부한다. 초안의 대상 SHA, 파일명, 크기와 해시를 확인한 뒤 게시한다. 게시 후 태그가 가리키는 커밋과 공개 다운로드 목록을 다시 확인한다. 최신 버전을 배포했다면 [최신 릴리즈](https://github.com/kdydesign/work-rail/releases/latest)도 확인한다.
+
+Windows의 배포용 `*-update.zip`과 체크섬은 `WorkRail-Windows11-x64-unsigned-<SHA>` 산출물 안에 있다. GitHub가 Actions 다운로드용으로 묶은 바깥 ZIP과 구분한다. 검증한 내부 파일을 다시 압축하지 않고 `WorkRail-<버전>-LAN-UPDATE.zip`으로 이름만 바꿔 게시한다.
 
 ## Apple Silicon 패키지
 

@@ -14,7 +14,7 @@
 <p align="center">
   <a href="https://github.com/kdydesign/work-rail/stargazers"><img src="docs/readme/badge-star.svg" alt="GitHub stars"></a>
   <a href="https://github.com/kdydesign/work-rail/releases"><img src="docs/readme/badge-platform.svg" alt="Windows 11 x64 · macOS arm64"></a>
-  <a href="package.json"><img src="docs/readme/badge-version.svg" alt="WorkRail 2.4.0"></a>
+  <a href="package.json"><img src="docs/readme/badge-version.svg" alt="WorkRail 2.4.1"></a>
   <a href="LICENSE"><img src="docs/readme/badge-license.svg" alt="Apache-2.0"></a>
   <a href="https://github.com/kdydesign/work-rail/actions/workflows/app.yml"><img src="https://github.com/kdydesign/work-rail/actions/workflows/app.yml/badge.svg?branch=main" alt="Application CI"></a>
 </p>
@@ -27,13 +27,13 @@
 
 | 菜单 | 用途 |
 | --- | --- |
-| **Home** | 使用**区域捕获**录制操作过程或截取屏幕的一部分。 点击日期旁的“编辑小组件”，选择常用的日程、请求和服务器。拖动标题可移动小组件，拖动右下角可调整大小。 |
+| **Home** | 查看今天到期的日程，执行收藏的请求，检查服务器状态。使用**区域捕获**录制操作过程或截取屏幕的一部分。 |
 | **PlanRail** | 在甘特图和日历中安排设计、开发及测试，把选定的项目共享给已获批准的成员。 |
 | **NodeRail** | 通过 Windows 上的 nvm-windows、WSL2 中的 nodenv，或 Apple 芯片 Mac 上的 nvm 和 nodenv 管理 Node.js。 |
-| **TermRail** | 将打开的 SSH 标签页拖到另一终端的边缘，即可并排查看两个会话。保存布局后，可再次打开同一组服务器。 |
-| **PostRail** | 保存 REST 请求，选择环境并检查响应。重复发送 POST 时可为每次请求使用不同的值。 |
-| **DeviceRail** | 检查 SSH 和各项 HTTP(S) 或 TCP 服务的状态，打开终端或运行宏。可以拖动服务器调整顺序，也可以复制配置来注册另一台设备。 |
-| **FileRail** | 在本机和 SFTP 服务器之间复制文件或文件夹，在独立标签页中管理各个服务器连接。 |
+| **TermRail** | 按项目对 SSH 服务器分组。把打开的标签页拖到另一终端的边缘，即可并排查看两个会话并保存布局。 |
+| **PostRail** | 保护 API 密钥，使用不同的值重复发送 POST 请求。每个环境分别记录下一个序号。 |
+| **DeviceRail** | 检查 SSH 和 HTTP(S) 或 TCP 服务的状态。可以将宏复制到其他服务器，也可以把常用命令移到列表顶部。 |
+| **FileRail** | 通过 SFTP 传输文件和文件夹。将构建文件从文件资源管理器或 Finder 拖到服务器文件夹即可上传。 |
 
 <a id="install-windows"></a>
 
@@ -50,6 +50,14 @@
 2. 打开磁盘映像（.dmg），将 WorkRail 拖入“应用程序”文件夹，然后从该文件夹启动。
 
 此 Mac 版本尚未通过 Apple 公证。首次打开时，macOS 可能会提示无法检查 WorkRail 是否含有恶意软件。如果确认 DMG 来自 WorkRail 官方发布页且值得信任，请先尝试打开一次，然后前往**系统设置 → 隐私与安全性 → 仍要打开**。[Apple 的说明](https://support.apple.com/zh-cn/102445)
+
+## 从 Home 上传构建文件
+
+1. 在 **FileRail → 添加服务器** 中输入 SFTP 服务器名称、主机、端口和用户名，然后保存。
+2. 在 **Home → FileRail 服务器** 中选择已保存的服务器。接受新主机密钥前，请确认指纹与管理员提供的一致。
+3. 打开目标文件夹，将文件从文件资源管理器或 Finder 拖到文件列表中，即可开始上传。
+
+要将服务器放在日程旁边，请点击日期旁的“编辑小组件”。拖动标题可移动小组件，拖动右下角可调整大小。布局保存在本机。
 
 ## 用两个不同的值测试 API
 

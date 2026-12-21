@@ -14,7 +14,7 @@
 <p align="center">
   <a href="https://github.com/kdydesign/work-rail/stargazers"><img src="docs/readme/badge-star.svg" alt="GitHub stars"></a>
   <a href="https://github.com/kdydesign/work-rail/releases"><img src="docs/readme/badge-platform.svg" alt="Windows 11 x64 · macOS arm64"></a>
-  <a href="package.json"><img src="docs/readme/badge-version.svg" alt="WorkRail 2.4.0"></a>
+  <a href="package.json"><img src="docs/readme/badge-version.svg" alt="WorkRail 2.4.1"></a>
   <a href="LICENSE"><img src="docs/readme/badge-license.svg" alt="Apache-2.0"></a>
   <a href="https://github.com/kdydesign/work-rail/actions/workflows/app.yml"><img src="https://github.com/kdydesign/work-rail/actions/workflows/app.yml/badge.svg?branch=main" alt="Application CI"></a>
 </p>
@@ -27,13 +27,13 @@ Check today’s deadlines, open a terminal on a test server, send a saved API re
 
 | Menu | What you can do |
 | --- | --- |
-| **Home** | Use **Area capture** to record a demo or take a screenshot. Choose **Edit widgets** beside the date to keep your schedules, requests and servers in view. Drag a title to move a widget or its lower-right corner to resize it. |
+| **Home** | See what’s due today, run a favorite request and check a server before connecting. Use **Area capture** to record a demo or take a screenshot. |
 | **PlanRail** | Plan design, development and QA on a Gantt chart or calendar. Share selected projects with approved teammates. |
 | **NodeRail** | Manage Node.js with nvm-windows, nodenv in WSL2, or nvm and nodenv on Apple Silicon. |
-| **TermRail** | Drag an open SSH tab to the edge of another terminal to view both sessions side by side. Save the layout to reopen that group of servers. |
-| **PostRail** | Save REST requests, choose an environment and inspect responses. Repeat a POST with a different value on each run. |
-| **DeviceRail** | Check SSH and HTTP(S) or TCP services, then open a terminal or run a macro. Drag servers into your preferred order or copy a setup for another device. |
-| **FileRail** | Copy files and folders between your computer and an SFTP server. Keep each connection in its own tab. |
+| **TermRail** | Group SSH servers by project. Drag an open tab to the edge of another terminal to see both sessions side by side, then save the layout. |
+| **PostRail** | Save REST requests, protect API keys and test a POST with a different value on each run. Each environment keeps its own sequence numbers. |
+| **DeviceRail** | Check SSH and HTTP(S) or TCP services. Copy a macro to another server and arrange the commands you use most at the top. |
+| **FileRail** | Transfer files and folders over SFTP. Drag a build from File Explorer or Finder onto a remote folder to upload it. |
 
 <a id="install-windows"></a>
 
@@ -50,6 +50,14 @@ Check today’s deadlines, open a terminal on a test server, send a saved API re
 2. Open the disk image (.dmg), drag WorkRail into **Applications**, then launch it from there.
 
 This Mac build has not been notarized by Apple. On first launch, macOS may say it cannot check WorkRail for malicious software. If you downloaded the DMG from the official WorkRail release and trust it, try opening the app once, then go to **System Settings → Privacy & Security → Open Anyway**. [Apple’s guide to opening trusted apps](https://support.apple.com/en-us/102445)
+
+## Upload a build from Home
+
+1. In **FileRail → Add server**, give your SFTP server a name, enter the host, port and username, then save.
+2. Open **Home → FileRail server** and select the saved server. Check the host key fingerprint with your administrator before accepting a new key.
+3. Open the destination folder. Drag a file from File Explorer or Finder into the file list to start the upload.
+
+To keep your server next to your schedule, choose **Edit widgets** beside the date. Drag a widget by its title to move it or by its lower-right corner to resize it. Your layout is saved on this computer.
 
 ## Test an API with two different values
 

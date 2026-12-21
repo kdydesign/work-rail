@@ -31,6 +31,8 @@ Windows 명령은 [배포 정책](../release/policy.md)과 [Windows 검증 기�
 
 Home 위젯의 기본 폭, 작은 창에서의 배치와 키보드·마우스 편집은 [Home 화면 검사](../../tests/e2e/node-presentation.spec.ts)에서 확인한다. [터미널 세션 검사](../../tests/e2e/termrail-ssh.spec.ts)는 탭을 합친 뒤 기존 SSH 연결과 스크롤 기록, 양쪽 세션의 입력을 확인한다. [장비 매크로 검사](../../tests/e2e/devicerail-detail-scroll.spec.ts)는 출력이 계속될 때 매크로 패널 안에서만 스크롤되는지 검증한다. [FileRail 화면 검사](../../tests/ui/filerail.test.tsx)와 [Home의 파일 서버 검사](../../tests/ui/home-filerail.test.tsx)는 서버 삭제 중 표시, 부분 실패 이후 남은 항목과 재시도를 확인한다.
 
+[Home 목록 검사](../../tests/e2e/node-presentation.spec.ts)는 높이 256px의 기본 배치에서 다섯 행과 하단 링크가 보이는지 검사한다. 오늘의 일정은 2·5개일 때 스크롤이 없고 6·10개일 때 목록 안에서 마지막 행에 도달해야 한다. 11개를 등록하면 첫 10개까지 표시한다. [서버 선택 검사](../../tests/e2e/filerail.spec.ts)는 일반 서버명과 화면보다 긴 서버명 모두 한 줄인지, 긴 이름의 전체 문구가 제공되는지, Esc로 닫으면 버튼 크기와 초점이 유지되는지 확인한다.
+
 ## FileRail 전송과 메뉴 설정
 
 - `npm run test:unit -- filerail`은 일회성 로컬 폴더와 SFTP 서버에서 호스트 키 확인, 전송 중단, 파일 충돌과 폴더 병합을 검사한다. `npm run test:ui -- filerail menu-preferences`는 서버 등록, 경로 이동, 메뉴 순서 저장과 숨긴 경로 처리를 검사한다.
