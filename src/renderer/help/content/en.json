@@ -721,6 +721,10 @@
       {
         "title": "Paste in the target pane",
         "text": "Right-click the connected terminal or use the paste shortcut in that pane. Verify the pasted command before pressing Enter."
+      },
+      {
+        "title": "Backspace compatibility",
+        "text": "If vi cannot erase newly typed text, enable Send Backspace as Ctrl+H in Edit server and reconnect. If only older text is affected, check the editor’s backspace setting."
       }
     ]
   },
@@ -1472,6 +1476,10 @@
       {
         "title": "Disconnect from Home",
         "text": "Open the server list in the Home FileRail widget and choose the server to connect to. On Home, the FileRail server widget uses its own SSH connection. When you move through the file list with the keyboard, the current row is highlighted. The Disconnect link closes the connection immediately when idle. During a transfer, it waits for the current batch, including any file conflicts. While waiting, the widget stops accepting new drops and pastes. Your FileRail tabs keep their connections."
+      },
+      {
+        "title": "Set the next starting folder",
+        "text": "In a connected tab, pin the current folder next to Refresh. Set the local and remote folders separately. Clear the path in Edit server to reset it."
       }
     ]
   },
@@ -1512,6 +1520,24 @@
       {
         "title": "Move a tool",
         "text": "Drag a row or use the up and down buttons, then apply. Higher rows appear further left. Show all restores visibility and Default order restores the arrangement."
+      }
+    ]
+  },
+  "document-library": {
+    "title": "Read and save Markdown documents",
+    "intro": "Drop an .md or .markdown file onto DocRail or choose Open file. Previews are temporary.",
+    "steps": [
+      {
+        "title": "Save a local copy",
+        "text": "Choose Save or press Ctrl+S (⌘S). The copy stays on this computer independently of the original. Reopen a changed file to replace the copy or save another one."
+      },
+      {
+        "title": "Navigate a long document",
+        "text": "Hover over the lines to the left of the text and select a heading. Use Ctrl+F (⌘F) to search. Collapse the library to center the page."
+      },
+      {
+        "title": "Diagrams and code",
+        "text": "Choose View code on a Mermaid diagram to inspect or copy its source. External images and executable HTML are blocked."
       }
     ]
   }

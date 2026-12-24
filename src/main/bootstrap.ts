@@ -42,6 +42,7 @@ import { homedir } from 'node:os'
 import { SharingNetworkError } from './sharing/transport'
 import {createSharingService,type SharingTransport} from './sharing/service'
 import {registerPostRailIpc} from './postrail/ipc'
+import {registerDocRail} from './docrail'
 import {registerFileRailIpc} from './filerail/ipc'
 import {registerDeviceRailIpc} from './devicerail/ipc'
 import {registerSharingIpc} from './sharing/ipc'
@@ -218,6 +219,7 @@ export async function bootstrap(launch: DesktopLaunch, options: BootstrapOptions
   }
   const unregisterLocale = registerLocaleIpc(window, rendererUrl, language, () => installPending || appMutationBarrier.blocked(),
     () => { refreshCaptureTasks(); nodeMaintenance.updateLocale(); if (tray) updateSharingTray(tray, sharing?.getState()) })
+  const closeDocRail = registerDocRail(window, rendererUrl, profile, () => installPending || appMutationBarrier.blocked())
   const fileRailIpc = registerFileRailIpc(window, rendererUrl, profile, () => installPending || appMutationBarrier.blocked())
   const postRailIpc = registerPostRailIpc(window, rendererUrl, profile, () => installPending || appMutationBarrier.blocked(), options.postRailProtector)
   const termRailSsh = new TermRailSshService(join(profile, 'termrail-known-hosts.json'))
@@ -496,6 +498,7 @@ export async function bootstrap(launch: DesktopLaunch, options: BootstrapOptions
   app.on('window-all-closed', () => { if (exiting) app.quit() })
   async function finishShutdown(){
     unregisterLocale()
+    closeDocRail()
     fileRailIpc.dispose()
     deviceRailIpc.dispose()
     postRailIpc.dispose()

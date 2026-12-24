@@ -36,6 +36,7 @@ vi.mock('@xterm/xterm', () => ({
       done()
     }
     onData(listener: typeof emulator.input) { emulator.input = listener }
+    input(value:string) { emulator.input?.(value) }
     onBinary() {}
     onResize(listener: typeof emulator.resized) { emulator.resized = listener }
   },
@@ -287,4 +288,32 @@ it('uses Command to copy on macOS and leaves Control+C for the terminal', async 
   expect(fireEvent.keyDown(term,{key:'c',metaKey:true})).toBe(false)
   expect(copy).toHaveBeenCalledExactlyOnceWith('copy')
  } finally { platform.mockRestore(); Reflect.deleteProperty(document,'execCommand') }
+})
+
+it('polls on the window displaying the terminal even when the owner is hidden', async () => {
+  const child = document.createElement('iframe')
+  document.body.appendChild(child)
+  const clock = vi.spyOn(child.contentWindow!, 'setTimeout')
+  const cancel = vi.spyOn(child.contentWindow!, 'clearTimeout')
+  bridge(async () => frame('connected'))
+  const view = render(<TerminalPane sessionId="detached" onClose={vi.fn()} />, {container:child.contentDocument!.body})
+  await act(async () => {})
+  expect(clock).toHaveBeenCalledWith(expect.any(Function), 75)
+  const timer = clock.mock.results.at(-1)!.value
+  view.unmount()
+  expect(cancel).toHaveBeenCalledWith(timer)
+  child.remove()
+})
+
+it('handles compatible Backspace once without remapping Delete, Ctrl+H or composition', async () => {
+  const api = bridge(async () => frame('connected'))
+  const view = render(<TerminalPane sessionId="erase" backspaceCtrlH onClose={vi.fn()}/>)
+  await act(async () => {})
+  const host = view.container.querySelector('.xterm')!
+  expect(fireEvent.keyDown(host, {key:'Backspace'})).toBe(false)
+  for (const params of [{key:'Delete'}, {key:'h',ctrlKey:true},{key:'Backspace',isComposing:true}]) {
+    expect(fireEvent.keyDown(host, params)).toBe(true)
+  }
+  await act(async () => {})
+  expect(api.write).toHaveBeenCalledExactlyOnceWith('erase',new TextEncoder().encode('\b'))
 })

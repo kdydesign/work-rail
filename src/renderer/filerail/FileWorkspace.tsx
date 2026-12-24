@@ -66,8 +66,9 @@ export function NameDialog({edit, busy, close, apply}: {edit: Edit; busy: boolea
 }
 const localSide = {side:'local'} as const
 
-export function FileWorkspace({api, tab, visible, active, connect, serverPane, showServers = false, transferTools, footer}: {
+export function FileWorkspace({api, tab, savedProfile, onPinned, visible, active, connect, serverPane, showServers = false, transferTools, footer}: {
   api: FileRailApi; footer?: HTMLElement | null; transferTools: HTMLDivElement | null; visible:boolean; active:boolean
+  savedProfile?: FileRailProfile; onPinned?(profile:FileRailProfile):void
   tab?: ServerTab; connect?(): void; serverPane?: React.ReactNode; showServers?: boolean
 }) {
   const workspaceId = tab?.id ?? 'local'
@@ -144,7 +145,27 @@ export function FileWorkspace({api, tab, visible, active, connect, serverPane, s
       setBusy(false)
     }
   }
+  const canPin = connected && !showServers && savedProfile && tab.profile.host === savedProfile.host &&
+    tab.profile.port === savedProfile.port && tab.profile.username === savedProfile.username
+  async function pin(explorer: Explorer) {
+    if (!canPin || !tab || !explorer.listing || working.current) return
+    working.current = true
+    setBusy(true)
+    try {
+      const side = explorer.side.side
+      const updated = await api.pinStart(tab.id,side,explorer.listing.path)
+      onPinned?.(updated)
+      setNotice(side === 'local' ? tr('내 컴퓨터 시작 폴더를 지정했습니다.') : tr('서버 시작 폴더를 지정했습니다.'))
+    } catch (error) {
+      setNotice(errorMessage(error))
+    } finally {
+      setBusy(false)
+      working.current = false
+    }
+  }
   const pane = (explorer: Explorer, label: string, placeholder?: React.ReactNode) => <ExplorerPane explorer={explorer} title={label}
+    startFolder={canPin ? explorer.side.side === 'local' ? savedProfile.localStart : savedProfile.remoteStart : undefined}
+    pinStart={canPin ? () => void pin(explorer) : undefined}
     startDrag={canDrag ? (event, name) => drop.start(event,explorer,name) : undefined}
     placeholder={placeholder} active={active && visible && (!showServers || explorer.side.side === 'local')} busy={busy} edit={kind => startEdit(kind,explorer)} copy={() => void transfer(explorer)}
     paste={() => void transfer(undefined,explorer)} focus={() => setFocused(explorer.side.side)}/>

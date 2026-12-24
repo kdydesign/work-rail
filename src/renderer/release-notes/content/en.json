@@ -1,4 +1,19 @@
 {
+  "2.5.0": {
+    "summary": "DocRail, SSH input and SFTP starting folders",
+    "menus": {
+      "termrail": [
+        "Detached terminals now refresh promptly when the main window is hidden.",
+        "You can send Backspace as Ctrl+H for individual servers."
+      ],
+      "filerail": [
+        "Pin a starting folder for each server on either side of the browser."
+      ],
+      "docrail": [
+        "Read Markdown and Mermaid diagrams offline and save selected documents on this computer."
+      ]
+    }
+  },
   "2.4.1": {
     "summary": "Home widget lists and FileRail server names",
     "menus": {

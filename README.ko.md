@@ -14,7 +14,7 @@
 <p align="center">
   <a href="https://github.com/kdydesign/work-rail/stargazers"><img src="docs/readme/badge-star.svg" alt="GitHub stars"></a>
   <a href="https://github.com/kdydesign/work-rail/releases"><img src="docs/readme/badge-platform.svg" alt="Windows 11 x64 · macOS arm64"></a>
-  <a href="package.json"><img src="docs/readme/badge-version.svg" alt="WorkRail 2.4.1"></a>
+  <a href="package.json"><img src="docs/readme/badge-version.svg" alt="WorkRail 2.5.0"></a>
   <a href="LICENSE"><img src="docs/readme/badge-license.svg" alt="Apache-2.0"></a>
   <a href="https://github.com/kdydesign/work-rail/actions/workflows/app.yml"><img src="https://github.com/kdydesign/work-rail/actions/workflows/app.yml/badge.svg?branch=main" alt="Application CI"></a>
 </p>
@@ -34,6 +34,7 @@
 | **PostRail** | API 키를 보호하고 회차마다 다른 값으로 POST를 보내세요. 환경을 바꿔도 각 환경의 다음 번호를 기억합니다. |
 | **DeviceRail** | SSH와 HTTP(S)·TCP 서비스 상태를 확인하세요. 매크로를 다른 서버에 복제하고 자주 쓰는 명령을 맨 위로 옮길 수 있습니다. |
 | **FileRail** | SFTP로 파일과 폴더를 전송하세요. 파일 탐색기나 Finder에서 빌드 파일을 서버 폴더로 끌어 놓으면 바로 업로드됩니다. |
+| **DocRail** | Markdown 파일을 끌어 놓고 목차와 Mermaid 흐름도로 설계서를 읽으세요. 필요한 문서만 이 PC에 저장하고 읽던 곳부터 이어 볼 수 있습니다. |
 
 <a id="install-windows"></a>
 

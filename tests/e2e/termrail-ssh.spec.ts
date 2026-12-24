@@ -175,7 +175,8 @@ test('copies Korean scrollback and pastes it once into the clicked local or deta
     server.listen(0, '127.0.0.1')
     await once(server, 'listening')
     await page.evaluate(port => {
-      const profiles = ['left', 'right'].map(name => ({name, id:name, host:'127.0.0.1', port}))
+      const profiles = ['left', 'right'].map(name => ({name, id:name, host:'127.0.0.1', port,
+        ...(name === 'right' ? {backspaceCtrlH:true} : {})}))
       localStorage.setItem('workrail.termrail.v1', JSON.stringify({profiles, layouts:[]}))
     }, (server.address() as AddressInfo).port)
     await page.getByRole('navigation', {name:'WorkRail 도구'}).getByRole('button', {name:'TermRail'}).click()
@@ -224,6 +225,9 @@ test('copies Korean scrollback and pastes it once into the clicked local or deta
     await expect.poll(() => input('right')).toBe(bracketed)
     await child.keyboard.press('Control+v')
     await expect.poll(() => input('right')).toBe(bracketed.repeat(2))
+    await child.keyboard.press('Backspace')
+    await child.keyboard.press('Delete')
+    await expect.poll(() => input('right')).toBe(bracketed.repeat(2) + '\b\x1b[3~')
     expect(input('left')).toBe('\x03' + bracketed)
 
     await child.close()
@@ -240,6 +244,9 @@ test('copies Korean scrollback and pastes it once into the clicked local or deta
       await leaves.nth(index).locator('.xterm-helper-textarea').focus()
       await page.keyboard.insertText('after-' + user)
       await expect.poll(() => input(user)).toMatch(new RegExp('after-' + user + '$'))
+      const before = input(user)
+      await page.keyboard.press('Backspace')
+      await expect.poll(() => input(user)).toBe(before + (user === 'right' ? '\b' : '\x7f'))
     }
     expect(connections.size).toBe(2)
     await leaves.first().locator('.xterm-helper-textarea').focus()

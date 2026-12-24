@@ -752,3 +752,42 @@ test('keeps Home server options on one line without resizing the picker',async({
     expect(await bounds(picker)).toEqual(before)
   }
 })
+
+test('pins browsed local and remote folders without losing selection or changing the other side',async({desktop})=>{
+  const {page,profile}=desktop
+  const local=join(profile,'workspace'),remote=join(profile,'staging')
+  await mkdir(join(local,'dist'),{recursive:true})
+  await mkdir(join(remote,'release'),{recursive:true})
+  await writeFile(join(local,'dist','index.html'),'example')
+  await writeFile(join(remote,'release','build.txt'),'example')
+  const server=await startFileRailServer(remote)
+  try{
+    await openFileRail(desktop,server)
+    await addServer(desktop,server,'QA',local)
+    const left=page.getByRole('region',{name:'내 컴퓨터',exact:true})
+    const right=page.getByRole('region',{name:'QA',exact:true})
+    await left.locator('[role=option][data-name="dist"]').dblclick()
+    const item=left.locator('[role=option][data-name="index.html"]')
+    await item.click()
+    await left.getByRole('button',{name:'현재 폴더를 내 컴퓨터 시작 폴더로 지정'}).click()
+    await expect(left.getByRole('button',{name:'현재 내 컴퓨터 시작 폴더'})).toBeVisible()
+    await expect(item).toHaveAttribute('aria-selected','true')
+    await right.locator('[role=option][data-name="release"]').dblclick()
+    await right.getByRole('button',{name:'현재 폴더를 서버 시작 폴더로 지정'}).click()
+    await expect(right.getByRole('button',{name:'현재 서버 시작 폴더'})).toBeVisible()
+    const [saved]=await page.evaluate(()=>window.fileRail!.profiles())
+    expect(saved.localStart).toBe(await realpath(join(local,'dist')))
+    expect(saved.remoteStart).toBe('/release')
+    await expect(item).toHaveAttribute('aria-selected','true')
+    await expect(right.locator('[data-name="build.txt"]')).toBeVisible()
+    await desktop.restart()
+    await openFileRail(desktop,server)
+    const next=desktop.page
+    await next.getByRole('listitem').filter({hasText:'QA'}).getByRole('button',{name:'연결',exact:true}).click()
+    const login=next.getByRole('dialog',{name:'서버 연결'})
+    await login.getByLabel('비밀번호').fill(server.password)
+    await login.getByRole('button',{name:'연결',exact:true}).click()
+    await expect(next.getByRole('region',{name:'QA',exact:true}).locator('[data-name="build.txt"]')).toBeVisible()
+    await expect(next.getByRole('region',{name:'내 컴퓨터',exact:true}).locator('[data-name="index.html"]')).toBeVisible()
+  } finally {await server.stop()}
+})

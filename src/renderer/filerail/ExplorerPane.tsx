@@ -1,7 +1,7 @@
 import { ActionButton } from '../components/ActionButton'
 import {createPortal} from 'react-dom'
 import {useRef, useState, type DragEvent, type KeyboardEvent, type MouseEvent, type ReactNode} from 'react'
-import {ArrowUp, ClipboardPaste, Copy, FilePlus, FolderPlus, HardDrive, Home, Laptop, Pencil, RefreshCw, Server, Trash2, type LucideIcon} from 'lucide-react'
+import {ArrowUp, ClipboardPaste, Copy, FilePlus, FolderPlus, HardDrive, Home, Laptop, Pencil, Pin, RefreshCw, Server, Trash2, type LucideIcon} from 'lucide-react'
 import {formatLocaleDate, getLocale, tr} from '../../shared/locale'
 import {renameAction} from '../../shared/locales/filerail-dialogs'
 import {Tooltip, TooltipContent, TooltipTrigger} from '../components/ui/tooltip'
@@ -14,8 +14,8 @@ import {FolderTree} from './FolderTree'
 import {FileEntryIcon} from './FileEntryIcon'
 
 export type Operation = 'file' | 'directory' | 'rename' | 'delete'
-export function FileTool({icon: Icon, label, run, disabled = false}: {icon: LucideIcon; label: string; run(): void; disabled?: boolean}) {
-  return <Tooltip><TooltipTrigger asChild><ActionButton size="compact" iconOnly className="fr-tool" aria-label={label} disabled={disabled} onClick={run}>
+export function FileTool({icon: Icon, label, run, pinned, disabled = false}: {pinned?:boolean; icon: LucideIcon; label: string; run(): void; disabled?: boolean}) {
+  return <Tooltip><TooltipTrigger asChild><ActionButton size="compact" iconOnly className="fr-tool" data-pinned={pinned || undefined} aria-label={label} disabled={disabled} onClick={run}>
     <Icon aria-hidden="true"/>
   </ActionButton></TooltipTrigger><TooltipContent side="bottom" className="app-tooltip">{label}</TooltipContent></Tooltip>
 }
@@ -30,7 +30,8 @@ function modifiedDate(value: number | null) {
   return formatLocaleDate(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'})
 }
 
-export function ExplorerPane({explorer, title, placeholder, edit, copy, paste, busy, focus, active, startDrag, compact = false}: {
+export function ExplorerPane({explorer, title, startFolder, pinStart, placeholder, edit, copy, paste, busy, focus, active, startDrag, compact = false}: {
+  startFolder?: string; pinStart?():void
   compact?: boolean; explorer: Explorer; title: string; placeholder?: ReactNode; edit(kind: Operation): void
   startDrag?: (event: DragEvent, name: string) => void
   copy(): void; paste(): void; busy: boolean; focus(): void; active: boolean
@@ -41,6 +42,10 @@ export function ExplorerPane({explorer, title, placeholder, edit, copy, paste, b
   const listbox = useRef<HTMLDivElement>(null)
   const entries = listing?.entries ?? []
   const disabled = !listing || busy || loading
+  const pinned = !!listing && startFolder === listing.path
+  const pinLabel = side.side === 'local'
+    ? pinned ? tr('현재 내 컴퓨터 시작 폴더') : tr('현재 폴더를 내 컴퓨터 시작 폴더로 지정')
+    : pinned ? tr('현재 서버 시작 폴더') : tr('현재 폴더를 서버 시작 폴더로 지정')
   function selectEntry(name: string, event: MouseEvent | KeyboardEvent) {
     if (event.shiftKey && entries.some(entry => entry.name === anchor.current)) {
       const start = entries.findIndex(entry => entry.name === anchor.current)
@@ -84,6 +89,8 @@ export function ExplorerPane({explorer, title, placeholder, edit, copy, paste, b
         <FileTool icon={HardDrive} label={tr("루트 폴더")} disabled={disabled} run={() => void load(listing!.root)}/>
         <FileTool icon={ArrowUp} label={tr("상위 폴더")} disabled={disabled || listing?.parent === listing?.path} run={() => void load(listing!.parent)}/>
         <FileTool icon={RefreshCw} label={tr("새로고침")} disabled={!!placeholder || loading || busy} run={() => void load(listing?.path)}/>
+        <FileTool icon={Pin} label={pinLabel} pinned={pinned} disabled={disabled || !pinStart || !!explorer.error}
+          run={() => { if (!pinned) pinStart?.() }}/>
         <FileTool icon={FolderPlus} label={tr("새 폴더")} disabled={disabled} run={() => edit('directory')}/>
         <FileTool icon={FilePlus} label={tr("새 파일")} disabled={disabled} run={() => edit('file')}/>
       </div>

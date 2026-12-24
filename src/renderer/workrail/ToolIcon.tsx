@@ -4,6 +4,7 @@ const paths: Record<WorkRailTool, string> = {
   home: 'M3 10.5 12 3l9 7.5v10H15v-6h-6v6H3z',
   planrail: 'M3.5 3.5v17M7 6h8M10 12h8M13 18h8',
   termrail: 'M3 4h18v16H3z M6 8l3 3-3 3 M12 15h5',
+  docrail: 'M12 6c-3-2-6-2-10-2v15c4 0 7 0 10 2 3-2 6-2 10-2V4c-4 0-7 0-10 2v15',
   filerail: 'M9 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4l3 3h9a2 2 0 0 1 2 2v1 M12 10v4h4 M12 14l1.5-1.6a5 5 0 0 1 8 1.5 M22 22v-4h-4 M22 18l-1.5 1.6a5 5 0 0 1-8-1.5',
   devicerail: 'M3 3h18v7H3z M3 14h18v7H3z M6 6.5h1m3 0h1 M6 17.5h1m3 0h1',
   postrail: 'M3 7h16m-5-4 5 4-5 4M21 17H5m5-4-5 4 5 4',

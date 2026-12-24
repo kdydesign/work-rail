@@ -70,6 +70,7 @@ import "./components/choice-controls.css";
 import "./components/tabs-calendar.css";
 const HomeFileRail = lazy(() => import('./filerail/HomeFileRail'))
 const FileRailConflicts = lazy(() => import('./filerail/FileRailConflicts'))
+const DocRail = lazy(() => import('./docrail/DocRail'))
 const FileRail = lazy(() => import('./filerail/FileRail'))
 const DeviceRail = lazy(() => import('./devicerail/DeviceRail').then(({DeviceRail}) => ({default:DeviceRail})))
 const PostRail = lazy(() => import('./postrail/PostRail').then(({PostRail}) => ({default:PostRail})))
@@ -111,6 +112,7 @@ export function App({
   const postrail = usePostRail((tool === 'home' && postVisible) || openedPostRail);
   const [fileWidgetEdit, setFileWidgetEdit] = useState<HomeWidgetEdit | null>(null);
   const [fileWidgetHost, setFileWidgetHost] = useState<HTMLDivElement | null>();
+  const [openedDocRail, setOpenedDocRail] = useState(tool === 'docrail');
   const [openedFileRail, setOpenedFileRail] = useState(tool === 'filerail');
   const [openedTermRail, setOpenedTermRail] = useState(tool === 'termrail');
   const [runtimeVersion, setRuntimeVersion] = useState<string>();
@@ -214,6 +216,7 @@ export function App({
     || settingsVisible || !!quickReminder || !!confirmation || dayModalOpen;
   const selectTool = (next: WorkRailTool) => {
     if (dockBlocked || !visible(next)) return;
+    if (next === 'docrail') setOpenedDocRail(true);
     if (next === 'filerail') setOpenedFileRail(true);
     if (next === 'postrail') setOpenedPostRail(true);
     if (next === 'termrail') setOpenedTermRail(true);
@@ -888,6 +891,9 @@ export function App({
       </Suspense>}
       {tool === 'devicerail' && <Suspense fallback={<div className="workrail-tool-progress" role="progressbar" aria-label={tr("DeviceRail 여는 중…")}/>}>
         <DeviceRail rail={deviceRail} onOpenSsh={sshVisible ? openDeviceSsh : undefined}/>
+      </Suspense>}
+      {openedDocRail && <Suspense fallback={tool === 'docrail' ? <div className="workrail-tool-progress" role="progressbar" aria-label="DocRail"/> : null}>
+        <DocRail active={tool === 'docrail'}/>
       </Suspense>}
       {openedFileRail && <div className="workrail-file-seat" hidden={tool !== 'filerail'} inert={tool !== 'filerail'}>
         <Suspense fallback={<div className="workrail-tool-progress" role="progressbar" aria-label={tr('FileRail 여는 중…')}/>}><FileRail active={tool === 'filerail'} sharedConflicts/></Suspense>

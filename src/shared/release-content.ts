@@ -13,6 +13,34 @@ export interface ReleaseNote {
 
 export const releaseNotes: ReleaseNote[] = [
   {
+    "version": "2.5.0",
+    "summary": "DocRail 문서함과 SSH 입력, SFTP 시작 폴더 개선",
+    "menus": {
+      "termrail": [
+        {
+          "type": "Perf",
+          "text": "원래 창을 숨겼을 때 별도 창의 터미널 출력이 늦어지는 현상을 개선했습니다."
+        },
+        {
+          "type": "Feat",
+          "text": "서버별로 Backspace를 Ctrl+H로 보낼 수 있습니다."
+        }
+      ],
+      "filerail": [
+        {
+          "type": "Feat",
+          "text": "양쪽 패널에서 핀을 눌러 서버별로 시작 폴더를 지정할 수 있습니다."
+        }
+      ],
+      "docrail": [
+        {
+          "type": "Feat",
+          "text": "Markdown 설계서와 Mermaid 도표를 오프라인으로 읽고 필요한 문서만 이 PC에 저장할 수 있습니다."
+        }
+      ]
+    }
+  },
+  {
     version: '2.4.1',
     summary: 'Home 위젯의 목록과 FileRail 서버 이름 표시 개선',
     menus: {

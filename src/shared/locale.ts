@@ -1,3 +1,4 @@
+import docRail from './locales/docrail'
 import secretUI from './locales/secret-ui'
 import backupCrypto from './locales/backup-crypto'
 import backupUI from './locales/backup-ui'
@@ -21,7 +22,7 @@ import fileRailAddress from './locales/filerail-address'
 import fileRailService from './locales/filerail-service'
 
 type Catalog = Readonly<Record<string, readonly [string, string, string]>>
-const catalogs: Catalog[] = [language, secondary, nodeMac, notices, layout, forms, common, fileRail, fileRailService, fileRailAddress, postRailSecurity, workspaceTools, deviceMacroCopyMessages, areaCapture, postRailGroups, postRailRepeat, postRailCount, backupCrypto, backupUI, secretUI]
+const catalogs: Catalog[] = [language, secondary, nodeMac, notices, layout, forms, common, fileRail, fileRailService, fileRailAddress, postRailSecurity, workspaceTools, deviceMacroCopyMessages, areaCapture, postRailGroups, postRailRepeat, postRailCount, backupCrypto, backupUI, secretUI, docRail]
 const positions = {en: 0, ja: 1, 'zh-CN': 2} as const
 let locale: AppLocale = 'ko'
 

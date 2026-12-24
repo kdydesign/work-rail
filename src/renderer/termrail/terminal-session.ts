@@ -20,7 +20,9 @@ class SessionTerminal {
   private disposed = false
   private bridgeFailed = false
   private cursor = 0
-  private timer?: ReturnType<typeof setTimeout>
+  private owner?: Window
+  private reading = false
+  private timer?: number
   private writes: Promise<void> = Promise.resolve()
   private listener?: (status: TerminalStatus, truncated: boolean) => void
   private size?: {cols: number; rows: number}
@@ -65,11 +67,14 @@ class SessionTerminal {
     appearance.observe(doc.documentElement, {attributes:true, attributeFilter:['data-theme']})
     measure()
     update(this.status, this.truncated)
-    if (!this.observed) {
-      this.observed = true
-      void this.read()
-    }
+    this.observed = true
+    // A portal keeps the original JS realm, which may now be throttled in the tray.
+    // Only the displaying window owns the next poll. An in-flight read follows it.
+    this.owner = doc.defaultView ?? window
+    void this.read()
     return () => {
+      this.cancelPoll()
+      this.owner = undefined
       this.listener = undefined
       releaseClipboard()
       observer.disconnect()
@@ -99,10 +104,19 @@ class SessionTerminal {
     this.term.options.disableStdin = true
     this.status = {...this.status, phase: 'failed', message: tr("터미널 세션에 접근할 수 없습니다.")}
     this.listener?.(this.status, this.truncated)
-    clearTimeout(this.timer)
+    this.cancelPoll()
   }
 
-  private async read() {
+  private cancelPoll() {
+    if (this.timer !== undefined) this.owner?.clearTimeout(this.timer)
+    this.timer = undefined
+  }
+
+  private async read(draining = false) {
+    if (this.reading || !this.owner || this.disposed || this.bridgeFailed ||
+        (!draining && (this.status.phase === 'failed' || this.status.phase === 'closed'))) return
+    this.reading = true
+    let more = false
     try {
       const frame = await this.api.read(this.sessionId, this.cursor)
       if (this.disposed || this.bridgeFailed) return
@@ -123,16 +137,24 @@ class SessionTerminal {
       if (frame.data.length) await new Promise<void>(done => this.term.write(frame.data, done))
       if (this.disposed || this.bridgeFailed) return
       this.cursor = frame.nextCursor
-      if (frame.more) void this.read()
-      else if (phase !== 'closed' && phase !== 'failed') this.timer = setTimeout(() => void this.read(), 75)
+      more = frame.more
+      if (!more && phase !== 'closed' && phase !== 'failed' && this.owner && !this.owner.closed) {
+        this.timer = this.owner.setTimeout(() => {
+          this.timer = undefined
+          void this.read()
+        }, 75)
+      }
     } catch {
       this.fail()
+    } finally {
+      this.reading = false
     }
+    if (more) void this.read(true)
   }
 
   dispose() {
     this.disposed = true
-    clearTimeout(this.timer)
+    this.cancelPoll()
     this.term.dispose()
   }
 }

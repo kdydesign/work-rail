@@ -2,7 +2,7 @@
 
 ## 프로젝트
 
-WorkRail — PlanRail 일정·사내 LAN 공유, NodeRail 버전 관리, TermRail SSH 터미널, PostRail REST 요청, DeviceRail 장비 상태·매크로와 FileRail SFTP 파일 전송을 제공하는 데스크톱 팀 도구. Electron + React + SQLite.
+WorkRail — PlanRail 일정·사내 LAN 공유, NodeRail 버전 관리, TermRail SSH 터미널, PostRail REST 요청, DeviceRail 장비 상태·매크로, FileRail SFTP 파일 전송, DocRail Markdown 문서함을 제공하는 데스크톱 팀 도구. Electron + React + SQLite.
 사용자와 한국어로 소통한다. Teams·모바일은 범위 밖이며 현재 구현·인수 상태는 아래 문서에서 확인한다.
 
 ## 시작 순서
@@ -23,6 +23,7 @@ WorkRail — PlanRail 일정·사내 LAN 공유, NodeRail 버전 관리, TermRai
 - Home과 모든 메뉴에서 UI를 추가·수정할 때 [공통 UI 기준](docs/design/shared-controls.md)을 적용한다. 버튼·배지·팝업·드롭다운·달력·탭·스위치·정렬 손잡이는 [공통 컴포넌트](src/renderer/components)와 [색상 토큰](src/renderer/forest-crystal-tokens.css)을 재사용한다.
   다크 배경과 유리 패널을 유지한다. 새 변형은 공통 정의와 기준 문서에 함께 반영하고, 좁은 창·긴 번역·키보드 초점과 다른 메뉴의 같은 요소를 확인한다.
 - TermRail·DeviceRail의 시작 파일·자격 정보는 메인 프로세스에서 다룬다. 장비 JSON에는 시작 파일이나 인증 자료를 넣지 않는다. 시작 파일은 프로필 저장 시 최종 호스트·포트에 결합한다. 테스트에는 일회성 SSH 서버와 테스트 전용 계정을 사용한다. [파일 선택·저장 경계](docs/design/workrail-log-home-termrail-help.md#termrail-서버와-레이아웃) · [대화형 입력·장비 이전 설계](docs/superpowers/specs/2026-11-30-device-workflows.md)
+- DocRail은 사용자가 명시적으로 저장한 사본만 보관한다. 원본·외부 리소스 접근과 도표 실행은 [문서함 경계](docs/design/architecture.md#docrail-문서함과-탐색-250)를 따른다.
 - FileRail 연결·파일 작업은 main의 전용 API에서 처리한다. 비밀번호는 해당 연결에만 사용한다. 메뉴 숨김은 새 진입 경로에 적용하고, 열린 세션과 전송은 유지한다. [FileRail과 메뉴 경계](docs/design/architecture.md#filerail과-메뉴-설정-200)
 - 날짜는 시간대 없는 `YYYY-MM-DD`, 0001~9999년, 양 끝 포함이다. renderer에 Node·파일·DB 권한을 노출하지 않는다.
 - 저장 commit 전 성공 표시, 실패 DB의 삭제·빈 DB 대체, 운영 DB를 사용하는 자동 테스트를 금지한다.

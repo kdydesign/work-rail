@@ -43,7 +43,7 @@ export class DirectoryScope {
   readonly token = randomUUID()
   private readonly reachable = new Set<string>()
   private readonly listed = new Map<string, Map<string, FileRailEntry>>()
-  constructor(readonly side: FileRailSide, readonly remoteStart?: string, readonly server?: FileRailServerIdentity) {}
+  constructor(readonly side: FileRailSide, readonly remoteStart?: string, readonly server?: FileRailServerIdentity, readonly profileId?: string) {}
 
   recordListing(listing: FileRailListing) {
     const paths = this.side.side === 'local' ? path : path.posix

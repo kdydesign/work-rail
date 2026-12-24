@@ -5,6 +5,7 @@ import {useLayoutEffect, useRef, useState, type FormEvent} from 'react'
 import {hostError, portError} from '../../shared/termrail-endpoint'
 import { PopupHeading } from '../components/PopupHeading'
 import { StartupFileField } from '../components/StartupFileField'
+import {Switch} from '../components/ui/switch'
 import {Select} from '../components/Select'
 import type {Profile, ServerGroup} from './layout'
 import {useStartupFile} from './useStartupFile'
@@ -27,6 +28,7 @@ export function WorkspaceDialog({editor, groups = [], profiles, temporaryProfile
   const server = !layout && editor.kind !== 'delete'
   const [name, setName] = useState(layout ? editor.name : source?.name ?? '')
   const [groupId, setGroupId] = useState(source?.groupId ?? ('groupId' in editor ? editor.groupId : undefined))
+  const [backspace, setBackspace] = useState(source?.backspaceCtrlH === true)
   const [host, setHost] = useState(source?.host ?? '')
   const [port, setPort] = useState(String(source?.port ?? 22))
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({})
@@ -98,7 +100,7 @@ export function WorkspaceDialog({editor, groups = [], profiles, temporaryProfile
         if (!validate(['name', 'host', 'port'])) return
         await startup.save(file => {
           saveProfile({id: source?.id ?? crypto.randomUUID(), name: name.trim(), ...endpoint,
-            ...(groupId ? {groupId} : {}), ...(file ? {startup: file} : {})}, editor.kind === 'connect')
+            ...(backspace && {backspaceCtrlH:true}), ...(groupId ? {groupId} : {}), ...(file ? {startup: file} : {})}, editor.kind === 'connect')
         }, dismiss)
         return
       }
@@ -136,6 +138,10 @@ export function WorkspaceDialog({editor, groups = [], profiles, temporaryProfile
           </div>
           <StartupFileField fileName={startup.name} disabled={startup.busy}
             onPick={startup.pick} onRemove={startup.remove}/>
+          <label className="termrail-erase">
+            <Switch checked={backspace} onCheckedChange={setBackspace} disabled={startup.busy}/>
+            {tr('Backspace를 Ctrl+H로 전송')}
+          </label>
           {startup.endpointChanged && <p role="status">{tr("주소나 포트가 바뀌었습니다. 시작 파일을 사용하려면 다시 가져오세요.")}</p>}
           {startup.pickError && <p role="alert">{startup.pickError}</p>}
         </>}

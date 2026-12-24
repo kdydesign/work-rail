@@ -72,3 +72,4 @@
   .fr-server-details { min-width: min(90px, 60%); }
   .fr-server-actions { max-width: 100%; flex-wrap: wrap; margin-inline-start: auto; }
 }
+.filerail .fr-tool[data-pinned] { color: var(--wr-text); background: var(--wr-tint); }

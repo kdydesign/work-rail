@@ -66,6 +66,7 @@ export interface FileRailApi {
   profiles(): Promise<FileRailProfile[]>
   saveProfile(input: FileRailProfileInput): Promise<FileRailProfile>
   updateProfile(id: string, input: FileRailProfileInput): Promise<FileRailProfile>
+  pinStart(tabId: string, side: FileRailSide['side'], path: string): Promise<FileRailProfile>
   deleteProfile(id: string): Promise<void>
   connect(tabId: string, profileId: string, password: string): Promise<void>
   disconnect(tabId: string): Promise<void>

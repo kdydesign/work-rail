@@ -22,3 +22,4 @@
   outline-offset: -1px;
   background: color-mix(in srgb, #478ac0 12%, transparent);
 }
+.termrail-erase { display:flex; align-items:center; gap:9px; font-size:13px; cursor:pointer; }

@@ -1,5 +1,6 @@
 import {areaCaptureApi} from './area-capture'
 import './filerail'
+import './docrail'
 import './plan-transfer'
 import './postrail'
 import './device-rail'

@@ -14,7 +14,7 @@
 <p align="center">
   <a href="https://github.com/kdydesign/work-rail/stargazers"><img src="docs/readme/badge-star.svg" alt="GitHub stars"></a>
   <a href="https://github.com/kdydesign/work-rail/releases"><img src="docs/readme/badge-platform.svg" alt="Windows 11 x64 · macOS arm64"></a>
-  <a href="package.json"><img src="docs/readme/badge-version.svg" alt="WorkRail 2.4.1"></a>
+  <a href="package.json"><img src="docs/readme/badge-version.svg" alt="WorkRail 2.5.0"></a>
   <a href="LICENSE"><img src="docs/readme/badge-license.svg" alt="Apache-2.0"></a>
   <a href="https://github.com/kdydesign/work-rail/actions/workflows/app.yml"><img src="https://github.com/kdydesign/work-rail/actions/workflows/app.yml/badge.svg?branch=main" alt="Application CI"></a>
 </p>
@@ -34,6 +34,7 @@
 | **PostRail** | API キーを保護し、毎回異なる値で POST を送信できます。連番は環境ごとに記録されます。 |
 | **DeviceRail** | SSH と HTTP(S)・TCP サービスの状態を確認できます。マクロを別のサーバーに複製したり、よく使うコマンドを先頭に移動したりできます。 |
 | **FileRail** | SFTP でファイルやフォルダーを転送できます。エクスプローラーや Finder からサーバーのフォルダーにビルドファイルをドラッグすると、アップロードが始まります。 |
+| **DocRail** | Markdown ファイルをドロップして、目次や Mermaid の図と一緒に読めます。必要な文書を端末に保存すれば、次回は続きから開けます。 |
 
 <a id="install-windows"></a>
 

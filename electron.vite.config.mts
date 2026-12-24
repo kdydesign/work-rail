@@ -1,3 +1,4 @@
+import {offlineDiagram} from './scripts/docrail-diagram.mts'
 import { defineConfig } from 'electron-vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
@@ -56,6 +57,7 @@ export default defineConfig({
     root: resolve('src/renderer'),
     plugins: [
       react(),
+      offlineDiagram(),
       tailwindcss(),
       {name:'validate-offline-help',buildStart(){
         const problems=[...validateHelpContent(helpArticles),...validateReleaseNotes(releaseNotes,helpSectionIds)]

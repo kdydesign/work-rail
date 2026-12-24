@@ -192,6 +192,7 @@ export const postTermHelpArticles: HelpArticle[] = [
     steps: [
       {title: '출력 복사', text: '결과에서 복사할 문자열을 왼쪽 버튼으로 드래그한 뒤 버튼을 놓으면 클립보드에 복사됩니다. Ctrl+C도 선택 영역이 있으면 복사하고 선택 영역이 없으면 실행 중인 원격 프로그램에 중단 신호를 보냅니다.'},
       {title: '지정한 칸에 붙여넣기', text: '연결된 대상 터미널에서 한 번 우클릭하거나 해당 칸에 초점을 두고 Ctrl+V를 누르세요. 예를 들어 한 줄짜리 pwd를 복사했다면 대상 셸의 입력 줄에서 pwd를 확인한 뒤 Enter를 누릅니다.'},
+      {title:'Backspace 호환 설정',text:'vi에서 새로 입력한 글자가 지워지지 않으면 서버 수정에서 Backspace를 Ctrl+H로 전송을 켜고 다시 연결해 보세요. 기존 글자만 지워지지 않으면 편집기의 backspace 설정을 확인하세요.'},
     ],
     related: ['ssh-terminal', 'ssh-layout'],
   },

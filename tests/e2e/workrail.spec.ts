@@ -97,7 +97,7 @@ test('reorders menus with the drag handle and preserves keyboard navigation at a
   await dialog.getByRole('tab', { name: '메뉴', exact: true }).click()
   const rows = dialog.locator('.menu-settings li')
   await rows.locator('[draggable=true]').last().dragTo(rows.nth(1))
-  await expect(rows.nth(1)).toHaveAttribute('data-tool', 'filerail')
+  await expect(rows.nth(1)).toHaveAttribute('data-tool', 'docrail')
   await dialog.getByRole('switch', { name: 'PlanRail 표시' }).click()
   await dialog.getByRole('button', {name: '적용'}).click()
   await page.keyboard.press('Escape')
@@ -105,7 +105,7 @@ test('reorders menus with the drag handle and preserves keyboard navigation at a
   // The dialog restores its opener's focus after unmounting. Finish that interaction before F6.
   await expect(settingsButton).toBeFocused()
   const dock = page.getByRole('navigation', { name: 'WorkRail 도구' })
-  await expect(dock.getByRole('button').nth(1)).toHaveText('FileRail')
+  await expect(dock.getByRole('button').nth(1)).toHaveText('DocRail')
   const home = dock.getByRole('button', { name: 'Home' })
   await expect(home).toHaveAttribute('aria-current', 'page')
   const openNodeRail = page.getByRole('button', { name: 'NodeRail 열기' }).first()

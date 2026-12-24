@@ -5,6 +5,7 @@
 
 | 확인할 내용 | 기준과 읽을 문서 |
 | --- | --- |
+| DocRail 문서함, TermRail 입력과 FileRail 시작 폴더 (2.5.0) | [사용 안내](../release/user-guide.md#docrail로-설계서-읽기) · [권한과 저장](../design/architecture.md#docrail-문서함과-탐색-250) · [Electron 검사](../../tests/e2e/docrail.spec.ts) |
 | Home 위젯 크기·목록과 FileRail 서버 선택 (2.4.1) | [사용자 화면](../release/user-guide.md#홈과-도구) · [공통 UI 기준](../design/shared-controls.md#home-위젯과-간트-차트) · [회귀 검사](../harness/validation.md#home과-작업-패널-편집-210) |
 | PostRail 비밀값과 PostRail·DeviceRail 백업 (2.4.0) | [저장·전송·복원 경계](../design/architecture.md#postrail-비밀값과-암호화-백업-240) · [요청과 환경 이전](../release/user-guide.md#postrail-요청과-환경을-json으로-옮기기) · [장비와 매크로 이전](../release/user-guide.md#등록-장비와-매크로를-옮기기) |
 | TermRail 서버 그룹·패널, PostRail 그룹·본문 도구, TermRail·FileRail 서버 복제와 DeviceRail 매크로 복제 (2.4.0) | [선택한 시안·복제 기준·검증 경로](../superpowers/plans/2026-12-14-workrail-240.md) |

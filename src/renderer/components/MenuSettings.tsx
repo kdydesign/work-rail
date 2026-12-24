@@ -9,7 +9,7 @@ import './menu-settings.css'
 
 const descriptions: Record<WorkRailTool, string> = {
   home: '대시보드', planrail: '일정 관리', node: 'Node 버전 관리', termrail: 'SSH 터미널',
-  postrail: 'API 테스트', devicerail: '장비 상태', filerail: 'SFTP 파일 전송',
+  postrail: 'API 테스트', devicerail: '장비 상태', filerail: 'SFTP 파일 전송', docrail: 'Markdown 문서함',
 }
 
 export function MenuSettings({menu, disabled, onApply, onDirty}: {

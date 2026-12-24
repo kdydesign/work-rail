@@ -14,7 +14,7 @@
 <p align="center">
   <a href="https://github.com/kdydesign/work-rail/stargazers"><img src="docs/readme/badge-star.svg" alt="GitHub stars"></a>
   <a href="https://github.com/kdydesign/work-rail/releases"><img src="docs/readme/badge-platform.svg" alt="Windows 11 x64 · macOS arm64"></a>
-  <a href="package.json"><img src="docs/readme/badge-version.svg" alt="WorkRail 2.4.1"></a>
+  <a href="package.json"><img src="docs/readme/badge-version.svg" alt="WorkRail 2.5.0"></a>
   <a href="LICENSE"><img src="docs/readme/badge-license.svg" alt="Apache-2.0"></a>
   <a href="https://github.com/kdydesign/work-rail/actions/workflows/app.yml"><img src="https://github.com/kdydesign/work-rail/actions/workflows/app.yml/badge.svg?branch=main" alt="Application CI"></a>
 </p>
@@ -34,6 +34,7 @@
 | **PostRail** | 保护 API 密钥，使用不同的值重复发送 POST 请求。每个环境分别记录下一个序号。 |
 | **DeviceRail** | 检查 SSH 和 HTTP(S) 或 TCP 服务的状态。可以将宏复制到其他服务器，也可以把常用命令移到列表顶部。 |
 | **FileRail** | 通过 SFTP 传输文件和文件夹。将构建文件从文件资源管理器或 Finder 拖到服务器文件夹即可上传。 |
+| **DocRail** | 拖入 Markdown 文件，借助联动目录和 Mermaid 图表阅读设计文档。将需要的文档保存在本机，下次从上次的位置继续阅读。 |
 
 <a id="install-windows"></a>
 

@@ -20,7 +20,7 @@ function setup() {
       return () => {progressListeners.delete(listener)}
     },
     disconnect:vi.fn(async (_id:string) => {}), onDisconnected:vi.fn((_fn:(id:string) => void) => () => {}),
-    saveProfile:vi.fn(), updateProfile:vi.fn(), deleteProfile:vi.fn(), onConflict:vi.fn(), onConflictClosed:vi.fn(), resolveConflict:vi.fn(),
+    saveProfile:vi.fn(), pinStart: vi.fn(), updateProfile:vi.fn(), deleteProfile:vi.fn(), onConflict:vi.fn(), onConflictClosed:vi.fn(), resolveConflict:vi.fn(),
     transfer:vi.fn(), paste:vi.fn(), copy:vi.fn(), dropFiles:vi.fn(async () => {}), remove:vi.fn(), rename:vi.fn(), create:vi.fn(),
     browse:vi.fn(async (_side:FileRailSide) => ({path:'/release', parent:'/', home:'/', root:'/',
       entries:[{kind:'file' as const, path:'/release/notes.txt', name:'notes.txt', size:4, modifiedAt:1}]})),

@@ -2,6 +2,7 @@ import type { TimelineApi } from '../shared/api'
 declare global {
   interface Window {
     workrailAreaCapture?: import('../shared/area-capture').AreaCaptureApi
+    docRail?: import('../shared/docrail').DocRailApi
     fileRail?: import('../shared/filerail').FileRailApi
     workrailLocale?: import('../shared/locale-preference').LocaleApi
     workrailLocaleReader?: import('../shared/locale-preference').LocaleReader

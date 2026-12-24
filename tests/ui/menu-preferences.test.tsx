@@ -29,7 +29,7 @@ it('applies menu order and visibility together, retains hidden positions across 
   sharingFixture()
   const app = () => <App initialTool="node" api={memoryApi(hotfix).api}/>
   const view = render(app())
-  expect(buttonNames()).toEqual(['Home', 'PlanRail', 'NodeRail', 'TermRail', 'PostRail', 'DeviceRail', 'FileRail'])
+  expect(buttonNames()).toEqual(['Home', 'PlanRail', 'NodeRail', 'TermRail', 'PostRail', 'DeviceRail', 'FileRail', 'DocRail'])
   let dialog = await settings()
   expect(dialog.queryByRole('switch', {name: 'Home 표시'})).toBeNull()
   const up = dialog.getByRole('button', {name: 'NodeRail 위로'})
@@ -95,7 +95,7 @@ it('reports storage failure and keeps the previous menu until a subsequent apply
 
 it('recovers known optional tools once, preserves the Home anchor, and appends missing tools', () => {
   localStorage.setItem('workrail.menu.v1', JSON.stringify({order:['node','bad','home','node'],hidden:['unknown','home','termrail','termrail']}))
-  expect(readMenu()).toEqual({order:['home','node','planrail','termrail','postrail','devicerail','filerail'],hidden:['termrail']})
+  expect(readMenu()).toEqual({order:['home','node','planrail','termrail','postrail','devicerail','filerail','docrail'],hidden:['termrail']})
 })
 
 it('removes new SSH entry points from favorite devices and device details while device monitoring stays available', async () => {

@@ -16,7 +16,7 @@ function setup(missingStart = false, missingMetadata = false, emptyProfiles = fa
   const api = {
     profiles: vi.fn(async () => emptyProfiles ? [] : [profile]),
     saveProfile: vi.fn(async (input: FileRailProfileInput) => ({...input, id:'new'})),
-    updateProfile: vi.fn(async (id:string, input:FileRailProfileInput) => ({...input, id})),
+    pinStart: vi.fn(), updateProfile: vi.fn(async (id:string, input:FileRailProfileInput) => ({...input, id})),
     deleteProfile: vi.fn(async (_id:string) => {}),
     connect: vi.fn(async (_tabId:string, _profileId:string, _password:string) => {}), disconnect: vi.fn(async () => {}),
     browse: vi.fn(async (side: FileRailSide, target: {path:string} | {initial:true} | {home:true}) => {

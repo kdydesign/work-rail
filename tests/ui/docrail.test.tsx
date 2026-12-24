@@ -1,0 +1,56 @@
+import {afterEach, expect, it, vi} from 'vitest'
+import {act, fireEvent, render, screen, waitFor} from '@testing-library/react'
+import DocRail from '../../src/renderer/docrail/DocRail'
+import {parseDocument} from '../../src/renderer/docrail/markdown'
+import {CodeBlock} from '../../src/renderer/docrail/CodeBlock'
+
+afterEach(()=>vi.unstubAllGlobals())
+
+it('normalizes headings without executing HTML or fetching linked images',()=>{
+  const {html,title} = parseDocument('demo.md','# Title\n\n## Repeat\n\n## Repeat\n\n~~~ts\n# ignored\n~~~\n\n<img src="https://example.test" onerror="bad()">\n\n![diagram](https://example.test/logo.png)')
+  const root=document.createElement('article')
+  root.innerHTML=html
+  expect(title).toBe('Title')
+  expect(root.querySelectorAll('h1,h2')).toHaveLength(3)
+  expect(root.querySelector('img,script,iframe,[onerror]')).toBeNull()
+  expect(root.textContent).toContain('diagram')
+})
+
+it('opens without saving, switches layout in place, and saves a snapshot explicitly',async()=>{
+  const file = {file:'test.md',text:'# 테스트 문서\n\n## 상세\n\n한 줄'}
+  const save=vi.fn(async()=>({id:'x',title:'테스트 문서',...file,savedAt:Date.now()}))
+  vi.stubGlobal('docRail',{list:async()=>[], open:async()=>file, save, remember:vi.fn(async()=>{})})
+  const view=render(<DocRail active/>)
+  fireEvent.click(screen.getByRole('button',{name:'파일 열기'}))
+  const heading=await screen.findByRole('heading',{name:'테스트 문서'})
+  expect(save).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button',{name:'문서함 접기'}))
+  expect(screen.queryByRole('searchbox')).toBeNull()
+  fireEvent.click(screen.getByRole('button',{name:'문서함 펼치기'}))
+  expect(view.container.querySelector('article h1')).toBe(heading)
+  expect(view.container.querySelectorAll('.dr-ticks i')).toHaveLength(2)
+  fireEvent.click(screen.getByRole('button',{name:'저장'}))
+  await waitFor(()=>expect(save).toHaveBeenCalledOnce())
+  expect(await screen.findByText('저장됨')).toBeVisible()
+})
+
+it('unloads distant diagram frames and remembers the chosen code view',()=>{
+  let intersect!:(inside:boolean)=>void
+  vi.stubGlobal('IntersectionObserver',class {
+    constructor(notify:IntersectionObserverCallback){
+      intersect=inside=>notify([{isIntersecting:inside} as IntersectionObserverEntry],this as unknown as IntersectionObserver)
+    }
+    observe(){}
+    disconnect(){}
+  })
+  const view=render(<CodeBlock source="graph LR; A-->B" language="mermaid"/>)
+  act(()=>intersect(true))
+  expect(view.container.querySelector('iframe')).toBeTruthy()
+  act(()=>intersect(false))
+  expect(view.container.querySelector('iframe')).toBeNull()
+  act(()=>intersect(true))
+  fireEvent.click(screen.getByRole('button',{name:'코드 보기'}))
+  act(()=>intersect(false));act(()=>intersect(true))
+  expect(view.container.querySelector('pre')).toHaveTextContent('graph LR')
+  expect(view.container.querySelector('iframe')).toBeNull()
+})

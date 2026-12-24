@@ -301,3 +301,31 @@ it('reports a cross-tab paste to its initiating workspace without authorizing pa
     await secondServer.stop()
   }
 })
+
+it('pins both browsed paths to the connected profile only and rejects a changed endpoint', async () => {
+  const {invoke, side, temp, localStart, browse, registration} = await setup()
+  const [original] = (await invoke('profiles')).value
+  const remote = Object.create(SftpFileSystem.prototype) as SftpFileSystem
+  vi.spyOn(remote,'browse').mockResolvedValue({path:'/dist', parent:'/', root:'/', home:'/dist', entries:[]})
+  vi.spyOn(FileRailSessions.prototype,'connect').mockResolvedValue(remote)
+  vi.spyOn(FileRailSessions.prototype,'remote').mockReturnValue(remote)
+  const right = {side:'remote',tabId:'tab'}
+  try {
+    await invoke('connect','tab',original.id,'temporary')
+    await browse()
+    await invoke('browse',right,{home:true})
+    const pin = (side:string, path:string) => invoke('pinStart','tab',side,path)
+    expect((await pin('local',temp)).ok).toBe(false)
+    expect((await pin('remote','/dist')).ok).toBe(true)
+    await invoke('browse',side,{path:temp})
+    expect((await pin('local',temp)).ok).toBe(true)
+    expect((await invoke('profiles')).value).toEqual([{...original,localStart:temp,remoteStart:'/dist'}])
+    const {id, ...fields} = original
+    await invoke('updateProfile',id,{...fields,host:'other.test'})
+    expect((await pin('local',localStart)).ok).toBe(false)
+    expect((await pin('remote','/dist')).ok).toBe(false)
+  } finally {
+    vi.restoreAllMocks()
+    registration.dispose()
+  }
+})

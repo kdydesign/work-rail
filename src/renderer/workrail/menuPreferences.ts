@@ -1,6 +1,6 @@
 export const toolNames = {
   home: 'Home', planrail: 'PlanRail', node: 'NodeRail', termrail: 'TermRail',
-  postrail: 'PostRail', devicerail: 'DeviceRail', filerail: 'FileRail',
+  postrail: 'PostRail', devicerail: 'DeviceRail', filerail: 'FileRail', docrail: 'DocRail',
 } as const
 export type WorkRailTool = keyof typeof toolNames
 const defaultOrder = Object.keys(toolNames) as WorkRailTool[]

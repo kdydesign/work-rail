@@ -168,6 +168,18 @@ export function registerFileRailIpc(window: BrowserWindow, url: string, profile:
       const input = v as unknown as FileRailProfileInput
       return method === 'saveProfile' ? profiles.save(input) : profiles.update(identifier(a), input)
     }
+    if (method === 'pinStart' && args.length === 3) {
+      const tabId = identifier(a)
+      const scope = tabs.get(tabId)
+      if (!scope?.profileId || !scope.server || (b !== 'local' && b !== 'remote')) throw invalid()
+      sessions.remote(tabId) // Require a live connection for either pane.
+      const path = (b === 'local' ? localScope : scope).listedDirectory(c)
+      // Do not write a stale tab snapshot over a newer edit or the other pane's pin.
+      const latest = profiles.get(scope.profileId)
+      if (latest.host !== scope.server.host || latest.port !== scope.server.port ||
+          latest.username !== scope.server.username) throw invalid()
+      return profiles.update(latest.id, {...latest, [b === 'local' ? 'localStart' : 'remoteStart']:path})
+    }
     if (method === 'disconnect' && args.length === 1) {
       const tabId = identifier(a)
       return disconnect(tabId)
@@ -178,7 +190,7 @@ export function registerFileRailIpc(window: BrowserWindow, url: string, profile:
       if (typeof c !== 'string') throw invalid()
       void disconnect(tabId)
       const {name, host, port, username} = saved
-      const scope = new DirectoryScope({side: 'remote', tabId}, saved.remoteStart, {name, host, port, username})
+      const scope = new DirectoryScope({side: 'remote', tabId}, saved.remoteStart, {name, host, port, username}, saved.id)
       tabs.set(tabId, scope)
       try {
         await sessions.connect(tabId, saved, c, key => approve(scope, key))

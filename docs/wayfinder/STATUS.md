@@ -1,5 +1,13 @@
 # 진행 상태
 
+2026-12-24 **WorkRail 2.5.0 · DocRail, TermRail, FileRail.** [DocRail](../release/user-guide.md#docrail로-설계서-읽기)에서 Markdown을 미리 보고 이 PC에 저장한다. 문서함 접기, 절별 목차, 본문 검색과 오프라인 Mermaid 보기를 추가했다. 저장 전 읽던 위치가 재시작 뒤 첫 절로 돌아가는 사례를 재현해 저장 시점의 위치도 기록한다. [표시 및 저장 경계](../design/architecture.md#docrail-문서함과-탐색-250)와 네 언어의 도움말·릴리즈 노트를 갱신했다.
+
+별도 터미널 창에서 [출력 읽기를 예약하는 창](../design/architecture.md#터미널과-파일-탐색기-250)을 변경했다. Linux 가상 화면의 [즉시 응답 모형](../harness/validation.md#termrail-분리-창-250)에서 본창을 숨기고 65회 입력했을 때 읽기 간격 중앙값은 1,000ms에서 75ms, 응답 준비부터 xterm 처리까지의 중앙값은 470ms에서 41ms, 최댓값은 979ms에서 83ms로 바뀌었다. 실제 장비의 네트워크와 화면 표시 시간은 포함하지 않는다. 기본 Backspace는 그대로 두고, 서버마다 Ctrl+H를 선택할 수 있게 했다. 임시 SSH 서버에서 분리·복귀 뒤 키 전송을 확인했고, FileRail은 임시 SFTP 서버에서 양쪽 시작 폴더 지정과 재접속을 확인했다.
+
+`2d2c3ad` 기반 작업 트리에서 Linux x64, Node 24.22.1과 일회성 프로필로 [검증](../harness/validation.md#문서함-터미널과-시작-폴더-250)했다. 첫 UI 검사에서 PlanRail 알림 1건이 5초를 초과했다. 해당 파일 3건은 별도 실행에서 통과했고 제한 시간과 알림 동작을 유지했다. Mermaid·Vite·parse5 버전 조정 후 전체 및 운영 의존성에 대한 잠금 파일 기준 npm 보안 권고는 각각 0건이다.
+
+첫 Electron 전체 실행에서는 FileRail의 새 `pinStart`가 기존 API 검사 목록에 없어 실패했다. [권한 검사](../../tests/e2e/security.spec.ts)에 핀과 DocRail의 공개 메서드, 하위 프레임 격리, 잘못된 파일과 연결 거부를 추가했다. 최종 `verify:app` 7단계가 통과했다. 릴리즈 46건, 세 시간대별 단위 1,236건(각 8건 제외), UI 680건, 네이티브 106건과 Electron 195건이 통과했다. Windows 전용 녹화 1건은 Linux에서 제외했다. Windows·Apple Silicon Mac 실기 장시간 동작, 실제 장비의 vi 설정과 설치 패키지는 미검증이다.
+
 2026-12-21 **WorkRail 2.4.1 · PlanRail 자동 검사 수정.** [문서 반영 후 빌드](https://github.com/kdydesign/work-rail/actions/runs/50702128569)에서 Windows와 Ubuntu는 테스트 일정이 끝난 뒤 첫 화면에서 간트 막대를 찾지 못했다. Windows에서는 승인 취소 후 비활성화된 동기화 버튼을 누르다 대기 시간이 초과됐다. [검증 절차](../harness/validation.md)에 따라 일정 날짜를 먼저 선택하고, 승인 취소는 멤버의 상태와 버튼으로 확인한다. `926f480` 기반 작업 트리에서 Linux x64, Node 24.22.1로 관련 Electron 검사 8건, 타입 검사와 저장소 검사를 통과했다. 제품 코드와 버전은 유지했다.
 
 2026-12-21 **WorkRail 2.4.1 · 배포 검증.** 제품 커밋 [`c5b56a3`](https://github.com/kdydesign/work-rail/commit/c5b56a3cc35a1c1929d4e14dbf5aa1979b4939a9)에서 [Windows·Linux 검사와 설치본](https://github.com/kdydesign/work-rail/actions/runs/50250689176), [Apple Silicon 개발 DMG](https://github.com/kdydesign/work-rail/actions/runs/50250689277), [저장소 검사](https://github.com/kdydesign/work-rail/actions/runs/50250689352)가 통과했다. [릴리즈 파일 검증](https://github.com/kdydesign/work-rail/actions/runs/50701896526)에서 Windows 설치본과 LAN ZIP 안의 EXE가 일치했고, DMG와 ZIP의 체크섬 및 첨부 파일 네 개의 크기와 SHA-256을 확인했다. Mac 개발용 DMG에는 Apple 공증이 없다. [설치·사용 안내](../release/user-guide.md) · [릴리즈](https://github.com/kdydesign/work-rail/releases/tag/v2.4.1)

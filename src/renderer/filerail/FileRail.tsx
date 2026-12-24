@@ -196,6 +196,7 @@ export default function FileRail({active = true, sharedConflicts = false}: {acti
         const visible = tab.id === current?.id
         const profile = profiles?.find(item => item.id === tab.profile.id)
         return <FileWorkspace transferTools={transferTools} footer={footer} key={tab.id} api={api} tab={tab} visible={visible} active={active}
+          savedProfile={profile} onPinned={updated => setProfiles(items => items?.map(item => item.id === updated.id ? updated : item))}
           serverPane={visible ? serverPane : undefined} showServers={visible && showServers}
           connect={profile ? () => setDialog({login:profile}) : undefined}/>
       }) : <FileWorkspace transferTools={transferTools} footer={footer} api={api} visible active={active} serverPane={serverPane} showServers/>}

@@ -363,6 +363,31 @@ export const helpArticles:HelpArticle[]=[
  ...deviceTasks,
  ...fileAndMenuArticles,
  {
+   "id": "document-library",
+   "menu": "docrail",
+   "section": "시작하기",
+   "title": "Markdown 설계서 읽기와 저장",
+   "intro": "DocRail에서 .md 또는 .markdown 파일을 놓거나 파일 열기를 누르세요. 미리보기는 자동으로 저장되지 않습니다.",
+   "steps": [
+     {
+       "title": "문서함에 저장",
+       "text": "저장 또는 Ctrl+S(⌘S)로 이 PC에 사본을 보관합니다. 원본과 따로 관리되며 같은 파일을 다시 열어 갱신하거나 새 사본을 만들 수 있습니다."
+     },
+     {
+       "title": "긴 문서 탐색",
+       "text": "본문 왼쪽의 짧은 선에 마우스를 올려 제목을 선택하세요. Ctrl+F(⌘F)로 본문을 찾고 문서함을 접으면 본문이 가운데에 표시됩니다."
+     },
+     {
+       "title": "흐름도와 코드",
+       "text": "Mermaid 흐름도에서 코드 보기로 전환하거나 원문을 복사하세요. 외부 이미지와 실행 가능한 HTML은 불러오지 않습니다."
+     }
+   ],
+   "related": [
+     "menu-preferences",
+     "help-reading"
+   ]
+ },
+ {
   id:'device-ssh', menu:'devicerail', section:'기본 사용법', title:'장비를 TermRail에서 열기',
   intro:'장비 상세에서 SSH 열기를 누르면 선택한 장비에 연결하는 TermRail 작업 탭이 열립니다.',
   steps:[

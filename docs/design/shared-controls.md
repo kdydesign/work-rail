@@ -1,6 +1,6 @@
 # WorkRail 공통 UI 기준
 
-WorkRail 2.4.0부터 Home, PlanRail, NodeRail, TermRail, PostRail, DeviceRail, FileRail과 해당 설정·알림창에 적용한다. 새 기능은 아래 컴포넌트를 재사용한다. 새로운 상태 표현이 필요하면 공통 컴포넌트에 추가하고 실제로 쓰는 화면과 이 문서를 함께 갱신한다.
+Home, PlanRail, NodeRail, TermRail, PostRail, DeviceRail, FileRail과 해당 설정·알림창에 2.4.0부터 적용한다. 2.5.0에서 추가한 DocRail도 같은 기준을 따른다. 새 기능은 아래 컴포넌트를 재사용한다. 새로운 상태 표현이 필요하면 공통 컴포넌트에 추가하고 실제로 쓰는 화면과 이 문서를 함께 갱신한다.
 
 ## 배경과 색상
 

@@ -27,6 +27,12 @@ Windows 명령은 [배포 정책](../release/policy.md)과 [Windows 검증 기�
 - [의존성 버전 지정](../../package.json)의 `node-gyp`과 `tar`는 함께 확인한다. `node-gyp` 12가 사용하는 스트림 방식은 `tar` 8과 호환되지 않는다. 상위 빌드 도구를 갱신하면 `npm ci`와 `npm ls node-gyp tar semver minimatch`로 설치와 해석 결과를 확인하고 불필요한 버전 지정은 제거한다. 패키지 생성과 업데이트 검사는 위 표를 따른다.
 - GitHub Actions는 공식 릴리즈의 커밋 SHA 40자와 버전 주석을 함께 갱신한다. [릴리즈 검사](../../tests/release/source.test.mjs)는 워크플로의 읽기 권한, 외부 단계의 SHA 고정과 체크아웃 인증 정보 미보존을 확인한다. 서명·공증 작업은 npm 캐시를 재사용하지 않는다.
 
+## 문서함, 터미널과 시작 폴더 (2.5.0)
+
+- [DocRail 화면 검사](../../tests/ui/docrail.test.tsx)로 외부 리소스와 원시 HTML 차단, 문서함 전환, 화면에서 벗어난 도표의 해제를 확인한다. [Electron 검사](../../tests/e2e/docrail.spec.ts)는 원본 삭제·재시작 뒤 사본과 위치 복원, 명시적 저장과 중복 처리, 본문 검색, 미리보기 만료, 잘못된 인코딩과 도표의 처리를 확인한다.
+- [TermRail 화면 검사](../../tests/ui/terminal-pane.test.tsx)로 표시 창의 예약·해제, 조합 중 입력을 확인한다. [임시 SSH 서버 검사](../../tests/e2e/termrail-ssh.spec.ts)에서는 분리한 창과 다시 합친 창에서 서버별 Backspace, Delete, 한글, 붙여넣기의 실제 전송값을 비교한다. 편집기 설정에 따른 기존 글자 삭제 범위는 별도 확인 대상이다.
+- [FileRail 권한 검사](../../tests/unit/filerail-ipc.test.ts)는 연결과 조회 이력, 기존 서버의 변경 여부를 확인한다. [임시 SFTP 서버 검사](../../tests/e2e/filerail.spec.ts)에서 양쪽 핀을 지정해도 선택한 파일이 유지되고 재시작·재연결 뒤 두 시작 폴더가 열리는지 확인한다.
+
 ## Home과 작업 패널 편집 (2.1.0)
 
 Home 위젯의 기본 폭, 작은 창에서의 배치와 키보드·마우스 편집은 [Home 화면 검사](../../tests/e2e/node-presentation.spec.ts)에서 확인한다. [터미널 세션 검사](../../tests/e2e/termrail-ssh.spec.ts)는 탭을 합친 뒤 기존 SSH 연결과 스크롤 기록, 양쪽 세션의 입력을 확인한다. [장비 매크로 검사](../../tests/e2e/devicerail-detail-scroll.spec.ts)는 출력이 계속될 때 매크로 패널 안에서만 스크롤되는지 검증한다. [FileRail 화면 검사](../../tests/ui/filerail.test.tsx)와 [Home의 파일 서버 검사](../../tests/ui/home-filerail.test.tsx)는 서버 삭제 중 표시, 부분 실패 이후 남은 항목과 재시도를 확인한다.
@@ -146,6 +152,12 @@ PlanRail의 확대 배율 저장 검사는 앱 종료 이벤트를 먼저 구독
 
 [2026-11-20 WorkRail 성능 기준선](performance-baseline-2026-11-20.md)에 조작별 수치, 원인 후보와 회귀 검증 조건을 기록했다.
 [Electron 2차 분석](electron-phase2-2026-11-20.md)은 대량 조회 중 메인 이벤트 루프와 보조 창의 시간·메모리를 측정했다. [1·2차 구현과 전후 비교](../implementation/2026-11-20-electron-performance.md)에서 변경 후 결과를 확인할 수 있다.
+
+### TermRail 분리 창 (2.5.0)
+
+일회성 프로필에서 터미널을 별도 창으로 연다. 응답이 즉시 준비되는 로컬 모형에서 읽기 간격과 응답 준비부터 xterm 출력 처리까지의 시간을 따로 기록한다. 본창과 별도 창을 모두 표시하고, 본창을 숨긴 뒤 다시 표시한다. 분리한 터미널의 읽기가 1초 간격으로 늦어지는지 비교한다. 키 내용과 터미널 출력은 기록하지 않는다.
+
+Windows와 Apple Silicon Mac에서는 본창 최소화·가림·트레이 숨김·복귀를 각각 확인한다. 분리 직후와 10분·30분 뒤에 한글 조합, 대량 출력, 반복 분리와 복귀를 시험한다. 로컬 모형 수치는 네트워크 왕복이나 실제 화면 표시 지연을 포함하지 않는다.
 
 ### 연속 스크린샷 (2.4.0)
 

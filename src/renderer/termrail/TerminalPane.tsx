@@ -8,6 +8,7 @@ import './terminal-pane.css'
 
 interface PaneProps {
   sessionId: string
+  backspaceCtrlH?: boolean
   startupId?: string
   active?: boolean
   onClose(): void
@@ -82,7 +83,7 @@ function HostKeyPrompt({status, trust, onClose}: {status: TerminalStatus; trust(
   </section>
 }
 
-function SessionPane({sessionId, startupId, active, onClose, onEnded}: PaneProps) {
+function SessionPane({sessionId, backspaceCtrlH, startupId, active, onClose, onEnded}: PaneProps) {
   const mount = useRef<HTMLDivElement>(null)
   const root = useRef<HTMLDivElement>(null)
   const terminal = useRef<Terminal | null>(null)
@@ -101,12 +102,21 @@ function SessionPane({sessionId, startupId, active, onClose, onEnded}: PaneProps
       setStatus(next)
       setTruncated(truncated)
     })
+    function erase(event: KeyboardEvent) {
+      if (event.key !== 'Backspace' || event.isComposing || event.keyCode === 229 ||
+          event.altKey || event.metaKey || event.ctrlKey || event.shiftKey || attachment.terminal.options.disableStdin) return
+      event.preventDefault()
+      event.stopPropagation()
+      attachment.terminal.input('\b', true)
+    }
+    if (backspaceCtrlH) host.addEventListener('keydown', erase, true)
     terminal.current = attachment.terminal
     return () => {
+      host.removeEventListener('keydown', erase, true)
       terminal.current = null
       attachment.release()
     }
-  }, [sessionId, api])
+  }, [sessionId, api, backspaceCtrlH])
 
   const wasActive = useRef(false)
   useLayoutEffect(() => {
