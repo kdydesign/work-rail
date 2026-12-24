@@ -1,5 +1,9 @@
 # 진행 상태
 
+2026-12-24 **WorkRail 2.5.0 유지 · DocRail 읽기 화면.** [본문 여백과 배율](../release/user-guide.md#docrail로-설계서-읽기)을 조절하고 Mermaid 도표를 별도로 확대할 수 있다. 긴 문서에서도 왼쪽 위에 표시하는 목차 선은 최대 15개다. 네 언어로 580px·640px 창에서 도구 모음과 차트 버튼을 확인했다. [DocRail 검사](../../tests/e2e/docrail.spec.ts)에서 기본 본문 폭 806px, Ctrl+휠, 창을 다시 열었을 때 여백 복원, 차트 확대·이동 후 초점과 본문 배율 복귀를 확인했다.
+
+`8105f91` 기반 작업 트리에서 Linux x64, Node 24.22.1과 일회성 프로필로 `verify:app` 7단계를 통과했다. 릴리즈 46건, 세 시간대별 단위 1,236건(각 8건 제외), UI 681건, 네이티브 106건, Electron 196건이 통과했다. Windows 전용 녹화 1건은 Linux에서 제외했다. 이번 변경은 Windows와 macOS 실기에서 확인하지 않았다.
+
 2026-12-24 **WorkRail 2.5.0 · DocRail, TermRail, FileRail.** [DocRail](../release/user-guide.md#docrail로-설계서-읽기)에서 Markdown을 미리 보고 이 PC에 저장한다. 문서함 접기, 절별 목차, 본문 검색과 오프라인 Mermaid 보기를 추가했다. 저장 전 읽던 위치가 재시작 뒤 첫 절로 돌아가는 사례를 재현해 저장 시점의 위치도 기록한다. [표시 및 저장 경계](../design/architecture.md#docrail-문서함과-탐색-250)와 네 언어의 도움말·릴리즈 노트를 갱신했다.
 
 별도 터미널 창에서 [출력 읽기를 예약하는 창](../design/architecture.md#터미널과-파일-탐색기-250)을 변경했다. Linux 가상 화면의 [즉시 응답 모형](../harness/validation.md#termrail-분리-창-250)에서 본창을 숨기고 65회 입력했을 때 읽기 간격 중앙값은 1,000ms에서 75ms, 응답 준비부터 xterm 처리까지의 중앙값은 470ms에서 41ms, 최댓값은 979ms에서 83ms로 바뀌었다. 실제 장비의 네트워크와 화면 표시 시간은 포함하지 않는다. 기본 Backspace는 그대로 두고, 서버마다 Ctrl+H를 선택할 수 있게 했다. 임시 SSH 서버에서 분리·복귀 뒤 키 전송을 확인했고, FileRail은 임시 SFTP 서버에서 양쪽 시작 폴더 지정과 재접속을 확인했다.

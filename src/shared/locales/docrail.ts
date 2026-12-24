@@ -1,4 +1,13 @@
 export default {
+  '본문 여백':['Page margins','本文の余白','正文边距'],
+  '좁은 여백':['Narrow margins','狭い余白','窄边距'],
+  '기본 여백':['Normal margins','標準の余白','默认边距'],
+  '넓은 여백':['Wide margins','広い余白','宽边距'],
+  '크게 보기':['Enlarge','拡大表示','放大查看'],
+  '차트 크게 보기':['Diagram viewer','図の拡大表示','查看大图'],
+  '화면에 맞추기':['Fit to window','画面に合わせる','适应窗口'],
+  '확대한 차트는 드래그하거나 방향키로 이동할 수 있습니다.':['Pan a zoomed diagram by dragging or using the arrow keys.','拡大した図はドラッグまたは矢印キーで移動できます。','放大后可拖动图表或使用方向键移动。'],
+  '차트를 열 수 없습니다.':['Unable to open this diagram.','図を開けません。','无法打开图表。'],
   'Markdown 문서함':['Markdown library','Markdown ライブラリ','Markdown 文档库'],
   '.md 파일을 여기로 끌어오세요':['Drop an .md file here','.md ファイルをここにドロップ','将 .md 文件拖到这里'],
   '2MB 이하의 비어 있지 않은 UTF-8 Markdown 파일을 선택하세요.':['Choose a nonempty UTF-8 Markdown file up to 2 MB.','2MB 以下で空でない UTF-8 Markdown ファイルを選んでください。','请选择不超过 2 MB 的非空 UTF-8 Markdown 文件。'],

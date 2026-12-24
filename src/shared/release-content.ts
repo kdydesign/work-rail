@@ -36,6 +36,10 @@ export const releaseNotes: ReleaseNote[] = [
         {
           "type": "Feat",
           "text": "Markdown 설계서와 Mermaid 도표를 오프라인으로 읽고 필요한 문서만 이 PC에 저장할 수 있습니다."
+        },
+        {
+          "type": "Usage",
+          "text": "왼쪽 위의 작은 목차로 이동하고 여백을 세 단계로 조절하세요. Ctrl과 마우스 휠로 글자 크기를 바꾸고, 크게 보기로 도표를 따로 확대할 수 있습니다."
         }
       ]
     }

@@ -30,6 +30,7 @@ Windows 명령은 [배포 정책](../release/policy.md)과 [Windows 검증 기�
 ## 문서함, 터미널과 시작 폴더 (2.5.0)
 
 - [DocRail 화면 검사](../../tests/ui/docrail.test.tsx)로 외부 리소스와 원시 HTML 차단, 문서함 전환, 화면에서 벗어난 도표의 해제를 확인한다. [Electron 검사](../../tests/e2e/docrail.spec.ts)는 원본 삭제·재시작 뒤 사본과 위치 복원, 명시적 저장과 중복 처리, 본문 검색, 미리보기 만료, 잘못된 인코딩과 도표의 처리를 확인한다.
+- DocRail에서 일반 휠 스크롤과 Ctrl+휠 확대를 구분하고, 긴 문서의 접힌 목차에서 떨어진 제목으로 이동한 뒤 여백을 바꿔도 해당 절을 유지하는지 확인한다. 여백은 재시작 뒤에도 유지해야 한다. 확대 창에서 Mermaid 도표의 격리, 확대·이동·화면 맞춤, Esc로 닫은 뒤 초점과 본문 배율 복귀를 검사한다.
 - [TermRail 화면 검사](../../tests/ui/terminal-pane.test.tsx)로 표시 창의 예약·해제, 조합 중 입력을 확인한다. [임시 SSH 서버 검사](../../tests/e2e/termrail-ssh.spec.ts)에서는 분리한 창과 다시 합친 창에서 서버별 Backspace, Delete, 한글, 붙여넣기의 실제 전송값을 비교한다. 편집기 설정에 따른 기존 글자 삭제 범위는 별도 확인 대상이다.
 - [FileRail 권한 검사](../../tests/unit/filerail-ipc.test.ts)는 연결과 조회 이력, 기존 서버의 변경 여부를 확인한다. [임시 SFTP 서버 검사](../../tests/e2e/filerail.spec.ts)에서 양쪽 핀을 지정해도 선택한 파일이 유지되고 재시작·재연결 뒤 두 시작 폴더가 열리는지 확인한다.
 

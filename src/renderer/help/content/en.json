@@ -1533,11 +1533,11 @@
       },
       {
         "title": "Navigate a long document",
-        "text": "Hover over the lines to the left of the text and select a heading. Use Ctrl+F (⌘F) to search. Collapse the library to center the page."
+        "text": "Hover over the short lines at the top left to jump to a heading. Press Ctrl+F (⌘F) to search or collapse the library to center the page. Choose your margins in the toolbar. Hold Ctrl and scroll to zoom."
       },
       {
         "title": "Diagrams and code",
-        "text": "Choose View code on a Mermaid diagram to inspect or copy its source. External images and executable HTML are blocked."
+        "text": "Select Enlarge on a Mermaid diagram. Zoom in, drag to pan and press Esc to return. You can also view or copy the source code. External images and executable HTML are blocked."
       }
     ]
   }

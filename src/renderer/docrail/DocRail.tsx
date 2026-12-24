@@ -3,6 +3,7 @@ import {FileText, LibraryBig, PanelLeftOpen, PanelLeftClose, FolderOpen, Search,
 import type {MarkdownFile, Snapshot, Summary, Reading} from '../../shared/docrail'
 import {tr,formatLocaleDate} from '../../shared/locale'
 import {ActionButton} from '../components/ActionButton'
+import {Select} from '../components/Select'
 import {Badge} from '../components/Badge'
 import {ConfirmDialog} from '../components/ConfirmDialog'
 import {PopupHeading} from '../components/PopupHeading'
@@ -16,6 +17,16 @@ type OpenDoc = MarkdownFile & {html:string; title:string; key:number; id?:string
 const date=(time:number)=>formatLocaleDate(time,{dateStyle:'medium',timeStyle:'short'})
 function description(doc:Summary){return [doc.title,doc.file,date(doc.savedAt)].join(' · ')}
 
+const marginKey='workrail.docrail.margin'
+const margins={narrow:'좁은 여백',normal:'기본 여백',wide:'넓은 여백'} as const
+function readMargin(){
+  try {
+    const saved=localStorage.getItem(marginKey)
+    if(saved==='narrow'||saved==='wide')return saved
+  } catch { /* Reading is still available when preferences cannot be stored. */ }
+  return 'normal'
+}
+
 export default function DocRail({active}:{active:boolean}) {
   const api=window.docRail!
   const [library,setLibrary]=useState<Summary[]>([])
@@ -26,6 +37,8 @@ export default function DocRail({active}:{active:boolean}) {
   const [overlay,setOverlay]=useState(false)
   const [find,setFind]=useState(false)
   const [zoom,setZoom]=useState(100)
+  const [margin,setMargin]=useState(readMargin)
+  const reader=useRef<HTMLElement>(null)
   const [over,setOver]=useState(false)
   const [conflict,setConflict]=useState<Summary>()
   const [remove,setRemove]=useState<Summary>()
@@ -40,6 +53,25 @@ export default function DocRail({active}:{active:boolean}) {
   const titleSearch=query.trim().toLocaleLowerCase()
   const items=library.filter(item=>(item.title+' '+item.file).toLocaleLowerCase().includes(titleSearch))
   const preview=doc && !doc.id
+  function changeZoom(direction:number){
+    setZoom(previous=>Math.min(180,Math.max(80,previous+direction*10)))
+  }
+  function changeMargin(value:string){
+    if(value!=='narrow'&&value!=='normal'&&value!=='wide')return
+    setMargin(value)
+    try { localStorage.setItem(marginKey,value) } catch { /* Keep this session's selection. */ }
+  }
+  useEffect(()=>{
+    const target=reader.current
+    if(!active || !doc || !target || overlay || conflict || remove)return
+    const wheel=(event:WheelEvent)=>{
+      if((!event.ctrlKey && !primaryShortcut(event)) || !event.deltaY)return
+      event.preventDefault()
+      changeZoom(event.deltaY<0?1:-1)
+    }
+    target.addEventListener('wheel',wheel,{passive:false})
+    return ()=>target.removeEventListener('wheel',wheel)
+  },[active,doc,overlay,conflict,remove])
 
   function report(reason:unknown) {
     setError(reason instanceof Error?reason.message:tr('문서함 작업을 완료하지 못했습니다. 다시 시도하세요.'))
@@ -158,7 +190,7 @@ export default function DocRail({active}:{active:boolean}) {
       </div>
       <button className="dr-import" disabled={busy} onClick={()=>void open()}><FileUp/>{tr('파일 열기')}<small>{tr('.md 파일을 여기로 끌어오세요')}</small></button>
     </aside>}
-    <section className="dr-reader dr-panel" inert={small&&overlay}>
+    <section ref={reader} className="dr-reader dr-panel" data-margin={margin} inert={small&&overlay}>
       <div className="dr-toolbar">
         {!visible&&<ActionButton aria-label={tr('문서함 펼치기')} title={tr('문서함 펼치기')} onClick={()=>small?setOverlay(true):setCollapsed(false)}><PanelLeftOpen/><span>{tr('문서함')}</span></ActionButton>}
         <FileText/><b title={doc?.file}>{doc?.file??'DocRail'}</b>
@@ -166,10 +198,12 @@ export default function DocRail({active}:{active:boolean}) {
         <div className="dr-actions">
           <ActionButton iconOnly aria-label={tr('파일 열기')} title={tr('파일 열기')} disabled={busy} onClick={()=>void open()}><FolderOpen/></ActionButton>
           <ActionButton iconOnly aria-label={tr('본문에서 찾기')} title={tr('본문에서 찾기')} disabled={!doc} onClick={()=>setFind(!find)}><Search/></ActionButton>
+          <Select size="toolbar" label={tr('본문 여백')} value={margin} escapeClipping singleLineOptions
+            options={Object.entries(margins).map(([value,label])=>({value,label:tr(label)}))} onChange={changeMargin}/>
           <div className="dr-zoom">
-            <ActionButton iconOnly size="compact" aria-label={tr('글자 작게')} disabled={zoom<=80} onClick={()=>setZoom(zoom-10)}><Minus/></ActionButton>
+            <ActionButton iconOnly size="compact" aria-label={tr('글자 작게')} disabled={zoom<=80} onClick={()=>changeZoom(-1)}><Minus/></ActionButton>
             <ActionButton size="compact" onClick={()=>setZoom(100)}>{zoom}%</ActionButton>
-            <ActionButton iconOnly size="compact" aria-label={tr('글자 크게')} disabled={zoom>=180} onClick={()=>setZoom(zoom+10)}><Plus/></ActionButton>
+            <ActionButton iconOnly size="compact" aria-label={tr('글자 크게')} disabled={zoom>=180} onClick={()=>changeZoom(1)}><Plus/></ActionButton>
           </div>
           <ActionButton variant="solid" disabled={!preview || busy} onClick={()=>void save()}><Save/>{tr('저장')}</ActionButton>
         </div>

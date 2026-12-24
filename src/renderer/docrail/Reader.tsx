@@ -76,7 +76,9 @@ function Outline({heads,index,fraction,jump}:{heads:Section[];index:number;fract
   const trigger=useRef<HTMLButtonElement>(null)
   const list=useRef<HTMLDivElement>(null)
   const timer=useRef<number>(undefined)
-  const start=Math.min(Math.max(0,index-14),Math.max(0,heads.length-30))
+  const radius=7
+  const count=radius*2+1
+  const start=Math.min(Math.max(0,index-radius),Math.max(0,heads.length-count))
   useEffect(()=>{
     if(open)list.current?.children[index]?.scrollIntoView?.({block:'nearest'})
   },[index,open])
@@ -97,10 +99,10 @@ function Outline({heads,index,fraction,jump}:{heads:Section[];index:number;fract
     }}>
     <button className="dr-ticks" aria-label={tr('목차 펼치기')} aria-expanded={open} ref={trigger}
       onFocus={show} onClick={()=>{show();requestAnimationFrame(()=>focus(index))}}>
-      {heads.slice(start,start+30).map(({level},n)=>{
+      {heads.slice(start,start+count).map(({level},n)=>{
         const i=start+n
         const weight=Math.max(0,1-Math.abs(i-index-fraction)/2)
-        return <i key={i} data-current={i===index} style={{width:(i===index?34:Math.max(9,24-4*level)+8*weight)+'px'}}/>
+        return <i key={i} data-current={i===index} style={{width:(i===index?18:Math.max(5,14-2*level)+4*weight)+'px'}}/>
       })}
     </button>
     {open && <div role="navigation" aria-label={tr('목차')} className="dr-contents">

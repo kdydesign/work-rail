@@ -2,27 +2,7 @@ import {useEffect, useRef, useState} from 'react'
 import {Check, CodeXml, Copy, Workflow} from 'lucide-react'
 import {tr} from '../../shared/locale'
 import {ActionButton} from '../components/ActionButton'
-
-function Diagram({source,failed,resize}:{source:string; failed:()=>void; resize:(height:number)=>void}) {
-  const frame=useRef<HTMLIFrameElement>(null)
-  useEffect(()=>{
-    const current=frame.current!
-    const timeout=window.setTimeout(failed,10000)
-    function receive(event:MessageEvent) {
-      if(!current.contentWindow || event.source!==current.contentWindow || event.origin!=='null')return
-      if(event.data?.ready) current.contentWindow.postMessage(source,'*')
-      else if(event.data?.bad) failed()
-      else if(Number.isFinite(event.data?.size)){
-        clearTimeout(timeout)
-        resize(Math.max(80,Math.min(1600,event.data.size)))
-      }
-    }
-    window.addEventListener('message',receive)
-    current.src='./docrail-diagram.html'
-    return ()=>{clearTimeout(timeout);window.removeEventListener('message',receive)}
-  },[source,failed,resize])
-  return <iframe title={tr('Mermaid 흐름도')} sandbox="allow-scripts" ref={frame} referrerPolicy="no-referrer" style={{height:'100%'}}/>
-}
+import {Diagram,DiagramViewer} from './DiagramViewer'
 
 export function CodeBlock({source,language}:{source:string;language:string}) {
   const diagram=language.toLowerCase()==='mermaid'
@@ -50,6 +30,7 @@ export function CodeBlock({source,language}:{source:string;language:string}) {
   return <div className="dr-block" ref={ref}>
     <div className="dr-block-head"><span>{diagram?<><Workflow size={15}/>Mermaid</>:language || tr('코드')}</span>
       {error && <span role="alert">{tr('복사하지 못했습니다.')}</span>}
+      {diagram && !bad && <DiagramViewer source={source}/>}
       {diagram && !bad && <ActionButton size="compact" onClick={()=>setRaw(!raw)}>{raw?<Workflow/>:<CodeXml/>}{raw?tr('흐름도 보기'):tr('코드 보기')}</ActionButton>}
       <ActionButton iconOnly size="compact" title={tr('코드 복사')} aria-label={tr('코드 복사')} onClick={async()=>{
         try{await navigator.clipboard.writeText(source);setCopied(true);setError(false)}catch{setError(true)}

@@ -20,6 +20,10 @@ window.addEventListener('message',async function take(event) {
     if (svg.localName!=='svg')throw Error()
     svg.querySelectorAll('a,foreignObject,script,animate,set,image,iframe,object,embed').forEach(el=>el.remove())
     const main=document.querySelector('main')
+    if(location.hash==='#fit'){
+      document.documentElement.classList.add('fit')
+      svg.setAttribute('preserveAspectRatio','xMidYMid meet')
+    }
     main.replaceChildren(document.importNode(svg,true))
     new ResizeObserver(()=>parent.postMessage({size:Math.ceil(main.getBoundingClientRect().height)+30},'*')).observe(main)
   } catch {

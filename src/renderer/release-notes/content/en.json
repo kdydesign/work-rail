@@ -10,7 +10,8 @@
         "Pin a starting folder for each server on either side of the browser."
       ],
       "docrail": [
-        "Read Markdown and Mermaid diagrams offline and save selected documents on this computer."
+        "Read Markdown and Mermaid diagrams offline and save selected documents on this computer.",
+        "Use the compact outline at the top left, choose from three margin sizes and zoom with Ctrl and the mouse wheel. Select Enlarge to zoom in on diagrams independently."
       ]
     }
   },
