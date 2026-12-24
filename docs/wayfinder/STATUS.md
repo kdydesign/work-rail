@@ -1,5 +1,7 @@
 # 진행 상태
 
+2026-12-24 **WorkRail 2.5.0 유지 · PostRail 보호 변수 검사.** `dffc450`에서 [Ubuntu 전체 검사](https://github.com/kdydesign/work-rail/actions/runs/51542400155/job/159294232758)와 로컬 Linux의 `verify:app` 7단계가 통과했다. [Windows의 UTC 단위 검사](https://github.com/kdydesign/work-rail/actions/runs/51542400155/job/159294232755)에서는 환경을 생성·수정해 보호 변수를 읽는 사례가 5초를 초과했다. 이 검사에서 사용하지 않는 API 요청 저장과 중간 조회를 없애고 Windows에서만 기존 다중 저장 사례의 15초 한도를 적용했다. 제품의 SQLite 설정, 접근 권한과 마스킹 검증은 유지했다. Linux x64, Node 24.22.1에서 타입 검사와 세 시간대별 [PostRail IPC 검사](../../tests/unit/postrail-ipc.test.ts) 18건씩을 통과했다. 같은 커밋의 [Mac 작업](https://github.com/kdydesign/work-rail/actions/runs/51542400228)은 GitHub 호스팅 러너가 배정되지 않아 실행 전에 취소됐다.
+
 2026-12-24 **WorkRail 2.5.0 유지 · FileRail 시작 폴더 검사.** [`03b39da`의 Ubuntu 실행](https://github.com/kdydesign/work-rail/actions/runs/51536304775/job/159274322747)에서 제품 빌드까지 통과한 뒤 시작 폴더 검사 한 건이 45초를 넘겼다. 로그에 대기한 호출은 남지 않았고 기존 검사를 Linux에서 9회 반복해도 재현되지 않았다. [검사 절차](../harness/validation.md#문서함-터미널과-시작-폴더-250)에 원격 폴더 로딩, 앱 종료, 이전 SFTP 연결 해제 확인을 추가하고 재접속 검사를 별도 단계로 구분했다. 제품 코드와 제한 시간은 유지했다. 수정 후 Linux x64와 Node 24.22.1에서 해당 검사를 10회 연속 통과했고 타입 검사도 통과했다.
 
 2026-12-24 **WorkRail 2.5.0 유지 · DocRail 읽기 화면.** [본문 여백과 배율](../release/user-guide.md#docrail로-설계서-읽기)을 조절하고 Mermaid 도표를 별도로 확대할 수 있다. 긴 문서에서도 왼쪽 위에 표시하는 목차 선은 최대 15개다. 네 언어로 580px·640px 창에서 도구 모음과 차트 버튼을 확인했다. [DocRail 검사](../../tests/e2e/docrail.spec.ts)에서 기본 본문 폭 806px, Ctrl+휠, 창을 다시 열었을 때 여백 복원, 차트 확대·이동 후 초점과 본문 배율 복귀를 확인했다.

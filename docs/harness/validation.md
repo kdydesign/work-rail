@@ -251,7 +251,7 @@ Linux x64에서 타입·릴리즈 검사, 세 시간대 단위 검사, UI 502건
 Windows에서는 DeviceRail 저장·서비스와 PostRail 저장·IPC 파일을 Vitest 단독 실행 그룹에서 순서대로 실행한다. SQLite 파일에 여러 번 저장하거나 재시작하는 아래 통합 사례는 Windows에서만 사례당 15초를 배정한다. 실제 파일과 SQLite 동기화 설정, 개별 네트워크·대기 검증, 세 시간대의 검사 범위는 유지한다.
 
 - [DeviceRail](../../tests/unit/device-store.test.ts)의 v3 등록 순서 이관과 양방향 이동·재시작, [서비스](../../tests/unit/device-service.test.ts)의 장애 알림 저장·재시작.
-- [PostRail IPC](../../tests/unit/postrail-ipc.test.ts)의 JSON 왕복, 가져온 요청 승인 범위, 반복 중 TLS 설정 전환, 설정 변경 전 시작한 로그인 결과 폐기.
+- [PostRail IPC](../../tests/unit/postrail-ipc.test.ts)의 환경 생성·수정 후 보호 변수 조회, JSON 왕복, 가져온 요청 승인 범위, 반복 중 TLS 설정 전환, 설정 변경 전 시작한 로그인 결과 폐기. 보호 변수 검사는 환경만 생성하고 수정한 뒤 저장 결과와 재조회 결과에서 마스킹을 검증한다. 신뢰한 화면의 명시적인 개별 조회만 성공해야 한다.
 
 [기존 Windows 실행](https://github.com/kdydesign/work-rail/actions/runs/47046383080) · [등록 순서 검사 시간 초과](https://github.com/kdydesign/work-rail/actions/runs/49237441522) · [PostRail IPC 두 건 시간 초과](https://github.com/kdydesign/work-rail/actions/runs/49246526647)
 

@@ -48,18 +48,21 @@ describe('PostRail IPC', () => {
     service.dispose()
     rmSync(dir, {recursive:true, force:true})
   })
-  async function setup() {
-    const library = await invoke('mutate', {type:'env.save', environment:{
+  async function createEnvironment() {
+    return await invoke('mutate', {type:'env.save', environment:{
       id:'', name:'개발', skipCertificateVerification:false, variables:{}, apiOrigin:'', loginUrl:'', loginHeaders:{},
       loginBody:'', tokenPath:'token', tokenHeader:'Authorization', tokenPrefix:'Bearer ',
     }}) as PrLibrary
+  }
+  async function setup() {
+    const library = await createEnvironment()
     const saved = await invoke('mutate', {type:'request.save', request}) as PrLibrary
     return {request:saved.requests[0], environmentId:library.environmentId!, count:'1'}
   }
 
-  it('discloses a single protected variable only on explicit trusted request',async()=>{
-    const {environmentId:id}=await setup()
-    const env=(await invoke('read') as PrLibrary).environments[0]
+  it('discloses a single protected variable only on explicit trusted request', persistenceOptions, async()=>{
+    const [env]=(await createEnvironment()).environments
+    const {id}=env
     const saved=await invoke('mutate',{type:'env.save',environment:{...env,
       variables:{site:'qa',API_KEY:'key-example',custom:'manually-protected'},secretNames:['custom']}}) as PrLibrary
     for(const state of [saved,await invoke('read') as PrLibrary]) {
