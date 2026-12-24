@@ -117,9 +117,13 @@ export async function startFileRailServer(directory:string, beforeDataReply?: Be
   })
   server.listen(0,host)
   await once(server,'listening')
-  return {host,port:(server.address() as AddressInfo).port,username,password,async stop(){
-    const closed=once(server,'close')
-    for(const client of clients)client.end()
-    server.close();await closed
-  }}
+  return {
+    host,port:(server.address() as AddressInfo).port,username,password,
+    get connectionCount(){return clients.size},
+    async stop(){
+      const closed=once(server,'close')
+      for(const client of clients)client.end()
+      server.close();await closed
+    },
+  }
 }

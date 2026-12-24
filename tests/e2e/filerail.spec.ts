@@ -773,6 +773,7 @@ test('pins browsed local and remote folders without losing selection or changing
     await expect(left.getByRole('button',{name:'현재 내 컴퓨터 시작 폴더'})).toBeVisible()
     await expect(item).toHaveAttribute('aria-selected','true')
     await right.locator('[role=option][data-name="release"]').dblclick()
+    await expect(right.locator('[data-name="build.txt"]')).toBeVisible()
     await right.getByRole('button',{name:'현재 폴더를 서버 시작 폴더로 지정'}).click()
     await expect(right.getByRole('button',{name:'현재 서버 시작 폴더'})).toBeVisible()
     const [saved]=await page.evaluate(()=>window.fileRail!.profiles())
@@ -780,14 +781,26 @@ test('pins browsed local and remote folders without losing selection or changing
     expect(saved.remoteStart).toBe('/release')
     await expect(item).toHaveAttribute('aria-selected','true')
     await expect(right.locator('[data-name="build.txt"]')).toBeVisible()
-    await desktop.restart()
-    await openFileRail(desktop,server)
-    const next=desktop.page
-    await next.getByRole('listitem').filter({hasText:'QA'}).getByRole('button',{name:'연결',exact:true}).click()
-    const login=next.getByRole('dialog',{name:'서버 연결'})
-    await login.getByLabel('비밀번호').fill(server.password)
-    await login.getByRole('button',{name:'연결',exact:true}).click()
-    await expect(next.getByRole('region',{name:'QA',exact:true}).locator('[data-name="build.txt"]')).toBeVisible()
-    await expect(next.getByRole('region',{name:'내 컴퓨터',exact:true}).locator('[data-name="index.html"]')).toBeVisible()
+    await test.step('Quit with the pinned folders open and wait for the first SFTP session to end',async()=>{
+      const {app}=desktop
+      expect(server.connectionCount).toBe(1)
+      const closed=app.waitForEvent('close',{timeout:10000})
+      await Promise.all([closed,app.evaluate(({app})=>{setImmediate(()=>app.quit())})])
+      await expect.poll(()=>server.connectionCount).toBe(0)
+    })
+    await test.step('Reopen the saved server in a fresh process and verify both folders',async()=>{
+      await desktop.restart()
+      await openFileRail(desktop,server)
+      const next=desktop.page
+      const servers=next.getByRole('list',{name:'등록된 서버 선택'})
+      await servers.getByRole('listitem').filter({hasText:'QA'}).getByRole('button',{name:'연결',exact:true}).click()
+      const login=next.getByRole('dialog',{name:'서버 연결'})
+      await login.getByLabel('비밀번호').fill(server.password)
+      await login.getByRole('button',{name:'연결',exact:true}).click()
+      await expect(next.getByRole('region',{name:'QA',exact:true}).locator('[data-name="build.txt"]')).toBeVisible()
+      await expect(next.getByRole('region',{name:'내 컴퓨터',exact:true}).locator('[data-name="index.html"]')).toBeVisible()
+      await next.getByRole('button',{name:'QA 탭 닫기',exact:true}).click()
+      await expect.poll(()=>server.connectionCount).toBe(0)
+    })
   } finally {await server.stop()}
 })
