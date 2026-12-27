@@ -9,7 +9,7 @@
 
 <h3 align="center">在同一个桌面工具箱中管理团队日程、开发环境和测试设备</h3>
 
-<p align="center"><img src="docs/readme/workspace-overview.webp" width="1200" alt="同一工作区内的部分工作示例，包括日程、Node.js 版本、SSH 会话、API 请求和设备状态。"></p>
+<p align="center"><img src="docs/readme/workspace-overview.webp" width="1200" alt="同一工作区集成了仪表盘、日程管理、Node.js 版本管理、SSH 终端、API 测试、设备状态监控、FileRail 的 SFTP 文件传输和 DocRail 的 Markdown 文档阅读功能。"></p>
 
 <p align="center">
   <a href="https://github.com/kdydesign/work-rail/stargazers"><img src="docs/readme/badge-star.svg" alt="GitHub stars"></a>

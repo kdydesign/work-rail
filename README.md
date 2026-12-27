@@ -9,7 +9,7 @@
 
 <h3 align="center">One desktop toolkit for team schedules, development environments and test devices.</h3>
 
-<p align="center"><img src="docs/readme/workspace-overview.webp" width="1200" alt="Examples of work in one workspace: schedules, Node.js versions, SSH sessions, API requests and device status."></p>
+<p align="center"><img src="docs/readme/workspace-overview.webp" width="1200" alt="One workspace for the dashboard, schedules, Node.js versions, SSH sessions, API tests, device status, SFTP transfers in FileRail and Markdown reading in DocRail."></p>
 
 <p align="center">
   <a href="https://github.com/kdydesign/work-rail/stargazers"><img src="docs/readme/badge-star.svg" alt="GitHub stars"></a>

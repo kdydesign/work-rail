@@ -9,7 +9,7 @@
 
 <h3 align="center">팀 일정과 개발 환경, 테스트 장비를 한곳에서 관리하는 데스크톱 툴킷</h3>
 
-<p align="center"><img src="docs/readme/workspace-overview.webp" width="1200" alt="한 작업 공간에서 다루는 일정, Node.js 버전, SSH 세션, API 요청과 장비 상태의 예시."></p>
+<p align="center"><img src="docs/readme/workspace-overview.webp" width="1200" alt="한 작업 공간에 모인 대시보드, 일정 관리, Node.js 버전 관리, SSH 터미널, API 테스트, 장비 상태 확인, FileRail의 SFTP 파일 전송과 DocRail의 Markdown 문서 읽기."></p>
 
 <p align="center">
   <a href="https://github.com/kdydesign/work-rail/stargazers"><img src="docs/readme/badge-star.svg" alt="GitHub stars"></a>

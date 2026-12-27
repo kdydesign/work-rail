@@ -9,7 +9,7 @@
 
 <h3 align="center">チームの予定、開発環境、テスト機器をひとつにまとめたデスクトップツールキット</h3>
 
-<p align="center"><img src="docs/readme/workspace-overview.webp" width="1200" alt="1 つのワークスペースで扱うスケジュール、Node.js バージョン、SSH 接続、API リクエスト、機器状態の例。"></p>
+<p align="center"><img src="docs/readme/workspace-overview.webp" width="1200" alt="ダッシュボード、予定管理、Node.js のバージョン管理、SSH ターミナル、API テスト、機器の状態確認、FileRail の SFTP ファイル転送、DocRail の Markdown 閲覧をひとつのワークスペースに集約。"></p>
 
 <p align="center">
   <a href="https://github.com/kdydesign/work-rail/stargazers"><img src="docs/readme/badge-star.svg" alt="GitHub stars"></a>
