@@ -93,9 +93,14 @@ test('calendar shares toolbar glass without a second painted panel in dark mode'
   await p.locator('[data-focus="schedule-add"]').click();
   const save=p.getByRole('button',{name:'저장',exact:true});
   await expect(save).toBeVisible();
+  // The toolbar stays under the pointer on wide desktops. Compare both
+  // buttons at rest, after the hover transition has finished.
+  await p.mouse.move(0,0);
   await expect.poll(()=>p.evaluate(()=>{
    const selectors=['.editor-actions .primary','[data-focus="schedule-add"]'];
-   const colors=selectors.map(s=>{const c=getComputedStyle(document.querySelector(s)!);return [c.backgroundColor,c.color,c.borderColor]});
+   const buttons=selectors.map(s=>document.querySelector(s)!);
+   if(buttons.some(button=>button.matches(':hover')))return false;
+   const colors=buttons.map(button=>{const c=getComputedStyle(button);return [c.backgroundColor,c.color,c.borderColor]});
    return colors.every(c=>JSON.stringify(c)===JSON.stringify(colors[0]));
   })).toBe(true);
   const filter=p.locator('.sharing-filter [aria-pressed="true"]');

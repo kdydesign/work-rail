@@ -1,5 +1,9 @@
 # 진행 상태
 
+2026-12-28 **WorkRail 2.5.1 유지 · PlanRail 달력 버튼 검사.** [Windows 재검사](https://github.com/kdydesign/work-rail/actions/runs/52200154483/job/161419857244)는 세 시간대의 단위 검사와 UI·빌드·네이티브 검사를 통과했다. Electron 199건 중 달력 버튼 색상 비교 1건이 실패했다. 1920×1080 가상 화면에서 클릭 직후 일정 추가 버튼에만 포인터가 남으면 배경색이 `#79cabe`이고 저장은 `#69bfb4`였다. [검사](../../tests/e2e/forest-crystal.spec.ts)에서 포인터를 옮기고 둘 다 기본 상태인지 확인한 뒤 배경색·글자색·테두리색을 비교한다. 제품 스타일과 대기 시간은 유지했다.
+
+Linux에서 1920×1080 화면으로 해당 검사를 5회 반복하고 1280×1024 화면으로 같은 파일의 7건을 통과했다. `0f63cf3`의 [Ubuntu 전체 검사](https://github.com/kdydesign/work-rail/actions/runs/52200154483/job/161419856778)도 통과했다. 로컬 병렬 실행에서 메뉴 설정과 알림 UI 검사가 5초를 넘겨 일정을 공유하는 화면과 함께 세 파일을 따로 실행했다. 제한 시간과 검증 조건을 유지해 세 파일 14건, 나머지 64개 파일 671건을 통과했다.
+
 2026-12-28 **WorkRail 2.5.1 유지 · Windows 저장소 검사.** [첫 빌드의 서울 시간대 검사](https://github.com/kdydesign/work-rail/actions/runs/52198324497/job/161414015077)에서 DeviceRail의 매크로 기록 확인이, [직전 빌드](https://github.com/kdydesign/work-rail/actions/runs/52189843025/job/161386716011)에서는 PostRail의 그룹 이동 확인이 각각 5초를 넘겼다. 임시 SQLite 파일에서 초기화를 포함해 각각 10회와 7회의 COMMIT을 관찰했다. Linux의 일회성 실험에서 각 COMMIT에 각각 550ms, 950ms의 지연을 넣으면 두 사례 모두 5초를 초과했고, 같은 지연으로 [기존 Windows 통합 검사 기준](../harness/validation.md)을 적용하면 통과했다. 실제 Windows 디스크 지연을 측정한 값은 아니다. 두 사례만 Windows에서 15초로 조정했다. 앱 코드, 동기화 설정, 단정문과 개별 작업 제한은 유지했다.
 
 Linux x64, Node 24.22.1에서 타입 검사와 세 시간대별로 두 테스트 파일 61건씩을 통과했다. `ccd99d8`의 [Ubuntu 전체 검사](https://github.com/kdydesign/work-rail/actions/runs/52198324497/job/161414014799)와 [Mac 개발용 DMG 검사](https://github.com/kdydesign/work-rail/actions/runs/52198324510)는 통과했다. 로컬 추가 실행에서는 UI 전체 단계가 300초를 넘겼다. 개별 시간 초과가 기록된 세 파일을 한 작업자로 다시 검사해 14건이 통과했다.
