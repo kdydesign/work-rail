@@ -1,5 +1,9 @@
 # 진행 상태
 
+2026-12-28 **WorkRail 2.5.1 · DocRail 링크, 이미지와 코드.** [본문](../release/user-guide.md#문서-링크-이미지와-코드)에서 한글 제목과 다른 Markdown 문서로 이동하고 뒤로 가기로 읽던 위치에 돌아간다. 로컬 이미지는 명시적으로 저장한 사본에 포함하고 웹 이미지는 문서별로 허용한 뒤 불러온다. [DocRail 검사](../../tests/e2e/docrail.spec.ts)에서 원본 삭제·재시작 후 저장된 그림과 연결 문서, 허용 전 웹 요청 0건, JSON의 색상이 다른 부분에 걸친 검색을 확인했다. [화면 검사](../../tests/ui/docrail.test.tsx)로 언어별 구문 강조와 원문 복사를 확인했다.
+
+네이티브 검사에서 공유 파서를 CommonJS로 해석해 컴파일이 중단됐다. [파서](../../src/shared/docrail-markdown.mts)를 ES 모듈로 명시한 뒤 `1abffdc` 기반 미커밋 작업 트리에서 Linux x64, Node 24.22.1과 일회성 프로필로 `verify:app` 7단계를 통과했다. 릴리즈 46건, 세 시간대별 단위 1,239건(각 8건 제외), UI 685건, 네이티브 106건과 Electron 198건이 통과했다. Windows 전용 녹화 1건은 Linux에서 제외했다. Windows·macOS 실기와 설치 패키지는 미검증이다.
+
 2026-12-24 **WorkRail 2.5.0 유지 · PostRail 보호 변수 검사.** `dffc450`에서 [Ubuntu 전체 검사](https://github.com/kdydesign/work-rail/actions/runs/51542400155/job/159294232758)와 로컬 Linux의 `verify:app` 7단계가 통과했다. [Windows의 UTC 단위 검사](https://github.com/kdydesign/work-rail/actions/runs/51542400155/job/159294232755)에서는 환경을 생성·수정해 보호 변수를 읽는 사례가 5초를 초과했다. 이 검사에서 사용하지 않는 API 요청 저장과 중간 조회를 없애고 Windows에서만 기존 다중 저장 사례의 15초 한도를 적용했다. 제품의 SQLite 설정, 접근 권한과 마스킹 검증은 유지했다. Linux x64, Node 24.22.1에서 타입 검사와 세 시간대별 [PostRail IPC 검사](../../tests/unit/postrail-ipc.test.ts) 18건씩을 통과했다. 같은 커밋의 [Mac 작업](https://github.com/kdydesign/work-rail/actions/runs/51542400228)은 GitHub 호스팅 러너가 배정되지 않아 실행 전에 취소됐다.
 
 2026-12-24 **WorkRail 2.5.0 유지 · FileRail 시작 폴더 검사.** [`03b39da`의 Ubuntu 실행](https://github.com/kdydesign/work-rail/actions/runs/51536304775/job/159274322747)에서 제품 빌드까지 통과한 뒤 시작 폴더 검사 한 건이 45초를 넘겼다. 로그에 대기한 호출은 남지 않았고 기존 검사를 Linux에서 9회 반복해도 재현되지 않았다. [검사 절차](../harness/validation.md#문서함-터미널과-시작-폴더-250)에 원격 폴더 로딩, 앱 종료, 이전 SFTP 연결 해제 확인을 추가하고 재접속 검사를 별도 단계로 구분했다. 제품 코드와 제한 시간은 유지했다. 수정 후 Linux x64와 Node 24.22.1에서 해당 검사를 10회 연속 통과했고 타입 검사도 통과했다.

@@ -13,6 +13,26 @@ export interface ReleaseNote {
 
 export const releaseNotes: ReleaseNote[] = [
   {
+    "version": "2.5.1",
+    "summary": "DocRail 링크 이동과 이미지 표시, 코드 구문 강조",
+    "menus": {
+      "docrail": [
+        {
+          "type": "Fix",
+          "text": "제목 링크를 누르면 해당 절로 이동합니다. 다른 Markdown 문서를 열었다면 뒤로 가기로 읽던 위치에 돌아올 수 있습니다."
+        },
+        {
+          "type": "Fix",
+          "text": "문서 폴더 안의 이미지와 본문에 포함된 이미지를 표시합니다. 웹 이미지는 이 문서에서 외부 이미지 보기를 누르면 불러옵니다."
+        },
+        {
+          "type": "Feat",
+          "text": "JSON 키와 값, 코드의 키워드와 주석을 색으로 구분합니다. 검색과 복사는 원문을 기준으로 합니다."
+        }
+      ]
+    }
+  },
+  {
     "version": "2.5.0",
     "summary": "DocRail 문서함과 SSH 입력, SFTP 시작 폴더 개선",
     "menus": {

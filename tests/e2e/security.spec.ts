@@ -19,16 +19,18 @@ test('renderer has no Node/raw IPC and malformed inputs never reach storage', as
   expect(shape.nodeKeys.sort()).toEqual(['selectEnvironment','startEnvironment','cancelOperation','getState','refreshCatalog','installManager','install','use','removeStandalone','openMaintenance','openManagerFolder','openManagerRelease','onChange'].sort())
   expect(shape.postRailKeys.sort()).toEqual(['applyImport','cancelImport','chooseFile','clearConsole','consoleSince','exportLibrary','invalidDraft','read','state','mutate','logout','openImport','revealSecret','start','stop','page','detail','onChange'].sort())
   expect(shape.fileRailKeys.sort()).toEqual(['profiles','saveProfile','updateProfile','pinStart','deleteProfile','connect','disconnect','browse','create','rename','remove','copy','paste','transfer','dropFiles','resolveConflict','onConflict','onConflictClosed','onDisconnected','onTransferProgress'].sort())
-  expect(shape.docRailKeys.sort()).toEqual(['open','drop','list','read','save','match','remove','remember'].sort())
+  expect(shape.docRailKeys.sort()).toEqual(['open','drop','list','read','save','match','remove','remember','follow','images'].sort())
   const invalidFiles = await d.page.evaluate(async () => {
     const replies = await Promise.allSettled([
       window.docRail!.save({file:'../bad.md',text:'not a file name'},'Invalid'),
       window.docRail!.drop(new File(['no OS path'], 'synthetic.md')),
+      window.docRail!.follow('/not/a/document.md',0),
+      window.docRail!.images('unknown-document','local'),
       window.fileRail!.pinStart('unknown-tab','remote','/'),
     ])
     return {results:replies.map(reply=>reply.status), library:await window.docRail!.list()}
   })
-  expect(invalidFiles).toEqual({results:['rejected','rejected','rejected'],library:[]})
+  expect(invalidFiles).toEqual({results:Array(5).fill('rejected'),library:[]})
   expect(shape.termWindowKeys.sort()).toEqual(['prepare','readPaste'])
   expect(await d.page.evaluate(() => window.workrailTermWindow!.readPaste(''))).toBeNull()
   const unconfirmed=await d.page.evaluate(()=>window.timelineSharing!.switchRole({role:'host',confirmed:false} as never))

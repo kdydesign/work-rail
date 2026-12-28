@@ -9,6 +9,8 @@ async function invoke(method: keyof DocRailApi, ...args:unknown[]) {
 contextBridge.exposeInMainWorld('docRail',{
   list:()=>invoke('list'), open:()=>invoke('open'),
   drop:file=>invoke('drop',webUtils.getPathForFile(file)),
+  follow:(source,link)=>invoke('follow',source,link),
+  images:(source,kind)=>invoke('images',source,kind),
   read:id=>invoke('read',id), remove:id=>invoke('remove',id),
   match:file=>invoke('match',file),
   save:(file,title,replace)=>invoke('save',file,title,replace),

@@ -1,4 +1,14 @@
 {
+  "2.5.1": {
+    "summary": "DocRail links, images and syntax highlighting",
+    "menus": {
+      "docrail": [
+        "Follow links to headings or other Markdown files. Select Go back to return to your previous reading position.",
+        "Images embedded in the document or stored in its folder appear automatically. Select Show external images to load web images for this document.",
+        "Colors distinguish JSON keys and values, keywords and comments. Search and copy use the original code."
+      ]
+    }
+  },
   "2.5.0": {
     "summary": "DocRail, SSH input and SFTP starting folders",
     "menus": {

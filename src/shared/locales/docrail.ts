@@ -1,4 +1,9 @@
 export default {
+  '뒤로 가기':['Go back','戻る','返回'],
+  '외부 이미지':['External images','外部画像','外部图片'],
+  '외부 이미지 보기':['Show external images','外部画像を表示','显示外部图片'],
+  '연결된 제목을 찾을 수 없습니다.':['The linked heading was not found.','リンク先の見出しが見つかりません。','未找到链接指向的标题。'],
+  '링크를 열 수 없습니다. 대상 파일이나 저장한 사본을 확인하세요.':['Cannot open the link. Check the destination file or saved copy.','リンクを開けません。リンク先のファイルまたは保存したコピーを確認してください。','无法打开链接。请检查目标文件或已保存的副本。'],
   '본문 여백':['Page margins','本文の余白','正文边距'],
   '좁은 여백':['Narrow margins','狭い余白','窄边距'],
   '기본 여백':['Normal margins','標準の余白','默认边距'],

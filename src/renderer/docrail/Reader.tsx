@@ -1,15 +1,19 @@
 import {useEffect, useLayoutEffect, useRef, useState, type ReactNode} from 'react'
 import {createPortal} from 'react-dom'
 import {ChevronDown, ChevronUp, List, X} from 'lucide-react'
-import type {Reading} from '../../shared/docrail'
+import {webAddress,type DocumentReferences,type Reading} from '../../shared/docrail'
 import {tr} from '../../shared/locale'
 import {ActionButton} from '../components/ActionButton'
 import {CodeBlock} from './CodeBlock'
+import {Resources} from './Resources'
+import {documentAnchors,findRanges} from './navigation'
 
 type Section = {title:string; level:number; node:HTMLElement}
 type Props = {
   html:string; initial?:Reading; remember:(value:Reading)=>void
   active:boolean; find:boolean; closeFind:()=>void; zoom:number
+  references:DocumentReferences; source?:string; fragment?:string
+  follow:(index:number)=>void; notice:(message:string)=>void
 }
 
 function FindBar({root,close}:{root:HTMLElement;close:()=>void}) {
@@ -18,23 +22,7 @@ function FindBar({root,close}:{root:HTMLElement;close:()=>void}) {
   const [index,setIndex]=useState(0)
   useEffect(()=>{
     function scan() {
-      const matches:Range[]=[]
-      if(query){
-        const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT)
-        const pattern=new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'giu')
-        let node:Node|null
-        while((node=walker.nextNode())){
-          if(node.parentElement?.closest('button,.dr-block-head'))continue
-          for (const m of (node.textContent || '').matchAll(pattern)){
-            const range=new Range()
-            range.setStart(node,m.index)
-            range.setEnd(node,m.index+m[0].length)
-            matches.push(range)
-            if(matches.length>=5000)break
-          }
-          if(matches.length>=5000)break
-        }
-      }
+      const matches=query?findRanges(root,query):[]
       setHits(matches);setIndex(0)
     }
     scan()
@@ -114,25 +102,38 @@ function Outline({heads,index,fraction,jump}:{heads:Section[];index:number;fract
   </div>
 }
 
-export function Reader({html,initial,remember,active,find,closeFind,zoom}: Props) {
+export function Reader({html,initial,remember,active,find,closeFind,zoom,references,source,fragment,follow,notice}: Props) {
   const scroll=useRef<HTMLDivElement>(null)
   const article=useRef<HTMLElement>(null)
   const [heads,setHeads]=useState<Section[]>([])
   const [blocks,setBlocks]=useState<ReactNode[]>([])
   const [point,setPoint]=useState({index:0,pct:0,fraction:0})
   const position=useRef(initial)
+  const pending=useRef(fragment)
+  const lookup=useRef<ReturnType<typeof documentAnchors>>(undefined)
   const onRead=useRef(remember)
   onRead.current=remember
   useLayoutEffect(()=>{
     const element=article.current!
-    // parseDocument strips raw HTML, links, event attributes and external resources.
+    // Only sanitized markup and reference indices enter the reader.
     element.innerHTML=html
+    element.querySelectorAll<HTMLAnchorElement>('a[data-dr-link]').forEach(a=>{
+      const index=Number(a.dataset.drLink)
+      const ref=references.links[index]
+      if(!ref)return
+      const web=webAddress(ref)
+      a.href=web?.href??(ref.startsWith('#')?ref:'#docrail-'+index)
+      a.draggable=false
+      a.title=ref
+      if(web)a.className='dr-web-link'
+    })
     element.querySelectorAll('table').forEach(table=>{
       const box=document.createElement('div')
       box.className='dr-table';table.replaceWith(box);box.append(table)
     })
     const headings=Array.from(element.querySelectorAll<HTMLElement>('h1,h2,h3,h4,h5,h6'))
       .map(node=>({title:node.textContent.trim(),level:Number(node.tagName.slice(1)),node})).filter(h=>h.title)
+    lookup.current=documentAnchors(element,headings.map(h=>h.node))
     setHeads(headings)
     setBlocks(Array.from(element.querySelectorAll('pre'),(pre,i)=>{
       const code=pre.querySelector('code')!
@@ -140,7 +141,7 @@ export function Reader({html,initial,remember,active,find,closeFind,zoom}: Props
       pre.replaceWith(target)
       return createPortal(<CodeBlock language={code.className.replace(/^language-/,'')} source={code.textContent.replace(/\n$/,'')}/>,target,String(i))
     }))
-  },[html])
+  },[html,references])
 
   useLayoutEffect(()=>{
     if(!active)return
@@ -172,7 +173,12 @@ export function Reader({html,initial,remember,active,find,closeFind,zoom}: Props
       const last=offsets.at(-1)
       const space=last!==undefined && offsets.length>1 ? Math.max(0,sc.clientHeight-40-(content.offsetHeight-last)) : 0
       sc.style.setProperty('--tail',space+'px')
-      if(anchor){
+      if(pending.current){
+        const target=lookup.current?.(pending.current)
+        pending.current=undefined
+        if(target)sc.scrollTop=target.getBoundingClientRect().top-origin-32
+        else notice(tr('연결된 제목을 찾을 수 없습니다.'))
+      }else if(anchor){
         const i=anchor.index
         const base=i<0?0:Math.max(0,(offsets[i]??42)-42)
         const max=sc.scrollHeight-sc.clientHeight
@@ -188,19 +194,32 @@ export function Reader({html,initial,remember,active,find,closeFind,zoom}: Props
     sc.addEventListener('scroll',schedule)
     if(content.querySelectorAll('h1,h2,h3,h4,h5,h6').length===heads.length)measure()
     return ()=>{observer.disconnect();sc.removeEventListener('scroll',schedule);cancelAnimationFrame(raf)}
-  },[heads,active])
-  function jump(i:number){
+  },[heads,active,notice])
+  function jumpTo(node:HTMLElement){
     const element=scroll.current!
-    const top=heads[i].node.getBoundingClientRect().top-element.getBoundingClientRect().top+element.scrollTop-32
+    const top=node===article.current?0:node.getBoundingClientRect().top-element.getBoundingClientRect().top+element.scrollTop-32
     element.scrollTo({top,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
     element.focus({preventScroll:true})
   }
   return <>
+    <Resources article={article} images={references.images} source={source}/>
     <div className="dr-surface">
       {find && article.current && <FindBar root={article.current} close={closeFind}/>}
-      <Outline heads={heads} {...point} jump={jump}/>
+      <Outline heads={heads} {...point} jump={i=>jumpTo(heads[i].node)}/>
       <div className="dr-scroll" ref={scroll} tabIndex={0} aria-label={tr('문서 본문')}>
-        <article ref={article} style={{fontSize:zoom*.16}}/>{blocks}
+        <article ref={article} style={{fontSize:zoom*.16}} onClick={e=>{
+          const link=(e.target as Element).closest<HTMLAnchorElement>('a[data-dr-link]')
+          if(!link)return
+          e.preventDefault()
+          const index=Number(link.dataset.drLink)
+          const target=references.links[index]
+          if(!target)return
+          if(!target.startsWith('#')){follow(index);return}
+          const section=lookup.current?.(target.slice(1))
+          if(!section){notice(tr('연결된 제목을 찾을 수 없습니다.'));return}
+          notice('')
+          jumpTo(section)
+        }}/>{blocks}
       </div>
     </div>
     <div className="dr-foot"><span>{heads[point.index]?.title}</span>{point.pct}%<progress max={100} value={point.pct}/></div>

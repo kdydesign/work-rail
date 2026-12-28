@@ -1,8 +1,29 @@
-import {useEffect, useRef, useState} from 'react'
+import {memo, useEffect, useRef, useState} from 'react'
+import DOMPurify from 'dompurify'
+import hljs from 'highlight.js/lib/common'
+import powershell from 'highlight.js/lib/languages/powershell'
 import {Check, CodeXml, Copy, Workflow} from 'lucide-react'
 import {tr} from '../../shared/locale'
 import {ActionButton} from '../components/ActionButton'
 import {Diagram,DiagramViewer} from './DiagramViewer'
+
+hljs.registerLanguage('powershell',powershell)
+
+const SourceCode=memo(function SourceCode({language,source}:{language:string;source:string}){
+  const plain=<code>{source}</code>
+  // Keep large dumps readable without producing hundreds of thousands of DOM nodes.
+  if(source.length>128*1024)return plain
+  let name=language.toLowerCase()
+  if(!name && /^\s*[\[{]/.test(source)){
+    try {JSON.parse(source);name='json'} catch { /* Other languages can also start with a brace. */ }
+  }
+  if(name && !hljs.getLanguage(name))return plain
+  if(!name && source.length>16000)return plain
+  const result=name?hljs.highlight(source,{language:name,ignoreIllegals:true}):
+    hljs.highlightAuto(source,['javascript','python','sql','bash','json','xml','yaml'])
+  const html=DOMPurify.sanitize(result.value,{ALLOWED_TAGS:['span'],ALLOWED_ATTR:['class'],ALLOW_DATA_ATTR:false})
+  return <code dangerouslySetInnerHTML={{__html:html}}/>
+})
 
 export function CodeBlock({source,language}:{source:string;language:string}) {
   const diagram=language.toLowerCase()==='mermaid'
@@ -38,6 +59,6 @@ export function CodeBlock({source,language}:{source:string;language:string}) {
     </div>
     {bad && <small>{tr('흐름도를 표시할 수 없어 코드를 보여줍니다.')}</small>}
     {diagram && !bad && !raw && <div className="dr-chart" style={{height}}>{near && <Diagram source={source} failed={fail.current} resize={setHeight}/>}</div>}
-    {raw && <pre><code>{source}</code></pre>}
+    {raw && <pre><SourceCode source={source} language={language}/></pre>}
   </div>
 }

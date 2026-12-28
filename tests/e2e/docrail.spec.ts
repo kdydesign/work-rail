@@ -1,4 +1,5 @@
-import {writeFile,rm} from 'node:fs/promises'
+import {writeFile,rm,mkdir} from 'node:fs/promises'
+import {createServer} from 'node:http'
 import {join} from 'node:path'
 import type {Page} from 'playwright'
 import {test,expect} from './fixture'
@@ -167,4 +168,74 @@ test('switches page margins, keeps a compact outline and enlarges a diagram inde
   await desktop.restart()
   const reopened=await open(desktop.page)
   await expect(reopened.getByRole('combobox',{name:'본문 여백'})).toHaveText('넓은 여백')
+})
+
+const pixel='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a02kAAAAASUVORK5CYII='
+
+test('follows section and chapter links, returns to the reading position and saves local images',async({desktop})=>{
+  const {page,profile}=desktop
+  const folder=join(profile,'notes')
+  await mkdir(join(folder,'assets'),{recursive:true})
+  const file=join(folder,'design.md')
+  await writeFile(join(folder,'assets','작은 그림.png'),Buffer.from(pixel,'base64'))
+  const gap='\n\n'+('멀리 떨어진 문장입니다.\n\n').repeat(34)
+  await writeFile(file,'# 개요\n\n[상세로](#상세-내용-1)'+gap+'## 상세 내용'+gap+'## 상세 내용\n\n[다음 장](assets/other%20page.md#결과)\n\n'+
+    '![그림](assets/작은%20그림.png) ![포함](data:image/png;base64,'+pixel+')\n\n<img src="assets/작은%20그림.png" alt="태그">'+gap)
+  await writeFile(join(folder,'assets','other page.md'),'# 다음 문서'+gap+'## 결과\n\n본문'+gap)
+  const main=await open(page)
+  await drop(page,file)
+  const check=async (name:string)=>expect.poll(()=>page.getByRole('img',{name,exact:true}).evaluateAll(nodes=>(nodes[0] as HTMLImageElement)?.naturalWidth)).toBe(1)
+  await check('그림')
+  await check('포함')
+  await check('태그')
+  const url=page.url()
+  await main.getByRole('link',{name:'상세로'}).click()
+  const offset=()=>main.locator('.dr-scroll').evaluate(node=>node.scrollTop)
+  await expect.poll(offset).toBeGreaterThan(1800)
+  await expect(main.locator('.dr-foot span')).toHaveText('상세 내용')
+  await expect.poll(()=>main.locator('h2').last().evaluate(node=>Math.abs(node.getBoundingClientRect().top-node.closest('.dr-scroll')!.getBoundingClientRect().top-32))).toBeLessThan(2)
+  const top=await offset()
+  await main.getByRole('button',{name:'저장',exact:true}).click()
+  await expect(main.getByText('저장됨')).toBeVisible()
+  await main.getByRole('link',{name:'다음 장'}).press('Enter')
+  await expect(main.locator('.dr-foot span')).toHaveText('결과')
+  await expect(main.locator('.dr-select')).toHaveCount(1)
+  await main.getByRole('button',{name:'저장',exact:true}).click()
+  await expect(main.locator('.dr-select')).toHaveCount(2)
+  await main.getByRole('button',{name:'뒤로 가기'}).click()
+  await expect(main.locator('h1')).toHaveText('개요')
+  await expect.poll(async()=>Math.abs(await offset()-top)).toBeLessThan(3)
+  expect(page.url()).toBe(url)
+  await rm(folder,{recursive:true})
+  await desktop.restart()
+  const reader=await open(desktop.page)
+  await reader.locator('.dr-select').filter({hasText:'개요'}).click()
+  await expect.poll(()=>reader.getByRole('img',{name:'그림',exact:true}).evaluateAll(nodes=>(nodes[0] as HTMLImageElement)?.naturalWidth)).toBe(1)
+  await reader.getByRole('link',{name:'다음 장'}).click()
+  await expect(reader.locator('.dr-foot span')).toHaveText('결과')
+})
+
+test('requests web images only on demand and keeps code search intact across syntax colors',async({desktop})=>{
+  let hits=0
+  const server=createServer((_request,response)=>{hits++;response.setHeader('content-type','image/png');response.end(Buffer.from(pixel,'base64'))})
+  await new Promise<void>(resolve=>server.listen(0,'127.0.0.1',resolve))
+  try{
+    const addr=server.address() as {port:number}
+    const {page,profile}=desktop
+    const main=await open(page)
+    const file=join(profile,'web.md')
+    await writeFile(file,'# Example\n\n![외부](http://127.0.0.1:'+addr.port+'/a.png)\n\n~~~json\n{"value": 42}\n~~~')
+    await drop(page,file)
+    const button=main.getByRole('button',{name:'외부 이미지 보기'})
+    await expect(button).toBeVisible()
+    expect(hits).toBe(0)
+    await button.click()
+    await expect.poll(()=>main.getByRole('img',{name:'외부',exact:true}).evaluateAll(nodes=>(nodes[0] as HTMLImageElement)?.naturalWidth)).toBe(1)
+    expect(hits).toBe(1)
+    const code=main.locator('pre code')
+    expect(await code.locator('span').evaluateAll(nodes=>new Set(nodes.map(n=>getComputedStyle(n).color)).size)).toBeGreaterThan(1)
+    await page.keyboard.press('ControlOrMeta+f')
+    await main.getByRole('searchbox',{name:'본문에서 찾기'}).fill('"value": 42')
+    await expect(main.locator('.dr-find small')).toHaveText('1 / 1')
+  }finally{server.close()}
 })

@@ -76,3 +76,60 @@ it('zooms the active document with Ctrl+wheel using the same limits as the toolb
   view.rerender(<DocRail active={false}/>)
   expect(wheel(100)).toBe(true)
 })
+
+it('colors JSON and code tokens without changing copy text or treating code as HTML',async()=>{
+  const source='{"name":"<img src=x>","count":12,"enabled":true}'
+  const writeText=vi.fn(async(_:string)=>{})
+  vi.stubGlobal('navigator',{clipboard:{writeText}})
+  const view=render(<CodeBlock language="json" source={source}/>)
+  const code=view.container.querySelector('code')!
+  expect(code.textContent).toBe(source)
+  expect(code.querySelector('img')).toBeNull()
+  const tokens=()=>Array.from(code.querySelectorAll('span'),node=>node.textContent)
+  expect(tokens()).toEqual(expect.arrayContaining(['"name"','"<img src=x>"','12','true']))
+  fireEvent.click(screen.getByRole('button',{name:'코드 복사'}))
+  await waitFor(()=>expect(writeText).toHaveBeenCalledWith(source))
+  view.rerender(<CodeBlock language="" source={source}/>)
+  expect(tokens()).toContain('"count"')
+  view.rerender(<CodeBlock language="ts" source={'const word = "한글" // comment'}/>)
+  expect(tokens()).toEqual(expect.arrayContaining(['const','"한글"','// comment']))
+})
+
+it('keeps safe Markdown links, repeated Unicode headings and inert image placeholders',()=>{
+  const doc=parseDocument('demo.md','# Demo\n\n[절](#상세-설명-1) [문서][next] [웹](https://example.test) [위험](javascript:alert) [파일](file:///root.txt)\n\n[next]: guide.md#part\n\n## 상세 설명\n\n## 상세 설명\n\n![그림](images/p.png)')
+  const root=document.createElement('article')
+  root.innerHTML=doc.html
+  expect(Array.from(root.querySelectorAll('a'),a=>a.textContent)).toEqual(['절','문서','웹'])
+  expect(root.querySelector('img,script,[src],[onerror]')).toBeNull()
+  expect(root.textContent).toContain('그림')
+})
+
+it('shows a web image only after opting in and resets permission for a different preview',async()=>{
+  const open=vi.fn().mockResolvedValueOnce({file:'a.md',text:'# A\n\n![A](https://example.test/a.png)',source:'a'})
+    .mockResolvedValueOnce({file:'b.md',text:'# B\n\n![B](https://example.test/b.png)',source:'b'})
+  const images=vi.fn(async()=>({0:'data:image/png;base64,iVBORw0KGgo='}))
+  vi.stubGlobal('docRail',{list:async()=>[],open,images})
+  render(<DocRail active/>)
+  fireEvent.click(screen.getByRole('button',{name:'파일 열기'}))
+  await screen.findByRole('heading',{name:'A'})
+  expect(images).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button',{name:'외부 이미지 보기'}))
+  await screen.findByRole('img',{name:'A'})
+  expect(images).toHaveBeenCalledWith('a','web')
+  fireEvent.click(screen.getByRole('button',{name:'파일 열기'}))
+  await screen.findByRole('heading',{name:'B'})
+  expect(screen.queryByRole('img',{name:'B'})).toBeNull()
+  expect(screen.getByRole('button',{name:'외부 이미지 보기'})).toBeVisible()
+  expect(images).toHaveBeenCalledTimes(1)
+})
+
+it('recognizes README pictures and linked badges without passing HTML through',()=>{
+  const doc=parseDocument('README.md','<p><picture><source media="(prefers-color-scheme: dark)" srcset="dark.svg"><img alt="Logo" src="light.svg" width="460" onerror="bad()"></picture></p>\n\n<p><a href="guide.md"><img src="badge.svg" alt="Guide"></a><script>alert(1)</script></p>\n\n<a id="usage"></a>')
+  const root=document.createElement('article')
+  root.innerHTML=doc.html
+  expect(doc.references.images).toEqual(['dark.svg','badge.svg'])
+  expect(doc.references.links).toEqual(['guide.md'])
+  expect(root.querySelector('a')?.textContent).toBe('Guide')
+  expect(root.querySelector('img,script,[onerror],[src],[srcset]')).toBeNull()
+  expect(root.textContent).not.toContain('alert(1)')
+})

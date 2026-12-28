@@ -1,6 +1,6 @@
 import {useEffect, useRef, useState, type DragEvent} from 'react'
-import {FileText, LibraryBig, PanelLeftOpen, PanelLeftClose, FolderOpen, Search, FileUp, Minus, Plus, Save, Trash2, X} from 'lucide-react'
-import type {MarkdownFile, Snapshot, Summary, Reading} from '../../shared/docrail'
+import {ArrowLeft, FileText, LibraryBig, PanelLeftOpen, PanelLeftClose, FolderOpen, Search, FileUp, Minus, Plus, Save, Trash2, X} from 'lucide-react'
+import {fragmentOf,type MarkdownFile,type Snapshot,type Summary,type Reading} from '../../shared/docrail'
 import {tr,formatLocaleDate} from '../../shared/locale'
 import {ActionButton} from '../components/ActionButton'
 import {Select} from '../components/Select'
@@ -13,7 +13,7 @@ import {parseDocument} from './markdown'
 import {Reader} from './Reader'
 import './docrail.css'
 
-type OpenDoc = MarkdownFile & {html:string; title:string; key:number; id?:string; reading?:Reading}
+type OpenDoc = MarkdownFile & ReturnType<typeof parseDocument> & {key:number;id?:string;reading?:Reading;fragment?:string}
 const date=(time:number)=>formatLocaleDate(time,{dateStyle:'medium',timeStyle:'short'})
 function description(doc:Summary){return [doc.title,doc.file,date(doc.savedAt)].join(' · ')}
 
@@ -31,6 +31,7 @@ export default function DocRail({active}:{active:boolean}) {
   const api=window.docRail!
   const [library,setLibrary]=useState<Summary[]>([])
   const [doc,setDoc]=useState<OpenDoc>()
+  const [history,setHistory]=useState<OpenDoc[]>([])
   const [query,setQuery]=useState('')
   const [collapsed,setCollapsed]=useState(false)
   const [small,setSmall]=useState(window.innerWidth<924)
@@ -97,12 +98,33 @@ export default function DocRail({active}:{active:boolean}) {
     working.current=true;setBusy(true);setError('')
     try{await task()}catch(reason){report(reason)}finally{working.current=false;setBusy(false)}
   }
-  function show(file:MarkdownFile|Snapshot){
+  function show(file:MarkdownFile|Snapshot,link?:string){
     const parsed=parseDocument(file.file,file.text)
+    if(link && doc){
+      const previous={...doc,reading:previewReading.current,fragment:undefined}
+      setHistory(stack=>[...stack.slice(-9),previous])
+    }else setHistory([])
     flush()
     previewReading.current=undefined
-    setDoc({...parsed,...file,key:++instance.current})
+    setDoc({...parsed,...file,key:++instance.current,fragment:link?fragmentOf(link):undefined})
     setOverlay(false);setFind(false)
+  }
+  function follow(index:number){
+    if(!doc?.source)return
+    const source=doc.source
+    void run(async()=>{
+      const target=await api.follow(source,index)
+      if(target)show(target,doc.references.links[index])
+    })
+  }
+  function back(){
+    const previous=history.at(-1)
+    if(!previous || working.current)return
+    flush()
+    previewReading.current=previous.reading
+    setHistory(stack=>stack.slice(0,-1))
+    setDoc(previous)
+    setError('');setFind(false);setOverlay(false)
   }
   function open(file?:File){
     return run(async()=>{
@@ -113,12 +135,17 @@ export default function DocRail({active}:{active:boolean}) {
   function save(choice?:'replace'|'copy'){
     if(!doc || doc.id)return
     return run(async()=>{
-      const {text,file}=doc
+      const {text,file,source}=doc
       let title=doc.title
       const same=library.find(row=>row.file===file)
       if(same && !choice){
         const duplicate=await api.match({file,text})
-        if(duplicate){show(duplicate);return}
+        if(duplicate){
+          await api.save({file,text,source},title)
+          setDoc({...doc,id:duplicate.id,title:duplicate.title})
+          if(previewReading.current)await api.remember(duplicate.id,previewReading.current)
+          return
+        }
         setConflict(same);return
       }
       if(choice==='copy'){
@@ -126,7 +153,7 @@ export default function DocRail({active}:{active:boolean}) {
         while(library.some(item=>item.title===doc.title+' ('+n+')'))n++
         title=doc.title.slice(0,1000)+' ('+n+')'
       }
-      const saved=await api.save({file,text},title,choice==='replace'?conflict?.id:undefined)
+      const saved=await api.save({file,text,source},title,choice==='replace'?conflict?.id:undefined)
       const {id,savedAt}=saved
       // The reader stays mounted on save. Carry the preview's position over
       // even when the user switches tools without scrolling again.
@@ -148,6 +175,7 @@ export default function DocRail({active}:{active:boolean}) {
     function shortcut(event:KeyboardEvent){
       if(event.isComposing || conflict || remove || document.querySelector('dialog[open],[role="alertdialog"],[role="dialog"]'))return
       if(event.key==='Escape'){setFind(false);setOverlay(false)}
+      if(event.altKey && event.key==='ArrowLeft' && history.length){event.preventDefault();back();return}
       if(!primaryShortcut(event)||event.shiftKey||event.altKey)return
       const key=event.key.toLowerCase()
       if(!['s','o','f'].includes(key))return
@@ -192,6 +220,7 @@ export default function DocRail({active}:{active:boolean}) {
     </aside>}
     <section ref={reader} className="dr-reader dr-panel" data-margin={margin} inert={small&&overlay}>
       <div className="dr-toolbar">
+        {history.length>0 && <ActionButton iconOnly title={tr('뒤로 가기')} aria-label={tr('뒤로 가기')} disabled={busy} onClick={back}><ArrowLeft/></ActionButton>}
         {!visible&&<ActionButton aria-label={tr('문서함 펼치기')} title={tr('문서함 펼치기')} onClick={()=>small?setOverlay(true):setCollapsed(false)}><PanelLeftOpen/><span>{tr('문서함')}</span></ActionButton>}
         <FileText/><b title={doc?.file}>{doc?.file??'DocRail'}</b>
         {doc&&<Badge tone={preview?'attention':'success'} size="compact">{preview?tr('미리보기'):tr('저장됨')}</Badge>}
@@ -210,8 +239,10 @@ export default function DocRail({active}:{active:boolean}) {
       </div>
       {!!error && <div className="dr-error" role="alert">{error}<ActionButton iconOnly aria-label={tr('닫기')} onClick={()=>setError('')}><X/></ActionButton></div>}
       {doc?<Reader key={doc.key} html={doc.html} active={active} initial={doc.reading} zoom={zoom}
+        source={doc.source} references={doc.references} fragment={doc.fragment} follow={follow} notice={setError}
         remember={reading=>{
-          if(!doc.id){previewReading.current=reading;return}
+          previewReading.current=reading
+          if(!doc.id)return
           latest.current={id:doc.id,reading}
           window.clearTimeout(debounce.current)
           debounce.current=window.setTimeout(flush,300)
@@ -226,7 +257,8 @@ export default function DocRail({active}:{active:boolean}) {
       confirmLabel={tr('삭제')} onCancel={()=>setRemove(undefined)} onConfirm={()=>{void run(async()=>{
         const {id}=remove
         setRemove(undefined);await api.remove(id)
-        if(id===doc?.id){latest.current=null;setDoc(undefined);setFind(false)}
+        setHistory(stack=>stack.filter(previous=>previous.id!==id))
+        if(id===doc?.id){latest.current=null;setDoc(undefined);setFind(false);setHistory([])}
         setLibrary(old=>old.filter(item=>item.id!==id))
       })}}/>}
     {conflict&&<AlertDialog open><AlertDialogContent className="confirm glass-popup" onEscapeKeyDown={()=>setConflict(undefined)}>

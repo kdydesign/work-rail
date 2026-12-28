@@ -1536,8 +1536,16 @@
         "text": "Hover over the short lines at the top left to jump to a heading. Press Ctrl+F (⌘F) to search or collapse the library to center the page. Choose your margins in the toolbar. Hold Ctrl and scroll to zoom."
       },
       {
+        "title": "Follow links",
+        "text": "Select an underlined link to jump to a heading or open another Markdown document. Use Go back or Alt+← to return. To follow a link from a saved copy, save the destination document too. Web links open in your default browser."
+      },
+      {
+        "title": "View images",
+        "text": "Embedded images and images in the document folder or its subfolders appear automatically. Review the sites listed before choosing Show external images. Web images are not saved with the copy."
+      },
+      {
         "title": "Diagrams and code",
-        "text": "Select Enlarge on a Mermaid diagram. Zoom in, drag to pan and press Esc to return. You can also view or copy the source code. External images and executable HTML are blocked."
+        "text": "Select Enlarge on a Mermaid diagram. Drag to pan and press Esc to return. Label code blocks with a language such as json or python for syntax highlighting. Copy code copies the original text."
       }
     ]
   }
