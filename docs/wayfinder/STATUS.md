@@ -1,5 +1,9 @@
 # 진행 상태
 
+2026-12-28 **WorkRail 2.5.1 유지 · Windows 저장소 검사.** [첫 빌드의 서울 시간대 검사](https://github.com/kdydesign/work-rail/actions/runs/52198324497/job/161414015077)에서 DeviceRail의 매크로 기록 확인이, [직전 빌드](https://github.com/kdydesign/work-rail/actions/runs/52189843025/job/161386716011)에서는 PostRail의 그룹 이동 확인이 각각 5초를 넘겼다. 임시 SQLite 파일에서 초기화를 포함해 각각 10회와 7회의 COMMIT을 관찰했다. Linux의 일회성 실험에서 각 COMMIT에 각각 550ms, 950ms의 지연을 넣으면 두 사례 모두 5초를 초과했고, 같은 지연으로 [기존 Windows 통합 검사 기준](../harness/validation.md)을 적용하면 통과했다. 실제 Windows 디스크 지연을 측정한 값은 아니다. 두 사례만 Windows에서 15초로 조정했다. 앱 코드, 동기화 설정, 단정문과 개별 작업 제한은 유지했다.
+
+Linux x64, Node 24.22.1에서 타입 검사와 세 시간대별로 두 테스트 파일 61건씩을 통과했다. `ccd99d8`의 [Ubuntu 전체 검사](https://github.com/kdydesign/work-rail/actions/runs/52198324497/job/161414014799)와 [Mac 개발용 DMG 검사](https://github.com/kdydesign/work-rail/actions/runs/52198324510)는 통과했다. 로컬 추가 실행에서는 UI 전체 단계가 300초를 넘겼다. 개별 시간 초과가 기록된 세 파일을 한 작업자로 다시 검사해 14건이 통과했다.
+
 2026-12-28 **WorkRail 2.5.1 · DocRail 링크, 이미지와 코드.** [본문](../release/user-guide.md#문서-링크-이미지와-코드)에서 한글 제목과 다른 Markdown 문서로 이동하고 뒤로 가기로 읽던 위치에 돌아간다. 로컬 이미지는 명시적으로 저장한 사본에 포함하고 웹 이미지는 문서별로 허용한 뒤 불러온다. [DocRail 검사](../../tests/e2e/docrail.spec.ts)에서 원본 삭제·재시작 후 저장된 그림과 연결 문서, 허용 전 웹 요청 0건, JSON의 색상이 다른 부분에 걸친 검색을 확인했다. [화면 검사](../../tests/ui/docrail.test.tsx)로 언어별 구문 강조와 원문 복사를 확인했다.
 
 네이티브 검사에서 공유 파서를 CommonJS로 해석해 컴파일이 중단됐다. [파서](../../src/shared/docrail-markdown.mts)를 ES 모듈로 명시한 뒤 `1abffdc` 기반 미커밋 작업 트리에서 Linux x64, Node 24.22.1과 일회성 프로필로 `verify:app` 7단계를 통과했다. 릴리즈 46건, 세 시간대별 단위 1,239건(각 8건 제외), UI 685건, 네이티브 106건과 Electron 198건이 통과했다. Windows 전용 녹화 1건은 Linux에서 제외했다. Windows·macOS 실기와 설치 패키지는 미검증이다.

@@ -11,7 +11,11 @@ import {createDeviceService} from '../../src/main/devicerail/service'
 
 afterEach(() => vi.useRealTimers())
 
-it('keeps the last run per macro in execution order until its target, command or app session changes', async () => {
+// Both scenarios commit to a file-backed database repeatedly and reopen it.
+// Only the whole Windows test gets extra time, not the individual device probes.
+const persistenceOptions = process.platform === 'win32' ? {timeout: 15_000} : {}
+
+it('keeps the last run per macro in execution order until its target, command or app session changes', persistenceOptions, async () => {
   const profile = mkdtempSync(join(tmpdir(), 'workrail-device-history-'))
   const server = createServer(socket => socket.end())
   await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
@@ -144,8 +148,7 @@ it('checks registered devices at startup and every 30 seconds until closed; favo
   }
 })
 
-// This integration case probes loopback servers and commits multiple incident rounds across a real database reopen.
-it('sends only confirmed device incidents, combining results per device, honoring mute and retaining sent claims on restart', {timeout: process.platform === 'win32' ? 15000 : 5000}, async () => {
+it('sends only confirmed device incidents, combining results per device, honoring mute and retaining sent claims on restart', persistenceOptions, async () => {
   const profile = mkdtempSync(join(tmpdir(), 'workrail-device-alert-'))
   let muted = true
   let sshOk = false

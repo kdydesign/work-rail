@@ -527,7 +527,8 @@ it('persists only selected file references and binds copied files to the duplica
   expect(() => store.openFile(first.id,file)).toThrow()
 })
 
-it('moves only the saved group while preserving the definition and latest reserved index', () => {
+// Group creation, request save, index reservation and both moves commit independently.
+it('moves only the saved group while preserving the definition and latest reserved index', process.platform === 'win32' ? {timeout: 15_000} : {}, () => {
   const group = store.mutate({type:'group.save',name:'목적지'}).groups[0]
   const saved = store.mutate({type:'request.save',request:{...request,method:'POST',body:'{"sample":1}'}}).requests[0]
   store.reserveIndex(saved.id)
