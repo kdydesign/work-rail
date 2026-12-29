@@ -19,22 +19,26 @@
   <a href="https://github.com/kdydesign/work-rail/actions/workflows/app.yml"><img src="https://github.com/kdydesign/work-rail/actions/workflows/app.yml/badge.svg?branch=main" alt="Application CI"></a>
 </p>
 
-<p align="center"><a href="#install-windows"><strong>Install on Windows</strong></a>　·　<a href="#install-mac"><strong>Install on Mac</strong></a>　·　<a href="docs/release/user-guide.md"><strong>User guide (Korean)</strong></a>　·　<a href="#archify"><strong>Architecture</strong></a></p>
+<p align="center"><a href="#install-windows"><strong>Install on Windows</strong></a>　·　<a href="#install-mac"><strong>Install on Mac</strong></a>　·　<a href="#app-help"><strong>Help</strong></a>　·　<a href="#archify"><strong>Architecture</strong></a></p>
 
-Check today’s deadlines, open a terminal on a test server, send a saved API request and transfer a build over SFTP from one desktop app. Start on your own computer and connect to your team’s LAN when you want to share schedules.
+## Why WorkRail?
 
-## Choose a tool
+When a test fails, you can check the device, open an SSH session and replay the API request in the same app. Keep the design notes and the release schedule close at hand while you investigate.
 
-| Menu | What you can do |
+Arrange your Home dashboard around the tools you use most. Work on your own or share selected projects with teammates over your local network.
+
+## Features
+
+| Tool | What you can do |
 | --- | --- |
-| **Home** | See what’s due today, run a favorite request and check a server before connecting. Use **Area capture** to record a demo or take a screenshot. |
-| **PlanRail** | Plan design, development and QA on a Gantt chart or calendar. Share selected projects with approved teammates. |
-| **NodeRail** | Manage Node.js with nvm-windows, nodenv in WSL2, or nvm and nodenv on Apple Silicon. |
-| **TermRail** | Group SSH servers by project. Drag an open tab to the edge of another terminal to see both sessions side by side, then save the layout. |
-| **PostRail** | Save REST requests, protect API keys and test a POST with a different value on each run. Each environment keeps its own sequence numbers. |
-| **DeviceRail** | Check SSH and HTTP(S) or TCP services. Copy a macro to another server and arrange the commands you use most at the top. |
-| **FileRail** | Transfer files and folders over SFTP. Drag a build from File Explorer or Finder onto a remote folder to upload it. |
-| **DocRail** | Drop a Markdown file to read it with a live outline and Mermaid diagrams. Save a local copy to pick up where you left off. |
+| **Home** | See today’s schedule, check servers and run favorite requests. Record part of your screen as MP4 or GIF, or take a PNG screenshot. |
+| **PlanRail** | Track design, development and testing on a Gantt chart or calendar. Share selected projects with approved teammates. |
+| **NodeRail** | Install and switch Node.js versions on Windows, in WSL2 and on Apple Silicon Macs. |
+| **TermRail** | Group SSH servers by project, work in split terminals and save layouts for later. |
+| **PostRail** | Save REST requests, switch environments and test an API with a different input on each run. |
+| **DeviceRail** | Monitor SSH and individual HTTP(S) or TCP services, get alerts and run saved commands. |
+| **FileRail** | Browse local and remote folders side by side. Upload and download files and folders over SFTP. |
+| **DocRail** | Read Markdown with a live outline, links, images, syntax highlighting and Mermaid diagrams. Save a local copy for later. |
 
 <a id="install-windows"></a>
 
@@ -52,33 +56,30 @@ Check today’s deadlines, open a terminal on a test server, send a saved API re
 
 This Mac build has not been notarized by Apple. On first launch, macOS may say it cannot check WorkRail for malicious software. If you downloaded the DMG from the official WorkRail release and trust it, try opening the app once, then go to **System Settings → Privacy & Security → Open Anyway**. [Apple’s guide to opening trusted apps](https://support.apple.com/en-us/102445)
 
-## Upload a build from Home
+<a id="app-help"></a>
 
-1. In **FileRail → Add server**, give your SFTP server a name, enter the host, port and username, then save.
-2. Open **Home → FileRail server** and select the saved server. Check the host key fingerprint with your administrator before accepting a new key.
-3. Open the destination folder. Drag a file from File Explorer or Finder into the file list to start the upload.
+## Help
 
-To keep your server next to your schedule, choose **Edit widgets** beside the date. Drag a widget by its title to move it or by its lower-right corner to resize it. Your layout is saved on this computer.
+Press **F1** or click **?** in the title bar for offline help with the current tool. You can also search across all tools or browse the [user guide (Korean)](docs/release/user-guide.md).
 
-## Test an API with two different values
+## Release notes
 
-Open a saved POST request for a test API that accepts a JSON field called `name`. Check the target environment before sending.
+[Read the WorkRail release notes on GitHub.](https://github.com/kdydesign/work-rail/releases)
 
-1. Turn on **Repeat request**. Add a repeat key named `name` and choose **Value list**.
-2. Open **Edit value list**, enter `test`, then click **+** and enter `service`. Click **Apply**.
-3. Set the JSON body to `{"name":"${name}"}`. Click **Send ×2** to send `test` first and `service` second.
+<a id="archify"></a>
 
-The list sets the number of requests. If you save the request as a favorite, Home sends only the first value unless you turn on **Repeat request**.
+## Architecture
 
-## Record a demo or capture a screenshot
+[Electron architecture](docs/architecture/2.5.1/runtime.svg) · [Home and tools](docs/architecture/2.5.1/workrail.svg)
 
-In **Home → Area capture**, choose **Record area**, drag around the part of the screen you want to share, then select **Start recording**. Stop from the recording timer. Choose **Open save folder** in the widget to find the recording.
+[Area capture](docs/architecture/2.5.1/capture.svg) · [SFTP transfers](docs/architecture/2.5.1/filerail.svg) · [Markdown and saved documents](docs/architecture/2.5.1/docrail.svg)
 
-For a still image, choose **Screenshot** and drag over the area. The image is copied to the clipboard by default. **Capture settings** lets you choose MP4 or GIF for recordings and save screenshots as PNG, copy them to the clipboard, or do both. The default shortcuts are **Ctrl+Shift+G** to start or stop recording and **Ctrl+Shift+S** for a screenshot.
-
-On Mac, if WorkRail asks for permission to record the screen, allow it under **System Settings → Privacy & Security** and reopen WorkRail.
+The diagrams are in Korean. Extract the [Interactive diagrams (ZIP)](https://github.com/kdydesign/work-rail/raw/refs/heads/main/docs/architecture/2.5.1/WorkRail-architecture.zip) and open `runtime.html` to explore them offline.
 
 ## Local testing and builds
+
+<details>
+<summary>Run from source, test and package WorkRail</summary>
 
 To run WorkRail from source, install Git and Node.js **24.22.1**, then run the following commands.
 
@@ -99,21 +100,7 @@ Development mode uses your local WorkRail data. The automated tests use temporar
 | Create a Windows x64 installer on Windows | `npm run dist:win` |
 | Create a development DMG on an Apple Silicon Mac | `npm run dist:mac:dev` |
 
-## Release notes
-
-[Read the WorkRail release notes on GitHub.](https://github.com/kdydesign/work-rail/releases)
-
-## Using Help
-
-Press **F1** or click the **?** in the title bar to open offline help for the current menu. Choose a menu at the top and a topic on the left. Use **General** for app settings and tray behavior.
-
-Search for a term such as `SFTP` to find topics across all menus. Click a screenshot to enlarge it and press **Esc** to return to the article.
-
-<a id="archify"></a>
-
-## Inside WorkRail
-
-Follow a screen capture from selection to saving, or a file transfer from connection to conflict resolution. The diagrams are in Korean. [Electron architecture](docs/architecture/2.2.1/runtime.svg) · [Menu overview](docs/architecture/2.2.1/workrail.svg) · [Area capture](docs/architecture/2.2.1/capture.svg) · [FileRail transfer](docs/architecture/2.2.1/filerail.svg) · [Interactive diagrams (ZIP)](https://github.com/kdydesign/work-rail/raw/refs/heads/main/docs/architecture/2.2.1/WorkRail-architecture.zip)
+</details>
 
 ## License
 

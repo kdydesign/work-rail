@@ -19,22 +19,26 @@
   <a href="https://github.com/kdydesign/work-rail/actions/workflows/app.yml"><img src="https://github.com/kdydesign/work-rail/actions/workflows/app.yml/badge.svg?branch=main" alt="Application CI"></a>
 </p>
 
-<p align="center"><a href="#install-windows"><strong>在 Windows 上安装</strong></a>　·　<a href="#install-mac"><strong>在 Mac 上安装</strong></a>　·　<a href="docs/release/user-guide.md"><strong>使用指南（韩文）</strong></a>　·　<a href="#archify"><strong>架构图</strong></a></p>
+<p align="center"><a href="#install-windows"><strong>在 Windows 上安装</strong></a>　·　<a href="#install-mac"><strong>在 Mac 上安装</strong></a>　·　<a href="#app-help"><strong>帮助</strong></a>　·　<a href="#archify"><strong>架构图</strong></a></p>
 
-在同一个桌面应用里查看今天到期的日程，通过 SSH 连接测试服务器，发送已保存的 API 请求，或通过 SFTP 传输构建文件。可以先在自己的电脑上使用，需要与团队共享日程时再连接局域网。
+## 为什么选择 WorkRail？
 
-## 选择工具
+测试失败时，你可以在同一个应用中检查设备状态、通过 SSH 排查原因，再重新发送已保存的 API 请求。需要核对设计文档和发布时间时，也能随时查看。
 
-| 菜单 | 用途 |
+按自己的习惯选择常用工具，安排 Home 面板。既可以独自使用，也可以在局域网内与团队成员共享指定项目的日程。
+
+## 主要功能
+
+| 工具 | 用途 |
 | --- | --- |
-| **Home** | 查看今天到期的日程，执行收藏的请求，检查服务器状态。使用**区域捕获**录制操作过程或截取屏幕的一部分。 |
-| **PlanRail** | 在甘特图和日历中安排设计、开发及测试，把选定的项目共享给已获批准的成员。 |
-| **NodeRail** | 通过 Windows 上的 nvm-windows、WSL2 中的 nodenv，或 Apple 芯片 Mac 上的 nvm 和 nodenv 管理 Node.js。 |
-| **TermRail** | 按项目对 SSH 服务器分组。把打开的标签页拖到另一终端的边缘，即可并排查看两个会话并保存布局。 |
-| **PostRail** | 保护 API 密钥，使用不同的值重复发送 POST 请求。每个环境分别记录下一个序号。 |
-| **DeviceRail** | 检查 SSH 和 HTTP(S) 或 TCP 服务的状态。可以将宏复制到其他服务器，也可以把常用命令移到列表顶部。 |
-| **FileRail** | 通过 SFTP 传输文件和文件夹。将构建文件从文件资源管理器或 Finder 拖到服务器文件夹即可上传。 |
-| **DocRail** | 拖入 Markdown 文件，借助联动目录和 Mermaid 图表阅读设计文档。将需要的文档保存在本机，下次从上次的位置继续阅读。 |
+| **Home** | 查看今日日程和服务器状态，执行收藏的请求。可将选定区域录制为 MP4 或 GIF，也可截取 PNG 图片。 |
+| **PlanRail** | 用甘特图或日历管理设计、开发和测试日程，与已获批准的成员共享指定项目。 |
+| **NodeRail** | 在 Windows、WSL2 和搭载 Apple 芯片的 Mac 上安装和切换 Node.js 版本。 |
+| **TermRail** | 按项目对 SSH 服务器分组，在同一窗口并排使用多个终端并保存布局。 |
+| **PostRail** | 保存 REST 请求，切换测试环境，每次执行时可使用不同的输入值。 |
+| **DeviceRail** | 分别监控 SSH 和各项 HTTP(S) 或 TCP 服务，接收异常通知并执行已保存的命令。 |
+| **FileRail** | 并排浏览本地和服务器上的文件夹，通过 SFTP 双向传输文件和文件夹。 |
+| **DocRail** | 通过与正文同步滚动的目录浏览 Markdown 文档，查看链接、图片、语法高亮代码和 Mermaid 图表，还可以在本机保存副本。 |
 
 <a id="install-windows"></a>
 
@@ -52,33 +56,30 @@
 
 此 Mac 版本尚未通过 Apple 公证。首次打开时，macOS 可能会提示无法检查 WorkRail 是否含有恶意软件。如果确认 DMG 来自 WorkRail 官方发布页且值得信任，请先尝试打开一次，然后前往**系统设置 → 隐私与安全性 → 仍要打开**。[Apple 的说明](https://support.apple.com/zh-cn/102445)
 
-## 从 Home 上传构建文件
+<a id="app-help"></a>
 
-1. 在 **FileRail → 添加服务器** 中输入 SFTP 服务器名称、主机、端口和用户名，然后保存。
-2. 在 **Home → FileRail 服务器** 中选择已保存的服务器。接受新主机密钥前，请确认指纹与管理员提供的一致。
-3. 打开目标文件夹，将文件从文件资源管理器或 Finder 拖到文件列表中，即可开始上传。
+## 帮助
 
-要将服务器放在日程旁边，请点击日期旁的“编辑小组件”。拖动标题可移动小组件，拖动右下角可调整大小。布局保存在本机。
+按 **F1** 或点击标题栏中的 **?**，即可打开当前工具的离线帮助。你也可以搜索所有工具的帮助内容，或查阅[使用指南（韩文）](docs/release/user-guide.md)。
 
-## 用两个不同的值测试 API
+## 发布说明
 
-打开已保存的 POST 请求，确认目标环境和测试 API。该 API 需要能接收 JSON 中的 `name` 字段。
+[在 GitHub 上查看 WorkRail 发布说明](https://github.com/kdydesign/work-rail/releases)
 
-1. 开启**重复发送**，添加名为 `name` 的重复键，选择**值列表**。
-2. 打开**编辑值列表**，在第一栏输入 `test`。点击 **＋** 添加第二栏，输入 `service`，然后点击**应用**。
-3. 在 JSON 正文中输入 `{"name":"${name}"}`，点击**发送 2 次**，即可依次发送 `test` 和 `service`。
+<a id="archify"></a>
 
-发送次数由列表中的值数量决定。将请求保存为收藏后，从 Home 执行时默认只发送第一个值。要发送两个值，请开启**重复发送**。
+## 架构图
 
-## 录制演示或截取屏幕
+[Electron 运行架构](docs/architecture/2.5.1/runtime.svg) · [Home 和各项工具](docs/architecture/2.5.1/workrail.svg)
 
-在 **Home → 区域捕获** 中选择 **区域录制**，拖动鼠标框出要分享的部分，然后选择 **开始录制**。点击计时器旁的按钮停止录制，再从小组件中选择 **打开保存文件夹** 即可找到录制文件。
+[区域捕获](docs/architecture/2.5.1/capture.svg) · [SFTP 文件传输](docs/architecture/2.5.1/filerail.svg) · [Markdown 文档浏览与保存](docs/architecture/2.5.1/docrail.svg)
 
-需要静态图片时，选择 **截图** 并拖动鼠标框选区域。图片默认复制到剪贴板，可以直接粘贴。在 **捕获设置** 中，可以选择 MP4 或 GIF 作为录制格式。截图可以保存为 PNG、复制到剪贴板，或同时保存并复制。默认快捷键为 **Ctrl+Shift+G**（开始或停止录制）和 **Ctrl+Shift+S**（截图）。
-
-如果 Mac 提示需要录屏权限，请在 **系统设置 → 隐私与安全性** 中允许 WorkRail 录制屏幕，然后重新打开应用。
+图中使用韩文。解压[交互式架构图（ZIP）](https://github.com/kdydesign/work-rail/raw/refs/heads/main/docs/architecture/2.5.1/WorkRail-architecture.zip)后打开 `runtime.html`，即可离线浏览各张图。
 
 ## 本地测试与构建
+
+<details>
+<summary>从源码运行、测试和打包 WorkRail</summary>
 
 要从源码运行 WorkRail，请先安装 Git 和 **Node.js 24.22.1**，然后执行以下命令。
 
@@ -99,21 +100,7 @@ npm run dev
 | 在 Windows 上生成 x64 安装程序 | `npm run dist:win` |
 | 在 Apple 芯片 Mac 上生成开发版 DMG | `npm run dist:mac:dev` |
 
-## 发布说明
-
-[在 GitHub 上查看 WorkRail 发布说明](https://github.com/kdydesign/work-rail/releases)
-
-## 如何使用帮助
-
-按 **F1** 或点击标题栏中的**问号（?）**，即可打开当前菜单的离线帮助。在顶部选择菜单，再从左侧目录选择主题。应用设置和系统托盘的用法可在“通用”中找到。
-
-如果不确定该选哪个菜单，可以输入 `SFTP` 等关键词搜索所有帮助主题。点击正文中的截图可将其放大，按 **Esc** 返回正文。
-
-<a id="archify"></a>
-
-## WorkRail 架构图
-
-查看从选择屏幕区域到保存文件的过程，以及 FileRail 从连接服务器到处理同名文件的流程。图中使用韩文。 [Electron 运行架构](docs/architecture/2.2.1/runtime.svg) · [菜单结构图](docs/architecture/2.2.1/workrail.svg) · [区域捕获流程](docs/architecture/2.2.1/capture.svg) · [FileRail 传输流程](docs/architecture/2.2.1/filerail.svg) · [交互式结构图（ZIP）](https://github.com/kdydesign/work-rail/raw/refs/heads/main/docs/architecture/2.2.1/WorkRail-architecture.zip)
+</details>
 
 ## 许可证
 

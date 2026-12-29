@@ -6,7 +6,7 @@
 
 - **앱** — [package.json](../../package.json)의 `version`, [package-lock.json](../../package-lock.json)의 최상위와 루트 패키지 버전, [도움말 이미지 목록](../../src/renderer/help/images/capture.json)의 최상위 `version`을 맞춘다. 과거 캡처의 버전과 출처는 보존한다.
 - **릴리즈 노트** — [한국어 원본](../../src/shared/release-content.ts)과 [영어·일본어·중국어 간체](../../src/renderer/release-notes/content/)의 메뉴와 항목 순서를 맞춘다. [버전 목록 검사](../../tests/unit/release-content.test.ts)와 [번역 검사](../../tests/unit/offline-content-locales.test.ts)를 실행한다.
-- **공개 문서** — [버전 배지](../readme/badge-version.svg)의 표시 문구와 접근성 이름, [영어](../../README.md)·[한국어](../../README.ko.md)·[일본어](../../README.ja.md)·[중국어 간체](../../README.zh-CN.md) README의 배지 대체 텍스트를 함께 확인한다. 설치와 사용 예시는 현재 화면에 맞춘다.
+- **공개 문서** — [버전 배지](../readme/badge-version.svg)의 표시 문구와 접근성 이름, [영어](../../README.md)·[한국어](../../README.ko.md)·[일본어](../../README.ja.md)·[중국어 간체](../../README.zh-CN.md) README의 배지 대체 텍스트를 함께 확인한다. [README 작성 규칙](../../AGENTS.md#readme-작성-규칙)에 따라 설치 안내를 실제 배포 파일과 대조한다.
 
 ## 앱 내 릴리즈 노트 작성
 

@@ -6,6 +6,20 @@
 업무 API·저장 권한은 유지하며 검증 근거와 미구현 차이는 별도로 표시한다.
 [도메인 규칙](domain-rules.md)을 유지하며 저장 상세는 [저장 설계](storage.md)에 둔다.
 
+## 구조도
+
+[WorkRail 2.5.1의 소스](https://github.com/kdydesign/work-rail/tree/v2.5.1)를 기준으로 Archify에서 작성했다. 각 도표는 아래 흐름에 집중하며 개별 IPC 명령과 예외 처리는 이 문서의 해당 절에서 설명한다.
+
+| 확인할 흐름 | 구조도 |
+| --- | --- |
+| React 화면, preload, Electron main 사이의 요청과 권한 경계 | [Electron 실행 구조](../architecture/2.5.1/runtime.svg) |
+| 이 기기의 메뉴 설정, Home과 일곱 도구의 역할 | [메뉴 구조도](../architecture/2.5.1/workrail.svg) |
+| 영역 선택부터 녹화와 커서 포함 여부에 따른 스크린샷 처리까지 | [영역 캡처](../architecture/2.5.1/capture.svg) |
+| SFTP 연결, 시작 폴더 지정, 파일 복사와 이름 충돌 처리 | [FileRail 전송](../architecture/2.5.1/filerail.svg) |
+| Markdown 열기와 탐색, 이미지 표시 조건, 사용자 선택에 따른 사본 저장 | [DocRail 문서함](../architecture/2.5.1/docrail.svg) |
+
+[대화형 구조도 ZIP](../architecture/2.5.1/WorkRail-architecture.zip)을 한 폴더에 풀고 `runtime.html`에서 시작한다. HTML은 오프라인으로 탐색할 수 있다. 각 도표와 같은 이름의 JSON에 원본 코드의 커밋과 참조 위치를 기록했다. 이전 [2.2.1 구조도](../architecture/2.2.1/WorkRail-architecture.zip)는 당시 구현을 확인할 때 사용한다.
+
 ## DocRail 문서함과 탐색 (2.5.0)
 
 - [메인 프로세스](../../src/main/docrail.ts)는 최상위 창·URL과 변경 차단 상태를 확인한다. [전용 브리지](../../src/preload/docrail.ts)는 파일 대화상자나 OS에서 드롭한 File을 사용한다. 화면에서 임의 경로 문자열로 파일 읽기를 요청하는 API는 제공하지 않는다. UTF-8 Markdown 단일 파일에 2MiB 상한을 둔다.
@@ -68,22 +82,13 @@ POST의 JSON 문자열, raw 및 폼 텍스트 값에서는 반복 키, 환경 �
 
 [순서·복사 화면 검사](../../tests/ui/devicerail-order-copy.test.tsx) · [저장 및 이전 검사](../../tests/unit/device-store.test.ts) · [사용 안내](../release/user-guide.md#서버-순서-바꾸기와-등록-설정-복사하기)
 
-## 2.2.1 구조도와 영역 캡처
+## 영역 캡처 (2.2.1 이후)
 
 Home의 영역 캡처 위젯, 전역 단축키, Windows 작업 표시줄 작업은 같은 캡처 세션을 사용한다. 작업 표시줄에서 두 번째 프로세스가 시작되면 먼저 단일 인스턴스 잠금을 확인하고 이미 실행 중인 프로세스로 동작을 전달한다. 최초 실행이면 주 프로세스가 초기화를 마친 뒤 보류한 캡처를 시작한다. [실행 진입점](../../src/main/index.ts) · [인스턴스 간 전달](../../src/main/desktop-launch.ts) · [초기화 및 명령 전달](../../src/main/bootstrap.ts)
 
 선택 창은 미리 준비할 수 있다. 녹화나 커서 포함 스크린샷은 선택 창이 그려진 뒤 별도 작업 창을 미리 불러온다. 사용자가 영역을 확정한 뒤 해당 디스플레이를 읽을 권한을 전용 작업 창에 부여하고, 세션이 끝나면 권한을 회수한다. 커서 제외 스크린샷은 영역 확정 후 main에서 해당 화면의 미리보기를 잘라 PNG로 한 번만 인코딩한다. 녹화 테두리는 선택 영역 바깥의 네이티브 창으로 구성한다. 시간 표시는 인코더가 시작된 뒤에 켜지며, 캡처 영역 바깥에 놓을 공간이 있을 때 표시한다. [선택 창](../../src/main/area-capture/selectors.ts) · [권한 부여와 회수](../../src/main/area-capture/engine.ts) · [녹화 테두리와 시간 표시](../../src/main/area-capture/recording-indicators.ts)
 
 2.4.0의 [캡처 세션](../../src/main/area-capture/session.ts)은 스크린샷 저장 중 같은 단축키가 여러 번 들어오면 한 번만 다음 선택을 요청한다. 선택 창이 사라진 뒤 바탕 화면이 다시 그려질 시간을 두고 읽으며, 현재 이미지가 확보되면 다음 영역을 열 수 있다. 파일과 클립보드 쓰기는 한 이미지 안에서 병행하고, 연속 촬영에서는 앞 이미지의 쓰기가 끝나야 다음 이미지를 쓴다. 녹화 종료와 저장은 기존 동작을 유지한다. [성능 검증](../harness/validation.md#연속-스크린샷-240)
-
-| 확인할 흐름 | 구조도 |
-| --- | --- |
-| 앱 시작, 화면과 메인 프로세스 사이의 권한 경계 | [Electron 실행 구조](../architecture/2.2.1/runtime.svg) |
-| Home과 여섯 도구의 역할 | [메뉴 구조도](../architecture/2.2.1/workrail.svg) |
-| 영역 선택부터 MP4·GIF 녹화 및 PNG 저장·복사까지 | [영역 캡처](../architecture/2.2.1/capture.svg) |
-| SFTP 서버 연결과 파일 전송 | [FileRail 전송](../architecture/2.2.1/filerail.svg) |
-
-[대화형 구조도 ZIP](../architecture/2.2.1/WorkRail-architecture.zip)을 풀면 HTML 구조도를 오프라인에서 열 수 있다.
 
 ## FileRail과 메뉴 설정 (2.0.0)
 

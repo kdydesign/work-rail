@@ -19,22 +19,26 @@
   <a href="https://github.com/kdydesign/work-rail/actions/workflows/app.yml"><img src="https://github.com/kdydesign/work-rail/actions/workflows/app.yml/badge.svg?branch=main" alt="Application CI"></a>
 </p>
 
-<p align="center"><a href="#install-windows"><strong>Windows にインストールする</strong></a>　·　<a href="#install-mac"><strong>Mac にインストールする</strong></a>　·　<a href="docs/release/user-guide.md"><strong>利用ガイド（韓国語）</strong></a>　·　<a href="#archify"><strong>構成図</strong></a></p>
+<p align="center"><a href="#install-windows"><strong>Windows にインストールする</strong></a>　·　<a href="#install-mac"><strong>Mac にインストールする</strong></a>　·　<a href="#app-help"><strong>ヘルプ</strong></a>　·　<a href="#archify"><strong>構成図</strong></a></p>
 
-今日の締め切りを確認し、テストサーバーに SSH で接続したり、保存した API リクエストを送信したり、SFTP でビルドを転送したりできます。自分の PC で始めて、予定をチームと共有するときに LAN に接続してください。
+## WorkRail を使う理由
 
-## 用途から選ぶ
+テストに失敗したら、機器の状態を確認し、SSH で接続して原因を調べ、保存しておいた API リクエストを再送できます。設計書やリリース予定も同じアプリで確認できます。
 
-| メニュー | できること |
+よく使うツールを選び、Home のレイアウトを自分好みに調整できます。個人での利用はもちろん、同じ LAN 上のメンバーとプロジェクト単位で予定を共有できます。
+
+## 主な機能
+
+| ツール | できること |
 | --- | --- |
-| **Home** | 今日が期限の予定を確認し、お気に入りのリクエストを実行したり、サーバーの状態を確認したりできます。**範囲キャプチャ**で操作の録画やスクリーンショットの撮影もできます。 |
-| **PlanRail** | 設計・開発・QA の日程をガントチャートやカレンダーで管理し、選んだプロジェクトを承認済みのメンバーと共有できます。 |
-| **NodeRail** | Windows の nvm-windows、WSL2 の nodenv、Apple Silicon の nvm・nodenv で Node.js を管理できます。 |
-| **TermRail** | SSH サーバーをプロジェクト別にまとめられます。開いているタブを別のターミナルの端にドラッグすると、2 つのセッションを並べてレイアウトを保存できます。 |
-| **PostRail** | API キーを保護し、毎回異なる値で POST を送信できます。連番は環境ごとに記録されます。 |
-| **DeviceRail** | SSH と HTTP(S)・TCP サービスの状態を確認できます。マクロを別のサーバーに複製したり、よく使うコマンドを先頭に移動したりできます。 |
-| **FileRail** | SFTP でファイルやフォルダーを転送できます。エクスプローラーや Finder からサーバーのフォルダーにビルドファイルをドラッグすると、アップロードが始まります。 |
-| **DocRail** | Markdown ファイルをドロップして、目次や Mermaid の図と一緒に読めます。必要な文書を端末に保存すれば、次回は続きから開けます。 |
+| **Home** | 今日の予定やサーバーの状態を確認し、お気に入りのリクエストを実行できます。画面の一部を MP4 や GIF で録画したり、PNG で保存したりできます。 |
+| **PlanRail** | 設計から開発、テストまでの予定をガントチャートやカレンダーで管理し、選んだプロジェクトを承認済みのメンバーと共有できます。 |
+| **NodeRail** | Windows、WSL2、Apple シリコン搭載 Mac で Node.js のバージョンをインストールして切り替えられます。 |
+| **TermRail** | SSH サーバーをプロジェクト別にまとめ、複数の端末を並べてレイアウトを保存できます。 |
+| **PostRail** | 保存した REST リクエストを環境ごとに試したり、実行するたびに入力値を変えたりできます。 |
+| **DeviceRail** | SSH と個々の HTTP(S)・TCP サービスを監視し、異常の通知を受け取ったり、保存したコマンドを実行したりできます。 |
+| **FileRail** | ローカルとサーバーのフォルダーを並べて表示し、SFTP でファイルやフォルダーを送受信できます。 |
+| **DocRail** | スクロールに連動する目次で Markdown 文書をたどれます。リンク、画像、コードの色分け、Mermaid 図に対応し、手元にコピーも保存できます。 |
 
 <a id="install-windows"></a>
 
@@ -52,33 +56,30 @@
 
 この Mac 版は Apple の公証を受けていません。初回起動時に、悪意のあるソフトウェアが含まれていないことを確認できないと表示される場合があります。WorkRail の公式リリースから入手し、信頼できるファイルであることを確認したら、一度起動を試した後で「システム設定」→「プライバシーとセキュリティ」→「このまま開く」を選択してください。[Apple の案内](https://support.apple.com/ja-jp/102445)
 
-## Home からビルドファイルをアップロードする
+<a id="app-help"></a>
 
-1. **FileRail → サーバーを追加** で SFTP サーバーの名前、ホスト、ポート、ユーザー名を入力して保存します。
-2. **Home → FileRail サーバー** で登録したサーバーを選びます。新しいホスト鍵を承認する前に、管理者から受け取ったフィンガープリントと一致することを確認してください。
-3. 転送先のフォルダーを開き、エクスプローラーまたは Finder からファイル一覧にファイルをドラッグすると、アップロードが始まります。
+## ヘルプ
 
-サーバーを予定の横に配置するには、日付の横の「ウィジェットを編集」を選びます。タイトルをドラッグすると移動し、右下の角をドラッグするとサイズを変更できます。配置はこのパソコンに保存されます。
+**F1** キーを押すか、タイトルバーの **?** をクリックすると、使用中のツールのオフラインヘルプが開きます。全ツールのヘルプを検索できるほか、[利用ガイド（韓国語）](docs/release/user-guide.md)も参照できます。
 
-## 2 つの値で API をテストする
+## リリースノート
 
-JSON の `name` フィールドを受け取るテスト用 API の保存済み POST リクエストを開き、送信先の環境を確認します。
+[GitHub で WorkRail のリリースノートを読む](https://github.com/kdydesign/work-rail/releases)
 
-1. **繰り返し送信**をオンにし、繰り返しキー `name` を追加して**値リスト**を選びます。
-2. **値リストを編集**を開き、最初の欄に `test` を入力します。**＋** で追加した欄に `service` を入力し、**適用**を押します。
-3. JSON 本文に `{"name":"${name}"}` を入力します。**2 回送信**を押すと、`test`、`service` の順で送信されます。
+<a id="archify"></a>
 
-送信回数はリストの値の数で決まります。お気に入りに保存して Home から実行すると、最初の値だけが送信されます。両方を送るには**繰り返し送信**をオンにします。
+## 構成図
 
-## デモを録画する・スクリーンショットを撮る
+[Electron の実行構成](docs/architecture/2.5.1/runtime.svg) · [Home と各ツール](docs/architecture/2.5.1/workrail.svg)
 
-**Home → 範囲キャプチャ**で **範囲録画**を選び、共有したい範囲をドラッグして **録画開始**を押します。タイマーの横で録画を停止し、ウィジェットの **保存フォルダーを開く** から録画ファイルを確認できます。
+[範囲キャプチャ](docs/architecture/2.5.1/capture.svg) · [SFTP 転送](docs/architecture/2.5.1/filerail.svg) · [Markdown 文書の閲覧と保存](docs/architecture/2.5.1/docrail.svg)
 
-静止画を撮るには **スクリーンショット** を選んで範囲をドラッグします。初期設定では画像がクリップボードにコピーされ、そのまま貼り付けられます。**キャプチャ設定**では録画形式を MP4 または GIF に変更できます。スクリーンショットは PNG 保存、クリップボードへのコピー、またはその両方を選べます。初期ショートカットは録画の開始・停止が **Ctrl+Shift+G**、スクリーンショットが **Ctrl+Shift+S** です。
-
-Mac で画面収録の許可を求められた場合は、**システム設定 → プライバシーとセキュリティ** で WorkRail の画面収録を許可し、アプリを開き直してください。
+図は韓国語です。[対話型の構成図（ZIP）](https://github.com/kdydesign/work-rail/raw/refs/heads/main/docs/architecture/2.5.1/WorkRail-architecture.zip)を展開して `runtime.html` を開くと、オフラインで各図をたどれます。
 
 ## ローカルでのテストとビルド
+
+<details>
+<summary>ソースからの起動、テスト、パッケージの作成</summary>
 
 ソースから WorkRail を起動するには、Git と **Node.js 24.22.1** をインストールし、次のコマンドを実行します。
 
@@ -99,21 +100,7 @@ npm run dev
 | Windows で x64 インストーラーを作成 | `npm run dist:win` |
 | Apple Silicon Mac で開発用 DMG を作成 | `npm run dist:mac:dev` |
 
-## リリースノート
-
-[GitHub で WorkRail のリリースノートを読む](https://github.com/kdydesign/work-rail/releases)
-
-## ヘルプの使い方
-
-**F1** キーを押すか、タイトルバーの **?** をクリックすると、現在のメニューのオフラインヘルプが開きます。上部のメニューを選び、左の目次から項目を開いてください。アプリの設定やトレイの使い方は「共通」にあります。
-
-どのメニューを選べばよいか分からないときは、`SFTP` などのキーワードでヘルプ全体を検索できます。本文の画像はクリックで拡大し、**Esc** キーで元に戻せます。
-
-<a id="archify"></a>
-
-## WorkRail の構成図
-
-範囲を選んでキャプチャを保存するまでの流れと、FileRail でサーバーに接続して同名ファイルを処理するまでの流れを確認できます。図は韓国語です。 [Electron の実行構成](docs/architecture/2.2.1/runtime.svg) · [メニュー構成図](docs/architecture/2.2.1/workrail.svg) · [範囲キャプチャの流れ](docs/architecture/2.2.1/capture.svg) · [FileRail の転送フロー](docs/architecture/2.2.1/filerail.svg) · [対話型の構成図（ZIP）](https://github.com/kdydesign/work-rail/raw/refs/heads/main/docs/architecture/2.2.1/WorkRail-architecture.zip)
+</details>
 
 ## ライセンス
 

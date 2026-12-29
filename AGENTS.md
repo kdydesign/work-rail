@@ -67,7 +67,13 @@ Windows 패키지 검사는 기존 프로필 없는 일회성 Windows CI VM에�
 
 ## 문서·지침 유지
 
-- 네 언어의 README는 사용자가 WorkRail의 용도를 이해하고 설치해 첫 작업을 마칠 수 있는 제품 소개로 작성한다. 메뉴 경로는 각 언어의 앱 표기와 맞추고, 버전별 변경 이력은 릴리즈 노트에 기록한다.
 - 지침 점검은 [agents-md](.agents/skills/agents-md/SKILL.md), 문서·결정 기록은 [documentation-and-adrs](.agents/skills/documentation-and-adrs/SKILL.md)를 적용한다.
 - 명령·경로·검증 범위가 바뀌면 해당 기준 문서와 이 진입점을 함께 보정한다. 상세 검토 사례는 [검증 안내](docs/harness/validation.md)에 둔다.
 - 과거 실행 기록은 당시 SHA·환경의 증거로 보존한다. 승인된 결정 이유를 추정해 새 ADR로 복제하지 않는다.
+
+### README 작성 규칙
+
+- [영어 기본판](README.md)·[한국어](README.ko.md)·[중국어 간체](README.zh-CN.md)·[일본어](README.ja.md)는 처음 방문한 사용자가 제품의 쓰임을 이해하고 설치할 수 있게 쓴다. 네 문서의 구성과 정보는 함께 갱신하고 메뉴 이름은 각 언어의 앱 표기와 맞춘다.
+- 로고·언어 전환·한 줄 소개·대표 이미지·배지·바로가기 다음에 사용 이유 → 주요 기능 → Windows·Mac 설치 → 도움말 → 릴리즈 노트 → 구조도 → 접힌 로컬 테스트·빌드 → 라이선스 순서를 유지한다.
+- 주요 기능은 Home과 각 도구로 할 수 있는 일을 표 한 행씩으로 요약한다. 설치에 필요한 서명·공증 안내는 남기고, 기능별 절차와 예제는 앱 도움말과 [사용 안내](docs/release/user-guide.md)에 둔다. 릴리즈 노트 섹션에는 [GitHub Releases](https://github.com/kdydesign/work-rail/releases) 링크만 둔다.
+- 배지와 설치 대상, 언어 전환과 문서 링크, 구조도 SVG와 대화형 ZIP을 네 문서에서 확인한다. 도구 구성이나 실행 흐름이 바뀌면 [구조도](docs/design/architecture.md#구조도)도 실제 코드와 대조해 갱신한다.
