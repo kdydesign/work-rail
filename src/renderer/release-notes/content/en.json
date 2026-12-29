@@ -1,4 +1,13 @@
 {
+  "2.5.3": {
+    "summary": "Concurrent FileRail transfers and cancellation",
+    "menus": {
+      "filerail": [
+        "Transfer files to different servers at the same time. Select the arrows and count at the top of FileRail to view or cancel any active transfer, including those started on Home.",
+        "Fixed an issue that could block the next transfer after a job finished. Transfers stop after 60 seconds without a response."
+      ]
+    }
+  },
   "2.5.2": {
     "summary": "Select multiple files by dragging in FileRail",
     "menus": {

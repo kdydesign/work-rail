@@ -292,10 +292,11 @@ export class SftpFileSystem implements TransferFileSystem {
     return {stream: writer, get bytesWritten() { return offset }}
   }
 
-  async publish(staged: string, target: string, overwrite: boolean) {
+  async publish(staged: string, target: string, overwrite: boolean, signal?: AbortSignal) {
     const move = (from: string, to: string) => command(done => this.sftp.rename(from, to, done))
     if (!overwrite) return move(staged, target)
     const existing = await this.attributes(target)
+    signal?.throwIfAborted()
     if (!existing) return move(staged, target)
     if (!existing.isFile()) throw exists()
     // Replacing a staged file also replaces its mode. Keep the original's
@@ -312,6 +313,7 @@ export class SftpFileSystem implements TransferFileSystem {
         }
       }
     }
+    signal?.throwIfAborted()
     try {
       await command(done => this.sftp.ext_openssh_rename(staged, target, done))
       return
@@ -321,8 +323,10 @@ export class SftpFileSystem implements TransferFileSystem {
           (error as {code?: number}).code !== 8) throw error
     }
     const backup = posix.join(posix.dirname(target), '.workrail-backup-' + randomUUID())
+    signal?.throwIfAborted()
     await move(target, backup)
     try {
+      signal?.throwIfAborted()
       await move(staged, target)
     } catch (error) {
       try {

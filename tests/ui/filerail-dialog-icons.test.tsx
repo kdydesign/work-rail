@@ -54,7 +54,7 @@ it.each([
   const name = '결과 report.txt'
   const sourcePath = '/long/source/' + name
   const destination = '/long/target/' + name
-  render(<ConflictDialog conflict={{id:'test', name, sourceSide, destinationSide, sourcePath, destination, canOverwrite:true}}
+  render(<ConflictDialog cancel={vi.fn()} conflict={{transferId:'transfer',id:'test', name, sourceSide, destinationSide, sourcePath, destination, canOverwrite:true}}
     resolve={vi.fn()}/>)
   const dialog = within(screen.getByRole('dialog', {name:title}))
   expect(dialog.getByText(name, {exact:true})).toBeVisible()
@@ -67,7 +67,7 @@ it('shows the connected servers next to identical remote paths', () => {
   const path = '/export/' + name
   const sourceServer = {name:'East', host:'::1', port:2201, username:'east'}
   const destinationServer = {name:'West', host:'qa.test', port:2202, username:'west'}
-  render(<ConflictDialog conflict={{id:'cross-tab', name, sourceSide:'remote', destinationSide:'remote',
+  render(<ConflictDialog cancel={vi.fn()} conflict={{transferId:'transfer',id:'cross-tab', name, sourceSide:'remote', destinationSide:'remote',
     sourceServer, destinationServer, sourcePath:path, destination:path, canOverwrite:true}} resolve={vi.fn()}/>)
   const dialog = within(screen.getByRole('dialog', {name:'복사 중 이름 충돌'}))
   for (const [label, server, address] of [

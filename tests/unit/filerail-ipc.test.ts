@@ -81,9 +81,9 @@ it('transfers the toolbar selection without reading or changing the native clipb
   const clipboard = system.items
   expect((await invoke('transfer', location, ['selected'], {...side,path:destination})).ok).toBe(true)
   const progress = () => sender.send.mock.calls.filter(([channel]) => channel === fileRailProgressChannel).map(([, value]) => value)
-  expect(progress()[0]).toEqual({source:side, destination:side, phase:'preparing', name:'', transferredBytes:0, totalBytes:null})
-  expect(progress().at(-2)).toEqual({source:side, destination:side, phase:'completed', name:'selected', transferredBytes:8, totalBytes:8})
-  expect(progress().at(-1)).toBeNull()
+  expect(progress()[0]).toEqual([expect.objectContaining({transferId:expect.any(String), source:side, destination:side, phase:'preparing', name:'', transferredBytes:0, totalBytes:null})])
+  expect(progress().at(-2)).toEqual([expect.objectContaining({transferId:expect.any(String), source:side, destination:side, phase:'completed', name:'selected', transferredBytes:8, totalBytes:8})])
+  expect(progress().at(-1)).toEqual([])
   expect(system.items).toBe(clipboard)
   expect(await readFile(path.join(destination, 'selected'), 'utf8')).toBe('selected')
   await expect(readFile(path.join(destination, 'copied'))).rejects.toThrow()
@@ -121,13 +121,13 @@ it('ties a pending overwrite to its conflict and aborts it when the document is 
     canOverwrite:true, sourceSide:'local', destinationSide:'local', name:'test',
     sourcePath:path.join(localStart, 'test'), destination:path.join(targetDir, 'test'),
   })))
-  expect(sender.send).toHaveBeenCalledWith(fileRailProgressChannel, {source:side, destination:side, name:'test',
-    phase:'waiting', transferredBytes:0, totalBytes:6})
+  expect(sender.send).toHaveBeenCalledWith(fileRailProgressChannel, [expect.objectContaining({source:side, destination:side, name:'test',
+    phase:'waiting', transferredBytes:0, totalBytes:6})])
   const id = sender.send.mock.calls.find(([channel]) => channel === fileRailConflictChannel)![1].id
   expect((await invoke('resolveConflict', 'stale', {action:'overwrite'})).ok).toBe(false)
   registration.resetDocument()
   expect((await paste).ok).toBe(false)
-  expect(sender.send).toHaveBeenCalledWith(fileRailProgressChannel, null)
+  expect(sender.send).toHaveBeenCalledWith(fileRailProgressChannel, [])
   expect((await invoke('resolveConflict', id, {action:'overwrite'})).ok).toBe(false)
   expect(await readFile(path.join(targetDir, 'test'), 'utf8')).toBe('saved')
   await registration.shutdown()
@@ -281,8 +281,8 @@ it('reports a cross-tab paste to its initiating workspace without authorizing pa
     }
     expect((await invoke('paste', location, other.tabId)).ok).toBe(true)
     expect(await readFile(path.join(localStart, 'from-a'), 'utf8')).toBe('content')
-    expect(sender.send).toHaveBeenCalledWith(fileRailProgressChannel, {phase:'completed', workspaceId:other.tabId,
-      source, destination:{side:'local'}, name:'from-a', transferredBytes:7, totalBytes:7})
+    expect(sender.send).toHaveBeenCalledWith(fileRailProgressChannel, [expect.objectContaining({phase:'completed', workspaceId:other.tabId,
+      source, destination:{side:'local'}, name:'from-a', transferredBytes:7, totalBytes:7})])
 
     expect((await invoke('updateProfile', first.id, {...sourceServer, name:'Updated fixture', host:'updated.test'})).ok).toBe(true)
     expect((await invoke('deleteProfile', second.id)).ok).toBe(true)
@@ -327,5 +327,119 @@ it('pins both browsed paths to the connected profile only and rejects a changed 
   } finally {
     vi.restoreAllMocks()
     registration.dispose()
+  }
+})
+
+it('releases a finished job even when the renderer misses the final progress notification', async () => {
+  const {invoke, sender, side, localStart, location, browse, registration} = await setup()
+  const pathTo = path.join(localStart, 'target')
+  await mkdir(pathTo)
+  await writeFile(path.join(localStart, 'one'), '1')
+  await writeFile(path.join(localStart, 'two'), '2')
+  await browse()
+  await invoke('browse', side, {path:pathTo})
+  const send = (name:string) => invoke('transfer', location, [name], {...side, path:pathTo})
+  sender.send.mockImplementation((channel, event) => {
+    if (channel === fileRailProgressChannel && (event === null || event.length === 0)) throw new Error('renderer closing')
+  })
+  const first = await send('one')
+  expect(await readFile(path.join(pathTo, 'one'), 'utf8')).toBe('1')
+  sender.send.mockReset()
+  expect(await send('two')).toMatchObject({ok:true})
+  expect(first.ok).toBe(true)
+  await registration.shutdown()
+})
+
+it('separates server jobs and conflicts, and cancels only the matching batch', async () => {
+  const {invoke, temp, localStart, sender, location, browse, registration} = await setup()
+  const a = path.join(temp,'alpha'), b = path.join(temp,'beta')
+  await Promise.all([mkdir(a),mkdir(b)])
+  for (const root of [a,b,localStart]) await writeFile(path.join(root,'same'), root)
+  await writeFile(path.join(localStart,'new'), 'after cancel')
+  const servers = await Promise.all([startFileRailServer(a),startFileRailServer(b)])
+  try {
+    await browse()
+    const targets = await Promise.all(servers.map(async ({host,port,username,password},i) => {
+      const {value} = await invoke('saveProfile',{name:'target'+i,host,port,username})
+      const target = {side:'remote',tabId:'tab-'+i,path:'/'}
+      expect((await invoke('connect',target.tabId,value.id,password)).ok).toBe(true)
+      await invoke('browse',target,{home:true})
+      return target
+    }))
+    const send = (index:number, name='same') => invoke('transfer', location,[name],targets[index],targets[index].tabId)
+    const conflicts = () => sender.send.mock.calls.filter(([key]) => key === fileRailConflictChannel).map(([,value]) => value)
+    const first = send(0)
+    await vi.waitFor(() => expect(conflicts()).toHaveLength(1))
+    const second = send(1)
+    await vi.waitFor(() => expect(conflicts()).toHaveLength(2))
+    const [one,two] = conflicts()
+    expect(one.transferId).not.toBe(two.transferId)
+    expect((await send(0, 'new')).ok).toBe(false)
+    expect((await invoke('cancelTransfer',one.transferId)).ok).toBe(true)
+    expect(await first).toMatchObject({ok:false,message:expect.stringContaining('취소')})
+    expect((await invoke('resolveConflict',one.id,{action:'overwrite'})).ok).toBe(false)
+    expect((await invoke('cancelTransfer',one.transferId)).ok).toBe(false)
+    expect((await invoke('activeTransfers')).value).toMatchObject([{transferId:two.transferId,phase:'waiting'}])
+    expect((await send(0, 'new')).ok).toBe(true)
+    expect((await invoke('resolveConflict',two.id,{action:'overwrite'})).ok).toBe(true)
+    expect((await second).ok).toBe(true)
+    expect(await readFile(path.join(b,'same'),'utf8')).toBe(localStart)
+    expect(await readFile(path.join(a,'same'),'utf8')).toBe(a)
+    expect((await invoke('activeTransfers')).value).toEqual([])
+  } finally {
+    await registration.shutdown()
+    await Promise.all(servers.map(server => server.stop()))
+  }
+})
+
+it('bounds a silent filesystem call, allows a retry and ignores a late response', async () => {
+  const {invoke, side, location, browse, localStart, registration} = await setup()
+  const target = path.join(localStart, 'target')
+  await mkdir(target)
+  await writeFile(path.join(localStart, 'entry'), 'test')
+  await browse()
+  const dest = {...side,path:target}
+  await invoke('browse', side, {path:target})
+  const send = () => invoke('transfer', location, ['entry'], dest, 'local')
+  const {localTransferFileSystem:fs} = await import('../../src/main/filerail/transfer')
+  let release!: (path:string) => void
+  const blocked = vi.spyOn(fs,'realpath').mockImplementationOnce(() => new Promise(resolve => {release = resolve}))
+  vi.useFakeTimers()
+  try {
+    const stalled = send()
+    await vi.advanceTimersByTimeAsync(59_999)
+    expect((await invoke('activeTransfers')).value).toHaveLength(1)
+    await vi.advanceTimersByTimeAsync(3_001)
+    expect(await stalled).toMatchObject({ok:false, message:expect.stringContaining('응답')})
+    expect((await invoke('activeTransfers')).value).toEqual([])
+    vi.useRealTimers()
+    expect((await send()).ok).toBe(true)
+    release(target)
+    await new Promise(resolve => setImmediate(resolve))
+    expect((await invoke('activeTransfers')).value).toEqual([])
+    expect(await readFile(path.join(target,'entry'),'utf8')).toBe('test')
+  } finally {
+    release?.(target)
+    blocked.mockRestore()
+    vi.useRealTimers()
+    await registration.shutdown()
+  }
+})
+
+it('releases a hung directory refresh after a transfer instead of blocking the panel', async () => {
+  const {browse, registration} = await setup()
+  const initial = await browse()
+  const pending = vi.spyOn(LocalFileSystem.prototype, 'browse').mockImplementationOnce(() => new Promise(() => {}))
+  vi.useFakeTimers()
+  try {
+    const refresh = browse()
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(await Promise.race([refresh, 'still waiting'])).toMatchObject({ok:false, message:expect.stringContaining('폴더')})
+    vi.useRealTimers()
+    expect(await browse()).toEqual(initial)
+    await registration.shutdown()
+  } finally {
+    pending.mockRestore()
+    vi.useRealTimers()
   }
 })

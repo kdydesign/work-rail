@@ -1488,6 +1488,10 @@
     "intro": "Icon shapes and colors distinguish folders and file types. Enter a folder path and press Enter to open it, or use the arrow keys to select a path from the list. Press Enter to open the selection or Esc to dismiss it. Drag the divider between the tree and the file list to adjust their widths.",
     "steps": [
       {
+        "title": "Check and cancel transfers",
+        "text": "Select the arrows and count at the top of FileRail to see each server, file and progress. Choose Cancel transfer in this list, the status bar, the Home widget or the name conflict dialog. Completed files stay in place. Only one transfer can use the same server address, port and account at a time. The 60-second inactivity timer pauses while you resolve a name conflict."
+      },
+      {
         "title": "Select a range by dragging",
         "text": "Start on a row or in empty space and drag up or down. Hold the pointer near the top or bottom edge to scroll. Press Esc before releasing to restore the previous selection. To delete the selected items, press Delete and check the paths in the confirmation dialog."
       },

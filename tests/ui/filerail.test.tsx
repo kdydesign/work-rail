@@ -31,7 +31,7 @@ function setup(missingStart = false, missingMetadata = false, emptyProfiles = fa
     transfer: vi.fn(async () => {}), copy: vi.fn(async () => {}), paste: vi.fn(async () => {}), create: vi.fn(async () => {}),
     rename: vi.fn(async () => {}), remove: vi.fn(async () => {}),
     dropFiles: vi.fn(async () => {}),
-    onTransferProgress: vi.fn(() => () => {}),
+    cancelTransfer: vi.fn(async () => {}), onTransferProgress: vi.fn(() => () => {}),
     onDisconnected: vi.fn((_listen: (id:string) => void) => () => {}), onConflictClosed: vi.fn(() => () => {}),
     onConflict: vi.fn((_listen: (value: FileRailConflict) => void) => () => {}), resolveConflict: vi.fn(async () => {})
   } satisfies FileRailApi
@@ -133,7 +133,7 @@ it('keeps the failed tab available and asks for a fresh password before reconnec
 })
 it('shows both conflict paths and restricts overwrite to compatible files', async () => {
   const api = setup()
-  act(() => api.onConflict.mock.calls[0][0]({id:'conflict',name:'dist',sourceSide:'local',destinationSide:'remote',
+  act(() => api.onConflict.mock.calls[0][0]({id:'conflict',transferId:'job',name:'dist',sourceSide:'local',destinationSide:'remote',
     destination:'/remote/dist',sourcePath:'/local/dist',canOverwrite:false}))
   const dialog = within(screen.getByRole('dialog'))
   expect(dialog.getByText('/remote/dist')).toBeVisible()

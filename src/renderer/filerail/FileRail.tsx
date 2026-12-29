@@ -9,6 +9,7 @@ import {TooltipProvider} from '../components/ui/tooltip'
 import {errorMessage, LoginDialog} from './Dialogs'
 import {FileWorkspace, type ServerTab} from './FileWorkspace'
 import FileRailConflicts from './FileRailConflicts'
+import {FileTransferList} from './FileTransferProgress'
 import {ServerDialog} from './ServerDialog'
 import {DeleteServerDialog, SavedServerPane} from './SavedServerPane'
 import './filerail.css'
@@ -189,6 +190,7 @@ export default function FileRail({active = true, sharedConflicts = false}: {acti
             </WorkTab>)}
           </div>
         </div>
+        <FileTransferList api={api} active={active}/>
         <div className="fr-transfer" ref={setTransferTools}/>
         <ActionButton variant="solid" size="compact" className="fr-add-server" onClick={() => setDialog('add')}><Plus aria-hidden="true"/>{tr("서버 추가")}</ActionButton>
       </header>

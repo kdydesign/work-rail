@@ -23,11 +23,14 @@ export interface FileRailProfile extends FileRailProfileInput {
 export type FileRailSide = { side: 'local' } | { side: 'remote'; tabId: string }
 export type FileRailLocation = FileRailSide & { path: string }
 export interface FileRailTransferProgress {
+  transferId: string
+  sourceName?: string
+  destinationName?: string
   /** Identifies the workspace that started this operation, independently of either filesystem. */
   workspaceId?: string
   source: FileRailSide
   destination: FileRailSide
-  phase: 'preparing' | 'transferring' | 'waiting' | 'completed'
+  phase: 'preparing' | 'transferring' | 'waiting' | 'completed' | 'cancelling'
   name: string
   transferredBytes: number
   totalBytes: number | null
@@ -48,6 +51,7 @@ export interface FileRailListing {
 }
 export type FileRailServerIdentity = Pick<FileRailProfile, 'name' | 'host' | 'port' | 'username'>
 export interface FileRailConflict {
+  transferId: string
   id: string
   name: string
   sourceSide: FileRailSide['side']
@@ -78,7 +82,8 @@ export interface FileRailApi {
   transfer(source: FileRailLocation, names: string[], destination: FileRailLocation, workspaceId?: string): Promise<void>
   dropFiles(destination: FileRailLocation, files: File[], workspaceId?: string): Promise<void>
   paste(destination: FileRailLocation, workspaceId?: string): Promise<void>
-  onTransferProgress(callback: (progress: FileRailTransferProgress | null) => void): () => void
+  cancelTransfer(transferId: string): Promise<void>
+  onTransferProgress(callback: (progress: FileRailTransferProgress[]) => void): () => void
   onConflictClosed(callback: (id: string) => void): () => void
   onDisconnected(callback: (tabId: string) => void): () => void
   onConflict(callback: (conflict: FileRailConflict) => void): () => void

@@ -20,6 +20,14 @@
 
 [대화형 구조도 ZIP](../architecture/2.5.1/WorkRail-architecture.zip)을 한 폴더에 풀고 `runtime.html`에서 시작한다. HTML은 오프라인으로 탐색할 수 있다. 각 도표와 같은 이름의 JSON에 원본 코드의 커밋과 참조 위치를 기록했다. 이전 [2.2.1 구조도](../architecture/2.2.1/WorkRail-architecture.zip)는 당시 구현을 확인할 때 사용한다.
 
+## FileRail 전송 수명과 취소 (2.5.3)
+
+[전송 작업 관리](../../src/main/filerail/transfer-jobs.ts)는 전송 묶음마다 고유 ID와 취소 신호를 만든다. Home과 FileRail의 요청은 [같은 IPC](../../src/main/filerail/ipc.ts)를 통과한다. 같은 작업 영역이나 동일한 원격 계정(소문자 호스트, 포트, 사용자 이름)을 쓰는 전송이 겹치면 두 번째 요청을 거절한다. 서버 간 복사는 양쪽 계정을 점유한다. 로컬 전용 복사는 동시에 하나만 허용한다.
+
+1. 전송기는 파일 탐색과 실제 쓰기 진행에 따라 60초 무응답 타이머를 갱신한다. 이름 충돌은 전송에 연결된 별도 ID로 관리한다. 선택을 기다리는 동안 해당 작업의 타이머만 멈춘다.
+2. 사용자가 취소하거나 응답이 끊기면 이후 항목 전송을 중단하고 임시 파일을 정리한다. 3초 뒤에도 정리되지 않으면 원래 작업에 연결된 세션만 닫는다. 이미 완료된 파일을 되돌리지 않는다. 연결이 끊어지면 서버의 최종 파일과 임시 파일 상태는 확인이 필요하다.
+3. 작업이 끝나면 화면 알림 전에 점유를 해제한다. [진행 상태 화면](../../src/renderer/filerail/FileTransferProgress.tsx)은 현재 전송 목록을 구독한다. [preload](../../src/preload/filerail.ts)는 새 이벤트가 도착한 뒤 늦게 반환된 초기 목록을 무시한다. 진행 상태 전달이나 폴더 새로고침 실패가 다음 전송을 막지 않는다.
+
 ## DocRail 문서함과 탐색 (2.5.0)
 
 - [메인 프로세스](../../src/main/docrail.ts)는 최상위 창·URL과 변경 차단 상태를 확인한다. [전용 브리지](../../src/preload/docrail.ts)는 파일 대화상자나 OS에서 드롭한 File을 사용한다. 화면에서 임의 경로 문자열로 파일 읽기를 요청하는 API는 제공하지 않는다. UTF-8 Markdown 단일 파일에 2MiB 상한을 둔다.
@@ -99,7 +107,7 @@ Home의 영역 캡처 위젯, 전역 단축키, Windows 작업 표시줄 작업�
 | React 화면 | FileRail은 서버 목록 탭을 선택하면 원격 패널에 [저장 서버 목록](../../src/renderer/filerail/SavedServerPane.tsx)을 표시하고 연결 탭마다 경로·목록·선택 상태를 관리한다. 파일 작업에는 [전용 preload](../../src/preload/filerail.ts)의 고정 메서드를 호출한다. 화면에 전달하는 값과 이벤트는 [공유 타입](../../src/shared/filerail.ts)에 정의한다. |
 | [FileRail 범위 선택](../../src/renderer/filerail/useFileRange.ts) | 내 컴퓨터·서버·Home 파일 목록은 같은 선택 동작을 쓴다. 같은 목록에서 마우스를 놓을 때만 미리 본 범위를 선택하고 Esc로 취소하면 기존 선택을 유지한다. 패널을 가로지르는 드래그는 시작 시점의 전송 대상을 유지한다. 선택 자체는 renderer에서 끝난다. |
 | [FileRail 드롭](../../src/renderer/filerail/FileDrop.tsx) | 외부 파일은 활성 서버 탭에서 Home과 같은 preload의 `dropFiles`를 이용해 즉시 업로드한다. 대상은 현재 폴더 또는 목록에서 확인한 하위 폴더로 제한한다. 패널 간 이동은 내부 드래그 토큰과 전송 확인 창을 유지한다. 두 경로 모두 main에서 실제 폴더를 확인한 뒤 같은 진행률과 이름 충돌 처리를 거친다. |
-| Home 파일 위젯 | Home은 별도 원격 세션에서 FileRail의 폴더 트리와 파일 목록을 재사용한다. 탐색기에서 놓은 파일은 preload가 Electron의 `webUtils.getPathForFile`로 경로를 확인해 main에 전달한다. 원격 트리·파일 목록에서 붙여넣으면 현재 원격 경로를 main에 전달하며, main이 운영체제 파일 목록 또는 FileRail 복사 항목을 읽는다. Home과 FileRail의 이름 충돌은 공통 대기열에서 처리한다. 전송 중 Home에서 연결 해제를 누르면 추가 드롭·붙여넣기를 막고, 충돌 선택을 포함한 현재 전송 요청과 목록 갱신이 끝난 뒤 Home 세션을 닫는다. [Home 위젯](../../src/renderer/filerail/HomeFileRail.tsx) · [충돌 처리](../../src/renderer/filerail/FileRailConflicts.tsx) |
+| Home 파일 위젯 | Home은 별도 원격 세션에서 FileRail의 폴더 트리와 파일 목록을 재사용한다. 탐색기에서 놓은 파일은 preload가 Electron의 `webUtils.getPathForFile`로 경로를 확인해 main에 전달한다. 원격 트리·파일 목록에서 붙여넣으면 현재 원격 경로를 main에 전달하며, main이 운영체제 파일 목록 또는 FileRail 복사 항목을 읽는다. Home과 FileRail의 이름 충돌은 공통 대기열에서 처리한다. 전송 중 Home에서 연결 해제를 누르면 추가 드롭·붙여넣기를 막고, 충돌 선택을 포함한 현재 전송 요청이 끝나거나 취소되면 Home 세션을 닫는다. [Home 위젯](../../src/renderer/filerail/HomeFileRail.tsx) · [충돌 처리](../../src/renderer/filerail/FileRailConflicts.tsx) |
 | Electron main | [FileRail IPC](../../src/main/filerail/ipc.ts)는 메인 창의 최상위 프레임과 URL, 명령과 인자를 검사한다. [탐색 범위](../../src/main/filerail/scope.ts)는 조회한 폴더와 항목에 후속 작업을 연결한다. 운영체제 클립보드와 휴지통도 main에서 접근한다. |
 | 프로필과 연결 | [프로필](../../src/main/filerail/profiles.ts)은 서버 이름·접속 주소·사용자 이름·선택 시작 폴더를 저장한다. 프로필 삭제는 등록 정보에만 적용하며 열린 세션과 전송을 유지한다. [SSH 세션](../../src/main/filerail/sessions.ts)은 탭별로 연결하며 새 키 또는 바뀐 키를 네이티브 확인창에서 승인한 뒤 비밀번호 인증을 진행한다. 비밀번호는 해당 연결에만 사용한다. |
 | 파일 전송 | [전송기](../../src/main/filerail/transfer.ts)는 원본·대상 파일시스템 어댑터 사이에서 파일을 스트리밍한다. 대상에 기록한 바이트 수(SFTP 쓰기는 서버 확인 기준), 현재 파일 크기와 처리 단계를 IPC로 보낸다. 전송 안전 검사에서 만든 원본 스냅샷을 사용하며 진행률 계산을 위한 폴더 순회는 추가하지 않는다. [전송 상태 표시](../../src/renderer/filerail/FileTransferProgress.tsx)는 전송을 시작한 FileRail 작업 영역 또는 Home 위젯에 현재 파일의 방향·진행률 또는 충돌 대기를 표시한다. 진행률을 받을 화면의 식별자는 파일 접근 권한에 영향을 주지 않는다. 같은 이름의 디렉터리는 하위 항목을 병합한다. 파일 충돌은 요청 ID에 연결된 선택을 받아 처리하며 덮어쓰기는 일반 파일끼리 허용한다. 폴더 복사 중 오류가 발생하면 앞서 완료한 항목은 대상에 남을 수 있다. |

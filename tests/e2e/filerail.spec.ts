@@ -659,6 +659,46 @@ test('uploads operating-system files from the Home widget and confirms remote de
   } finally {await server.stop()}
 })
 
+test('cancels a stalled SFTP upload from the transfer list and immediately retries', async ({desktop}) => {
+  const {page, profile} = desktop
+  const local = join(profile, 'local')
+  const remote = join(profile, 'remote')
+  const data = Buffer.alloc(256 * 1024, 0x7a)
+  await mkdir(local)
+  await mkdir(remote)
+  await writeFile(join(local, 'send.bin'), data)
+  const gate = holdAfter(32 * 1024)
+  const server = await startFileRailServer(remote, (request, offset) => request === 'WRITE' ? gate.reply(offset) : undefined)
+  try {
+    await openFileRail(desktop, server)
+    await addServer(desktop, server, '취소 서버', local)
+    const left = page.getByRole('region', {name:'내 컴퓨터', exact:true})
+    const send = async () => {
+      await fileRow(left, 'send.bin').click()
+      await page.getByRole('button', {name:'업로드', exact:true}).click()
+    }
+    await send()
+    await expect.poll(gate.isPaused).toBe(true)
+    const jobs = page.getByRole('button', {name:'진행 중인 전송 1건'})
+    await jobs.click()
+    const list = page.getByRole('dialog', {name:'진행 중인 전송'})
+    await expect(list).toContainText('취소 서버')
+    await expect(list).toContainText('send.bin')
+    await list.getByRole('button', {name:'전송 취소'}).click()
+    await expect(list).toHaveCount(0)
+    await expect(page.locator('.fr-status:visible')).toContainText('전송을 취소했습니다.')
+    await expect.poll(() => readdir(remote)).toEqual([])
+    gate.release()
+    await send()
+    await expect(fileRow(page.getByRole('region', {name:'취소 서버', exact:true}), 'send.bin')).toBeVisible()
+    await expect(jobs).toHaveCount(0)
+    expect((await readFile(join(remote, 'send.bin'))).equals(data)).toBe(true)
+  } finally {
+    gate.release()
+    await server.stop()
+  }
+})
+
 test('shows the filename, direction and written byte percentage while an SFTP transfer waits', async ({desktop}, info) => {
   const {page, profile} = desktop
   const local = join(profile, 'local')

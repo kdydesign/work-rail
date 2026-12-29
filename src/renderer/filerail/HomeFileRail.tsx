@@ -9,7 +9,7 @@ import {HomeWidgetHeading} from '../workrail/HomeWidget'
 import {errorMessage, LoginDialog} from './Dialogs'
 import {ExplorerPane} from './ExplorerPane'
 import {NameDialog, type ServerTab} from './FileWorkspace'
-import {FileTransferProgress, useFileTransferProgress} from './FileTransferProgress'
+import {FileTransferProgress, useFileTransferProgress, useTransferNotice} from './FileTransferProgress'
 import {deleteEntries, type FileDeletion} from './deleteEntries'
 import {useExplorer} from './useExplorer'
 import './filerail.css'
@@ -26,7 +26,7 @@ function Widget({api, host}: {api:FileRailApi; host: HTMLDivElement | null}) {
   const [profiles, setProfiles] = useState<FileRailProfile[]>([])
   const [login, setLogin] = useState<FileRailProfile>()
   const [deletion, setDeletion] = useState<FileDeletion>()
-  const [message, setMessage] = useState('')
+  const [message, setMessage] = useTransferNotice(api)
   const [working, setWorking] = useState(false)
   const [over, setOver] = useState(false)
   const [disconnecting, setDisconnecting] = useState(false)
@@ -68,7 +68,7 @@ function Widget({api, host}: {api:FileRailApi; host: HTMLDivElement | null}) {
   async function connect(profile:FileRailProfile, password:string) {
     if (busy.current || pendingDisconnect.current) return
     const previous = session.current
-    const id = crypto.randomUUID()
+    const id = 'home-' + crypto.randomUUID()
     session.current = id
     setTab({id, profile, state:'connecting'})
     setLogin(undefined)
@@ -206,7 +206,7 @@ function Widget({api, host}: {api:FileRailApi; host: HTMLDivElement | null}) {
     {tab?.state === 'connected' && <><ExplorerPane explorer={remote} compact active title={tab.profile.name} busy={working || disconnecting}
       edit={startDelete} copy={() => {}} paste={() => void upload()} focus={() => {}}/>
       {remote.error && !remote.listing && <ActionButton variant="soft" size="compact" className="workrail-control" onClick={() => void remote.load({home:true})}>{tr('홈 폴더')}</ActionButton>}</>}
-    {progress && <FileTransferProgress progress={progress} compact/>}
+    {progress && <FileTransferProgress key={progress.transferId} cancel={api.cancelTransfer} progress={progress} compact/>}
     {working && disconnecting && <p className="workrail-muted" role="status">{tr('작업이 끝나면 연결을 해제합니다.')}</p>}
     {working && !disconnecting && !progress && <p className="workrail-muted" role="status">{tr('작업 중…')}</p>}
     {message && <p className="fr-error" role="alert">{message}</p>}

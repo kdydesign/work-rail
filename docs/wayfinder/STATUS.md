@@ -1,5 +1,11 @@
 # 진행 상태
 
+2026-12-29 **WorkRail 2.5.3 · FileRail 전송 관리.** 수정 전 [IPC 검사](../../tests/unit/filerail-ipc.test.ts)에서 파일 저장 후 마지막 진행 알림 전송이 실패하면 다음 요청이 차단됐다. 첫 서버에서 이름 충돌을 기다리는 동안 다른 서버의 전송도 차단됐다. [서버 계정별 작업](../design/architecture.md#filerail-전송-수명과-취소-253)이 끝나면 알림보다 먼저 점유를 해제한다. Home과 FileRail의 [진행 중인 전송](../release/user-guide.md#filerail로-파일-전송하기)에서 개별 취소가 가능하다.
+
+Linux x64, Node 24.22.1에서 `2ad6e2f` 기반 미커밋 작업 트리로 임시 SFTP 서버의 쓰기 응답을 멈춘 뒤 전송 목록에서 취소했다. 임시 파일이 정리된 뒤 같은 연결에서 같은 파일을 다시 전송해 원본과 일치하는지 확인했다. [시간 제한 검사](../../tests/unit/filerail-jobs.test.ts)는 가상 시계로 진행 갱신, 이름 충돌 대기 제외, 취소 후 정리 기한을 다룬다.
+
+타입 검사, 릴리즈 검사, UTC·뉴욕·서울 단위 검사(각 1,246건 통과, 8건 건너뜀)를 마쳤다. `verify:app`은 UI 단계에서 300초를 넘어 중단됐고 일정 알림과 메뉴 설정 검사도 각 5초를 초과했다. 테스트별 제한을 유지하고 `npm run test:ui -- --maxWorkers=1`로 다시 실행해 687건이 모두 통과했다. 제품 빌드, 네이티브 106건, Electron 200건은 개별 실행해 통과했다. Windows 전용 녹화 1건은 건너뛰었다. Windows·Mac 실기와 사용자 서버에서의 재현 여부는 별도 확인이 필요하다.
+
 2026-12-29 **WorkRail 2.5.2 · FileRail 드래그 선택.** [내 컴퓨터와 서버 목록](../release/user-guide.md#filerail로-파일-전송하기)과 Home의 FileRail 서버에서 행이나 빈 곳부터 여러 항목을 선택할 수 있다. [범위 선택](../../src/renderer/filerail/useFileRange.ts)은 같은 목록에서 끝나며 반대쪽 패널에 놓으면 끌기 시작할 때 정한 항목의 전송 확인 창이 열린다.
 
 Linux x64, Node 24.22.1에서 `b3663ac` 기반 미커밋 작업 트리로 [임시 SFTP 서버 검사](../../tests/e2e/filerail.spec.ts) 11건과 FileRail·Home UI 검사 31건을 통과했다. 범위 선택 후 Delete 확인과 취소, Esc로 선택 복원, Home에서 화면 밖 항목까지 스크롤, 업로드·다운로드를 확인했다.

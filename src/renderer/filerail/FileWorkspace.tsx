@@ -8,7 +8,7 @@ import {getLocale, tr} from '../../shared/locale'
 import {renameAction} from '../../shared/locales/filerail-dialogs'
 import {DialogTarget, errorMessage, FileDialog} from './Dialogs'
 import {FileDropDialog, useFileDrop, type FileDrop} from './FileDrop'
-import {FileTransferProgress, useFileTransferProgress} from './FileTransferProgress'
+import {FileTransferProgress, useFileTransferProgress, useTransferNotice} from './FileTransferProgress'
 import {ExplorerPane, fileSize, type Operation} from './ExplorerPane'
 import {useExplorer, type Explorer} from './useExplorer'
 import {deleteEntries, type FileDeletion} from './deleteEntries'
@@ -78,7 +78,7 @@ export function FileWorkspace({api, tab, savedProfile, onPinned, visible, active
   const [edit, setEdit] = useState<Edit>()
   const [busy, setBusy] = useState(false)
   const working = useRef(false)
-  const [notice, setNotice] = useState('')
+  const [notice, setNotice] = useTransferNotice(api)
   const remoteSide = useMemo(() => ({side:'remote', tabId:tab?.id ?? ''}) as const, [tab?.id])
   const local = useExplorer(api, localSide, true, tab?.profile)
   const remote = useExplorer(api, remoteSide, tab?.state === 'connected', tab?.profile)
@@ -140,9 +140,9 @@ export function FileWorkspace({api, tab, savedProfile, onPinned, visible, active
       setNotice(success)
     } catch (reason) {setNotice(errorMessage(reason))}
     finally {
-      await refresh?.()
       working.current = false
       setBusy(false)
+      await refresh?.()
     }
   }
   const canPin = connected && !showServers && savedProfile && tab.profile.host === savedProfile.host &&
@@ -212,7 +212,7 @@ export function FileWorkspace({api, tab, savedProfile, onPinned, visible, active
     {visible && footer && createPortal(<div className="planrail-status fr-status">
       <Badge tone={connected ? 'success' : tab?.state === 'disconnected' ? 'error' : 'neutral'}
         className="fr-connection" title={[status,tab?.profile.name].filter(Boolean).join(' · ')}>{status}{tab ? ' · ' + tab.profile.name : ''}</Badge>
-      {progress ? <FileTransferProgress progress={progress}/> : <span role="status" className="fr-notice">{busy ? tr("작업 중…") : notice}</span>}
+      {progress ? <FileTransferProgress key={progress.transferId} cancel={api.cancelTransfer} progress={progress}/> : <span role="status" className="fr-notice">{busy ? tr("작업 중…") : notice}</span>}
       {!!selection.length && <span>{tr("{0}개 선택",selection.length)} · {fileSize(selectedSize)}</span>}
     </div>,footer)}
     {drop.pending && canDrag && <FileDropDialog drop={drop.pending} server={tab!.profile.name} close={drop.cancel} confirm={() => {

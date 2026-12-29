@@ -1,9 +1,9 @@
 import {beforeAll, expect, it, vi} from 'vitest'
-import {fileRailChannel, type FileRailApi} from '../../src/shared/filerail'
+import {fileRailChannel, fileRailProgressChannel, type FileRailApi} from '../../src/shared/filerail'
 
 const electron = vi.hoisted(() => ({
   contextBridge: {exposeInMainWorld: vi.fn()},
-  ipcRenderer: {invoke: vi.fn<(...args: unknown[]) => Promise<{ok: boolean; message?: string}>>(async () => ({ok: true}))},
+  ipcRenderer: {on: vi.fn(), removeListener: vi.fn(), invoke: vi.fn<(...args: unknown[]) => Promise<{ok: boolean; message?: string; value?: unknown}>>(async () => ({ok: true}))},
   webUtils: {getPathForFile: vi.fn<(file: File) => string>()},
 }))
 vi.mock('electron', () => electron)
@@ -29,4 +29,24 @@ it('rejects the entire drop if an entry has no native path', async () => {
   electron.ipcRenderer.invoke.mockResolvedValueOnce({ok:false, message:'Invalid selection'})
   await expect(api.dropFiles(destination, [new File([], 'report.txt'), new File([], 'draft.txt')])).rejects.toThrow('Invalid selection')
   expect(electron.ipcRenderer.invoke).toHaveBeenCalledWith(fileRailChannel, 'dropFiles', destination, [])
+})
+
+it('never restores a completed transfer from a late initial snapshot', async () => {
+  const {ipcRenderer} = electron
+  const update = vi.fn()
+  ipcRenderer.invoke.mockResolvedValueOnce({ok:true, value:[{transferId:'old'}]})
+  const unsubscribe = api.onTransferProgress(update)
+  expect(ipcRenderer.invoke).toHaveBeenCalledWith(fileRailChannel, 'activeTransfers')
+  const [channel, notify] = ipcRenderer.on.mock.lastCall!
+  expect(channel).toBe(fileRailProgressChannel)
+  notify({}, [])
+  await Promise.resolve()
+  expect(update).toHaveBeenCalledExactlyOnceWith([])
+  unsubscribe()
+  expect(ipcRenderer.removeListener).toHaveBeenCalledWith(fileRailProgressChannel, notify)
+  ipcRenderer.invoke.mockResolvedValueOnce({ok:true, value:[{transferId:'home-job'}]})
+  const next = api.onTransferProgress(update)
+  await Promise.resolve()
+  expect(update).toHaveBeenLastCalledWith([{transferId:'home-job'}])
+  next()
 })

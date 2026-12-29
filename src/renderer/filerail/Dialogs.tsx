@@ -74,7 +74,8 @@ export function LoginDialog({profile, close, connect}: {
   </FileDialog>
 }
 
-export function ConflictDialog({conflict, resolve}: {
+export function ConflictDialog({conflict, resolve, cancel}: {
+  cancel(): Promise<void>
   conflict: FileRailConflict; resolve(decision: FileRailDecision): Promise<void>
 }) {
   const [rename, setRename] = useState(false)
@@ -107,6 +108,10 @@ export function ConflictDialog({conflict, resolve}: {
         {error && <p role="alert">{error}</p>}
       </div>
       <footer className="glass-popup-footer">
+        <ActionButton tone="danger" className="workrail-control" disabled={busy} onClick={async () => {
+          setBusy(true)
+          try {await cancel()} catch (reason) {setError(errorMessage(reason)); setBusy(false)}
+        }}>{tr('전송 취소')}</ActionButton>
         <ActionButton className="workrail-control" onClick={skip} disabled={busy}>{tr("건너뛰기")}</ActionButton>
         {conflict.canOverwrite && !rename && <ActionButton className="workrail-control" tone="danger" disabled={busy} onClick={() => void decide({action:'overwrite'})}>{tr("덮어쓰기")}</ActionButton>}
         {rename ? <ActionButton variant="solid" type="submit" className="workrail-control" disabled={busy || !name || name === conflict.name}>{tr("복사")}</ActionButton>

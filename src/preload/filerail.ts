@@ -1,5 +1,5 @@
 import {contextBridge, ipcRenderer, webUtils} from 'electron'
-import {fileRailChannel, fileRailTransferEntryLimit, fileRailConflictChannel, fileRailConflictClosedChannel, fileRailDisconnectedChannel, fileRailProgressChannel, isFileRailIdentifier, type FileRailApi} from '../shared/filerail'
+import {fileRailChannel, fileRailTransferEntryLimit, fileRailConflictChannel, fileRailConflictClosedChannel, fileRailDisconnectedChannel, fileRailProgressChannel, isFileRailIdentifier, type FileRailApi, type FileRailTransferProgress} from '../shared/filerail'
 
 type Command = Exclude<keyof FileRailApi, 'onConflict' | 'onConflictClosed' | 'onDisconnected' | 'onTransferProgress' | 'dropFiles'>
 async function invoke<K extends Command>(command: K, ...args: Parameters<FileRailApi[K]>): Promise<Awaited<ReturnType<FileRailApi[K]>>> {
@@ -53,7 +53,20 @@ contextBridge.exposeInMainWorld('fileRail', {
   },
   async paste(destination, workspaceId) { return invoke('paste', destination, ...workspaceArgument(workspaceId)) },
   resolveConflict: (id, decision) => invoke('resolveConflict', id, decision),
-  onTransferProgress: callback => subscribe(fileRailProgressChannel, callback),
+  cancelTransfer: id => invoke('cancelTransfer', id),
+  onTransferProgress(callback) {
+    // A background Home transfer may predate opening FileRail. A newer event
+    // always wins over the initial asynchronous snapshot.
+    let initial = true
+    const off = subscribe<FileRailTransferProgress[]>(fileRailProgressChannel, items => {
+      initial = false
+      callback(items)
+    })
+    void ipcRenderer.invoke(fileRailChannel, 'activeTransfers').then(result => {
+      if (initial && result.ok) callback(result.value)
+    }).catch(() => {})
+    return () => { initial = false; off() }
+  },
   onConflict: callback => subscribe(fileRailConflictChannel, callback),
   onConflictClosed: callback => subscribe(fileRailConflictClosedChannel, callback),
   onDisconnected: callback => subscribe(fileRailDisconnectedChannel, callback),

@@ -14,3 +14,11 @@
 .fr-progress-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fr-progress-detail { margin-inline-start: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
 .fr-progress-compact { position: relative; flex: none; padding: 5px 3px 1px; font-size: 11px; }
+.fr-progress-detail, .fr-progress-direction { flex: none; white-space: nowrap; }
+.fr-progress > button { flex: none; }
+.fr-strip .fr-jobs-button { flex: none; font-variant-numeric: tabular-nums; }
+.fr-job-list { display: grid; gap: 10px; overflow-y: auto; }
+.fr-job-list > section { display: grid; min-width: 0; gap: 7px; }
+.fr-job-list > section + section { border-top: 1px solid var(--border); padding-top: 10px; }
+.fr-job-list strong { font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+.fr-job-list .fr-progress-name { white-space: normal; overflow-wrap: anywhere; }

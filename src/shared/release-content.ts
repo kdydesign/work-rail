@@ -13,6 +13,22 @@ export interface ReleaseNote {
 
 export const releaseNotes: ReleaseNote[] = [
   {
+    "version": "2.5.3",
+    "summary": "FileRail 서버별 전송과 취소",
+    "menus": {
+      "filerail": [
+        {
+          "type": "Feat",
+          "text": "서로 다른 서버에 동시에 파일을 전송할 수 있습니다. FileRail 상단의 화살표 옆 숫자를 누르면 Home에서 시작한 전송까지 확인하고 개별 작업을 취소할 수 있습니다."
+        },
+        {
+          "type": "Fix",
+          "text": "전송을 마쳤는데도 다음 작업이 차단될 수 있는 문제를 수정했습니다. 60초 동안 응답이 없는 작업은 자동으로 중단됩니다."
+        }
+      ]
+    }
+  },
+  {
     "version": "2.5.2",
     "summary": "FileRail에서 드래그로 여러 파일 선택",
     "menus": {

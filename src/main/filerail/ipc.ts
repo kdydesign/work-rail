@@ -9,10 +9,23 @@ import {LocalFileSystem} from './filesystem'
 import {FileRailProfiles} from './profiles'
 import {assertListedDirectory, browseAddress, DirectoryScope, entryName, identifier, invalid, record} from './scope'
 import {FileRailSessions, type FileRailHostKey} from './sessions'
-import {copyEntries, localTransferFileSystem, validateTransferName, type TransferConflict, type TransferProgress} from './transfer'
+import {copyEntries, localTransferFileSystem, validateTransferName, type TransferConflict} from './transfer'
+import {TransferJobs, type TransferJob} from './transfer-jobs'
 
 interface Selection {source: DirectoryScope; directory?: string; paths: string[]}
 interface ClipboardSource {token: string; directory: string}
+
+// The refresh following a successful transfer also disables the destination controls.
+// Do not accept a late listing into the directory scope after the timeout.
+async function readFolder<T>(listing: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const deadline = new Promise<never>((_,reject) => {
+    timer = setTimeout(() => reject(new FileRailServiceError(
+      tr('60초 동안 폴더 응답이 없습니다. 새로고침하거나 다시 연결하세요.'))), 60_000)
+  })
+  try { return await Promise.race([listing, deadline]) }
+  finally { clearTimeout(timer) }
+}
 
 export function registerFileRailIpc(window: BrowserWindow, url: string, profile: string, blocked: () => boolean) {
   const profiles = new FileRailProfiles(path.join(profile, 'filerail-profiles.json'))
@@ -22,36 +35,46 @@ export function registerFileRailIpc(window: BrowserWindow, url: string, profile:
   let localScope = new DirectoryScope({side: 'local'})
   let files = new FileClipboard<ClipboardSource>(clipboard)
   let closing = false
-  let transfer: {abort: AbortController; scopes: Set<DirectoryScope>; finished: Promise<void>} | undefined
-  let conflict: {id: string; resolve(decision: FileRailDecision): void; canOverwrite: boolean; paths: typeof path.posix} | undefined
+  const conflicts = new Map<string, {resolve(decision: FileRailDecision): void; canOverwrite: boolean; paths: typeof path.posix}>()
+  const transfers = new TransferJobs(items => {
+    if (available()) window.webContents.send(fileRailProgressChannel, items)
+  }, scope => {
+    if (scope.side.side !== 'remote' || tabs.get(scope.side.tabId) !== scope) return
+    const id = scope.side.tabId
+    tabs.delete(id)
+    sessions.disconnect(id)
+    notifyClosed(fileRailDisconnectedChannel, id)
+  })
   const pending = new Set<Promise<unknown>>()
 
   function available() {
     return !closing && !blocked() && !window.isDestroyed() && !window.webContents.isDestroyed() && window.webContents.mainFrame.url === url
   }
+  function notifyClosed(channel: typeof fileRailDisconnectedChannel | typeof fileRailConflictClosedChannel, id: string) {
+    try { if (available()) window.webContents.send(channel, id) }
+    catch { /* A closing document cannot receive the event. Cleanup must still complete. */ }
+  }
   function clearTab(tabId: string) {
     const scope = tabs.get(tabId)
-    if (scope && transfer?.scopes.has(scope)) transfer.abort.abort()
+    const finished = scope && transfers.cancelScope(scope)
     prompts.get(tabId)?.abort()
     prompts.delete(tabId)
     tabs.delete(tabId)
+    return finished
   }
   // Let a cancelled transfer clean up staged files while its original connection is usable.
   function disconnect(tabId: string) {
-    const scope = tabs.get(tabId)
-    const task = scope && transfer?.scopes.has(scope) ? transfer : undefined
-    clearTab(tabId)
+    const finished = clearTab(tabId)
     const close = sessions.detach(tabId)
-    if (!task) return close()
-    const timer = setTimeout(close, 3000)
-    const cleanup = task.finished.finally(() => {clearTimeout(timer); close()})
+    if (!finished) return close()
+    const cleanup = finished.finally(close)
     pending.add(cleanup)
     void cleanup.finally(() => pending.delete(cleanup))
     return cleanup
   }
   const sessions = new FileRailSessions(path.join(profile, 'filerail-known-hosts.json'), id => {
     clearTab(id)
-    if (available()) window.webContents.send(fileRailDisconnectedChannel, id)
+    notifyClosed(fileRailDisconnectedChannel, id)
   })
   function scopeFor(value: unknown) {
     const side = record(value)
@@ -86,27 +109,28 @@ export function registerFileRailIpc(window: BrowserWindow, url: string, profile:
       if (prompts.get(tabId) === controller) prompts.delete(tabId)
     }
   }
-  async function askConflict(info: TransferConflict, signal: AbortSignal, source: DirectoryScope, destination: DirectoryScope): Promise<FileRailDecision> {
-    if (signal.aborted || !available()) throw invalid()
+  async function askConflict(info: TransferConflict, job: TransferJob, source: DirectoryScope, destination: DirectoryScope): Promise<FileRailDecision> {
+    const {signal} = job
+    signal.throwIfAborted()
+    if (!available()) throw invalid()
     const id = randomUUID()
     const paths = destination.side.side === 'local' ? path : path.posix
     let cancel: (() => void) | undefined
     try {
       return await new Promise<FileRailDecision>((resolve, reject) => {
-        cancel = () => reject(invalid())
+        cancel = () => reject(signal.reason)
         signal.addEventListener('abort', cancel, {once: true})
-        conflict = {id, resolve, canOverwrite: info.canOverwrite, paths}
+        conflicts.set(id, {resolve, canOverwrite: info.canOverwrite, paths})
         window.webContents.send(fileRailConflictChannel, {
-          id, name: paths.basename(info.destinationPath), sourceSide: source.side.side, destinationSide: destination.side.side,
+          id, transferId:job.id, name: paths.basename(info.destinationPath), sourceSide: source.side.side, destinationSide: destination.side.side,
           sourceServer: source.server, destinationServer: destination.server,
           sourcePath: info.sourcePath, destination: info.destinationPath, canOverwrite: info.canOverwrite,
         })
       })
     } finally {
       if (cancel) signal.removeEventListener('abort', cancel)
-      if (conflict?.id === id) {
-        conflict = undefined
-        if (available()) window.webContents.send(fileRailConflictClosedChannel, id)
+      if (conflicts.delete(id)) {
+        notifyClosed(fileRailConflictClosedChannel, id)
       }
     }
   }
@@ -123,43 +147,29 @@ export function registerFileRailIpc(window: BrowserWindow, url: string, profile:
     return {source, directory: copied.source.directory, paths: copied.paths}
   }
   async function transferTo(destination: DirectoryScope, directory: string, selection?: Selection, workspaceId?: unknown) {
-    const display = workspaceId === undefined ? {} : {workspaceId: identifier(workspaceId)}
-    if (transfer) throw new FileRailServiceError(tr("진행 중인 파일 전송을 마친 뒤 다시 시도하세요."))
-    let finish!: () => void
-    const finished = new Promise<void>(resolve => {finish = resolve})
-    const task = {abort: new AbortController(), scopes: new Set([destination]), finished}
-    transfer = task
-    let showingProgress = false
-    function clearProgress() {
-      if (showingProgress && available()) window.webContents.send(fileRailProgressChannel, null)
-      showingProgress = false
-    }
-    task.abort.signal.addEventListener('abort', clearProgress, {once:true})
-    try {
+    const workspace = workspaceId === undefined ? undefined : identifier(workspaceId)
+    return transfers.run(destination, workspace, selection?.source ?? localScope, async job => {
       const {source, paths, directory: parent} = selection ?? await readSelection()
-      if (task.abort.signal.aborted || !available()) throw invalid()
-      task.scopes.add(source)
-      function report(value: TransferProgress) {
-        if (task.abort.signal.aborted || !available()) return
-        showingProgress = true
-        window.webContents.send(fileRailProgressChannel, {...value, ...display, source:source.side, destination:destination.side})
-      }
-      report({phase:'preparing', name:'', transferredBytes:0, totalBytes:null})
+      job.signal.throwIfAborted()
+      if (!available()) throw invalid()
+      if (!selection) job.claimSource(source)
       const from = transferFs(source)
       const to = transferFs(destination)
       await assertListedDirectory(to, directory)
+      job.signal.throwIfAborted()
+      job.activity()
       if (parent) await assertListedDirectory(from, parent)
-      return await copyEntries(from, paths, to, directory, info => askConflict(info, task.abort.signal, source, destination), task.abort.signal, report)
-    } finally {
-      task.abort.signal.removeEventListener('abort', clearProgress)
-      clearProgress()
-      if (transfer === task) transfer = undefined
-      finish()
-    }
+      job.signal.throwIfAborted()
+      job.activity()
+      await copyEntries(from, paths, to, directory, info => askConflict(info, job, source, destination),
+        job.signal, job.report, job.activity)
+    })
   }
   async function dispatch(event: IpcMainInvokeEvent, method: unknown, args: unknown[]) {
     if (!available() || event.sender !== window.webContents || !event.senderFrame || event.senderFrame !== window.webContents.mainFrame || event.senderFrame.url !== url) throw invalid()
     const [a, b, c, d] = args
+    if (method === 'activeTransfers' && !args.length) return transfers.list()
+    if (method === 'cancelTransfer' && args.length === 1) return transfers.cancel(identifier(a))
     if (method === 'profiles' && !args.length) return profiles.list()
     if (method === 'deleteProfile' && args.length === 1) return profiles.delete(identifier(a))
     if ((method === 'saveProfile' && args.length === 1) || (method === 'updateProfile' && args.length === 2)) {
@@ -202,7 +212,8 @@ export function registerFileRailIpc(window: BrowserWindow, url: string, profile:
     }
     if (method === 'resolveConflict' && args.length === 2) {
       const v = record(b)
-      if (!conflict || conflict.id !== a) throw invalid()
+      const conflict = conflicts.get(identifier(a))
+      if (!conflict) throw invalid()
       if (v.action === 'rename') {
         const name = entryName(v.name)
         validateTransferName(conflict.paths, name)
@@ -228,7 +239,7 @@ export function registerFileRailIpc(window: BrowserWindow, url: string, profile:
       } else {
         directory = scope.navigationPath(target.path)
       }
-      const listing = await fs.browse(directory).catch((error: unknown) => {
+      const listing = await readFolder(fs.browse(directory)).catch((error: unknown) => {
         const code = (error as {code?: string | number} | undefined)?.code
         if (['ENOENT', 'ENOTDIR', 2].includes(code ?? '')) {
           throw new FileRailServiceError(tr("폴더를 찾을 수 없습니다. 경로를 확인하세요."))
@@ -281,7 +292,7 @@ export function registerFileRailIpc(window: BrowserWindow, url: string, profile:
     }
   })
   function resetDocument() {
-    transfer?.abort.abort()
+    transfers.cancelAll()
     for (const tabId of tabs.keys()) void disconnect(tabId)
     sessions.closeAll()
     files = new FileClipboard<ClipboardSource>(clipboard)

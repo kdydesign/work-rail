@@ -5,6 +5,7 @@
 
 | 확인할 내용 | 기준과 읽을 문서 |
 | --- | --- |
+| FileRail과 Home의 동시 전송·취소 (2.5.3) | [전송 목록과 재시도](../release/user-guide.md#filerail로-파일-전송하기) · [점유 해제와 시간 제한](../design/architecture.md#filerail-전송-수명과-취소-253) · [검증](../harness/validation.md#filerail-전송과-메뉴-설정) |
 | DocRail 링크·이미지·코드 (2.5.1) | [읽기와 저장](../release/user-guide.md#문서-링크-이미지와-코드) · [리소스 접근](../design/architecture.md#docrail-링크와-이미지-251) · [경로 검사](../../tests/unit/docrail-assets.test.ts) |
 | DocRail 문서함, TermRail 입력과 FileRail 시작 폴더 (2.5.0) | [사용 안내](../release/user-guide.md#docrail로-설계서-읽기) · [권한과 저장](../design/architecture.md#docrail-문서함과-탐색-250) · [Electron 검사](../../tests/e2e/docrail.spec.ts) |
 | Home 위젯 크기·목록과 FileRail 서버 선택 (2.4.1) | [사용자 화면](../release/user-guide.md#홈과-도구) · [공통 UI 기준](../design/shared-controls.md#home-위젯과-간트-차트) · [회귀 검사](../harness/validation.md#home과-작업-패널-편집-210) |

@@ -44,7 +44,8 @@ Home 위젯의 기본 폭, 작은 창에서의 배치와 키보드·마우스 �
 ## FileRail 전송과 메뉴 설정
 
 - `npm run test:unit -- filerail`은 일회성 로컬 폴더와 SFTP 서버에서 호스트 키 확인, 전송 중단, 파일 충돌과 폴더 병합을 검사한다. `npm run test:ui -- filerail menu-preferences`는 서버 등록, 경로 이동, 메뉴 순서 저장과 숨긴 경로 처리를 검사한다.
-- [FileRail Electron 테스트](../../tests/e2e/filerail.spec.ts)는 메인 창에서 SFTP 서버에 접속해 업로드·다운로드하고, 시스템 클립보드에 기록한 파일과 폴더를 붙여넣는다. 단독 실행은 `npm run build:test` 후 `npx playwright test --config playwright.config.mts tests/e2e/filerail.spec.ts` 순서다. 전체 앱 검사는 아래 절차를 사용한다.
+- [전송 작업 검사](../../tests/unit/filerail-jobs.test.ts)는 두 서버 사이의 계정 점유, 진행에 따른 무응답 시간 갱신, 충돌 대기와 취소 후 정리 기한을 확인한다. [IPC 검사](../../tests/unit/filerail-ipc.test.ts)는 완료 이벤트 전달 실패, 두 서버의 동시 충돌, 취소 후 재시도, 늦은 응답과 폴더 새로고침 시간 초과를 재현한다.
+- [FileRail Electron 테스트](../../tests/e2e/filerail.spec.ts)는 메인 창에서 SFTP 서버에 접속해 업로드·다운로드하고, 시스템 클립보드에 기록한 파일과 폴더를 붙여넣는다. SFTP 쓰기 응답을 멈춘 상태에서 전송 목록으로 취소한 뒤 임시 파일이 사라지고 같은 파일을 재전송할 수 있는지 검사한다. 단독 실행은 `npm run build:test` 후 `npx playwright test --config playwright.config.mts tests/e2e/filerail.spec.ts` 순서다. 전체 앱 검사는 아래 절차를 사용한다.
 - Windows 탐색기 및 macOS Finder 인수에서는 실제 파일과 빈 하위 폴더를 함께 복사한 뒤 서버에 붙여넣고, 로컬 삭제 대상이 휴지통에 있는지 확인한다. 운영 장비는 SFTP가 활성화된 상태에서 연결한다.
 
 ## 문맥 조회와 저장소 검사

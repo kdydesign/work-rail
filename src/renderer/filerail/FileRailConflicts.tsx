@@ -13,7 +13,7 @@ export default function FileRailConflicts({active = true}: {active?:boolean}) {
     return () => {off(); offClosed()}
   }, [api])
   const current = queue[0]
-  return api && active && current ? <ConflictDialog key={current.id} conflict={current} resolve={async decision => {
+  return api && active && current ? <ConflictDialog key={current.id} conflict={current} cancel={() => api.cancelTransfer(current.transferId)} resolve={async decision => {
     await api.resolveConflict(current.id, decision)
     setQueue(items => items.filter(item => item.id !== current.id))
   }}/> : null

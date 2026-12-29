@@ -12,10 +12,10 @@ function setup() {
   const host = document.createElement('div')
   document.body.appendChild(host)
   const profile = {id:'qa', name:'QA', username:'user', host:'qa.test', port:22}
-  const progressListeners = new Set<(event:FileRailTransferProgress | null) => void>()
+  const progressListeners = new Set<(event:FileRailTransferProgress[]) => void>()
   const api = {
     profiles:vi.fn(async () => [profile]), connect:vi.fn(async (_id:string, _profile:string, _pw:string) => {}),
-    onTransferProgress:(listener:(event:FileRailTransferProgress | null) => void) => {
+    cancelTransfer:vi.fn(async () => {}), onTransferProgress:(listener:(event:FileRailTransferProgress[]) => void) => {
       progressListeners.add(listener)
       return () => {progressListeners.delete(listener)}
     },
@@ -28,7 +28,7 @@ function setup() {
   vi.stubGlobal('fileRail', api)
   const widget = (visible:boolean) => <TooltipProvider><HomeFileRail host={visible ? host : null}/></TooltipProvider>
   const view = render(widget(true))
-  return {api, profile, emitProgress:(event:FileRailTransferProgress | null) => progressListeners.forEach(listener => listener(event)),
+  return {api, profile, emitProgress:(event:FileRailTransferProgress[]) => progressListeners.forEach(listener => listener(event)),
     show:(visible:boolean) => view.rerender(widget(visible))}
 }
 async function selectServer() {
@@ -62,10 +62,12 @@ it('keeps a Home upload and remote session alive while the widget is hidden', as
   show(false)
   expect(screen.queryByRole('combobox')).toBeNull()
   expect(api.disconnect).not.toHaveBeenCalled()
-  act(() => emitProgress({workspaceId:id, source:{side:'local'}, destination:{side:'remote',tabId:id},
-    transferredBytes:2, totalBytes:4, phase:'transferring', name:'local.txt'}))
+  act(() => emitProgress([{transferId:'task',workspaceId:id, source:{side:'local'}, destination:{side:'remote',tabId:id},
+    transferredBytes:2, totalBytes:4, phase:'transferring', name:'local.txt'}]))
   show(true)
   expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '50')
+  fireEvent.click(screen.getByRole('button',{name:'전송 취소'}))
+  expect(api.cancelTransfer).toHaveBeenCalledWith('task')
   show(false)
   await act(async () => finish())
   show(true)

@@ -12,7 +12,7 @@ import { FileRailServiceError } from './errors'
 type PathOperations = Pick<typeof path, 'join' | 'basename' | 'dirname' | 'relative' | 'isAbsolute' | 'sep'>
 type Kind = 'directory' | 'file' | 'other'
 
-export type TransferProgress = Omit<FileRailTransferProgress, 'source' | 'destination' | 'workspaceId'>
+export type TransferProgress = Pick<FileRailTransferProgress, 'phase' | 'name' | 'totalBytes' | 'transferredBytes'>
 type ProgressListener = (value: TransferProgress) => void
 
 export function transferStat(stat: {isDirectory(): boolean; isFile(): boolean; size: number}) {
@@ -32,7 +32,7 @@ export interface TransferFileSystem {
   /** Emits open only after exclusive creation. A finished pipeline has closed the file. */
   writeExclusive(path: string): {stream: Writable; readonly bytesWritten: number}
   /** Consumes the staged file on success. Without overwrite, an existing target must survive. */
-  publish(staged: string, target: string, overwrite: boolean): Promise<void>
+  publish(staged: string, target: string, overwrite: boolean, signal?: AbortSignal): Promise<void>
   removeFile(path: string): Promise<void>
 }
 
@@ -69,17 +69,19 @@ export const localTransferFileSystem: TransferFileSystem = {
     const stream = createWriteStream(file, {flags:'wx', mode:0o600})
     return {stream, get bytesWritten() { return stream.bytesWritten }}
   },
-  async publish(staged, target, overwrite) {
+  async publish(staged, target, overwrite, signal) {
     if (overwrite) {
       const existing = await lstat(target)
       if (!existing.isFile()) throw new FileRailServiceError(tr("같은 종류의 파일만 덮어쓸 수 있습니다."))
       await chmod(staged, existing.mode & 0o777)
+      signal?.throwIfAborted()
       await rename(staged, target)
     } else {
       try { await link(staged, target) }
       catch (error) {
         // FAT/exFAT and some shared drives do not implement hard links.
         if (!['ENOTSUP','EOPNOTSUPP','EPERM','ENOSYS'].includes((error as NodeJS.ErrnoException).code ?? '')) throw error
+        signal?.throwIfAborted()
         await copyFile(staged, target, constants.COPYFILE_EXCL)
       }
       await unlink(staged)
@@ -105,7 +107,7 @@ async function removeStage(fs: TransferFileSystem, staged: string) {
 }
 
 async function stageFile(source: TransferFileSystem, file: string, target: TransferFileSystem, parent: string,
-  signal?: AbortSignal, reportBytes?: (written: number) => void) {
+  signal?: AbortSignal, reportBytes?: (written: number) => void, activity?: () => void) {
   const staged = target.paths.join(parent, `.workrail-${randomUUID()}.part`)
   const output = target.writeExclusive(staged)
   const writer = output.stream
@@ -113,15 +115,23 @@ async function stageFile(source: TransferFileSystem, file: string, target: Trans
   await once(writer, 'open')
   try {
     signal?.throwIfAborted()
+    activity?.()
     await assertUnredirected(source, file)
+    signal?.throwIfAborted()
+    activity?.()
     // Sample acknowledged destination writes. Buffered source chunks can run ahead of slow SFTP writes.
     const timer = reportBytes && setInterval(() => reportBytes(output.bytesWritten), 100)
+    const stopReporting = () => clearInterval(timer)
+    signal?.addEventListener('abort', stopReporting, {once:true})
     try {
-      await pipeline(await source.read(file), writer, {signal})
+      const reader = await source.read(file)
+      activity?.()
+      await pipeline(reader, writer, {signal})
       reportBytes?.(output.bytesWritten)
       return staged
     } finally {
-      clearInterval(timer)
+      signal?.removeEventListener('abort', stopReporting)
+      stopReporting()
     }
   } catch (error) {
     const closed = finished(writer, {cleanup:true}).catch(() => {})
@@ -134,14 +144,19 @@ async function stageFile(source: TransferFileSystem, file: string, target: Trans
 
 export async function copyEntries(
   source: TransferFileSystem, paths: readonly string[], target: TransferFileSystem, destinationDir: string,
-  resolveConflict: (conflict: TransferConflict) => Promise<TransferDecision>, signal?: AbortSignal, onProgress?: ProgressListener,
+  resolveConflict: (conflict: TransferConflict) => Promise<TransferDecision>, signal?: AbortSignal, onProgress?: ProgressListener, activity?: () => void,
 ): Promise<void> {
+  function checkpoint() {
+    signal?.throwIfAborted()
+    activity?.()
+  }
   const snapshotTooLarge = () => new FileRailServiceError(tr("복사할 항목이 너무 많거나 폴더가 너무 깊습니다. 항목을 나누어 복사하세요."))
   signal?.throwIfAborted()
   if (paths.length > fileRailTransferEntryLimit) throw snapshotTooLarge()
   if (!target.paths.isAbsolute(destinationDir) || paths.some(file => !source.paths.isAbsolute(file)))
     throw new FileRailServiceError(tr("파일의 전체 경로를 확인하세요."))
   const destination = await target.realpath(destinationDir)
+  checkpoint()
   if ((await target.stat(destination))?.kind !== 'directory') throw new FileRailServiceError(tr("대상 폴더를 찾을 수 없습니다."))
   const sameFilesystem = source.identity === target.identity
 
@@ -152,6 +167,7 @@ export async function copyEntries(
   let pathCharacters = 0
   function reserve(file: string, name: string, depth: number): Entry {
     signal?.throwIfAborted()
+    activity?.()
     entryCount++
     pathCharacters += file.length + name.length
     if (depth > 256 || entryCount > fileRailTransferEntryLimit || pathCharacters > 32 * 1024 * 1024)
@@ -163,15 +179,19 @@ export async function copyEntries(
     signal?.throwIfAborted()
     const {file} = entry
     const stat = await source.stat(file)
+    checkpoint()
     if (!stat || stat.kind === 'other') throw new FileRailServiceError(tr("일반 파일과 폴더만 복사할 수 있습니다."))
     await assertUnredirected(source, file)
+    checkpoint()
     entry.size = stat.size
     if (stat.kind === 'directory') {
       const children: Entry[] = []
       await source.scanNames(file, name => {
+        checkpoint()
         validateTransferName(source.paths, name)
         children.push(reserve(source.paths.join(file, name), name, depth + 1))
       }, signal)
+      checkpoint()
       entry.children = children
       for (const child of children) await snapshot(child, depth + 1)
     }
@@ -195,6 +215,7 @@ export async function copyEntries(
         validateTransferName(target.paths, name)
         const dest = target.paths.join(parent, name)
         const destinationKind = (await target.stat(dest))?.kind
+        checkpoint()
         let sameEntry = false
         if (sameFilesystem) {
           const canonical = destinationKind === 'file' || destinationKind === 'directory' ? await target.realpath(dest) : dest
@@ -217,8 +238,10 @@ export async function copyEntries(
           overwrite = true
         }
         await assertUnredirected(target, parent)
+        checkpoint()
         if (children) {
           await assertUnredirected(source, file)
+          checkpoint()
           if (!merge) {
             try { await target.mkdir(dest) }
             catch (error) { if (await target.stat(dest)) continue; throw error }
@@ -231,11 +254,15 @@ export async function copyEntries(
               transferredBytes = bytes
               report('transferring')
             }
-          }))
+          }), activity)
           signal?.throwIfAborted()
           await assertUnredirected(target, staged)
-          try { await target.publish(staged, dest, overwrite) }
+          checkpoint()
+          try { await target.publish(staged, dest, overwrite, signal) }
           catch (error) {
+            // Preserve recovery messages, including the location of a backup.
+            if (error instanceof FileRailServiceError) throw error
+            signal?.throwIfAborted()
             // A concurrent copy can win exclusive creation after the initial stat.
             if (!overwrite && await target.stat(dest)) continue
             throw error
@@ -253,6 +280,7 @@ export async function copyEntries(
   for (const file of new Set(paths)) {
     const name = source.paths.basename(file)
     validateTransferName(source.paths, name)
+    signal?.throwIfAborted()
     const parent = await source.realpath(source.paths.dirname(file))
     const entry = reserve(source.paths.join(parent, name), name, 0)
     await snapshot(entry, 0)
