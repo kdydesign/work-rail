@@ -97,7 +97,7 @@ export function FileWorkspace({api, tab, savedProfile, onPinned, visible, active
   }
   function startEdit(kind: Operation, explorer: Explorer) {
     if (!explorer.listing || working.current) return
-    setEdit({kind, location:location(explorer), entries:explorer.listing.entries.filter(entry => explorer.selected.includes(entry.name))})
+    setEdit({kind, location:location(explorer), entries:explorer.selectedEntries})
   }
   async function apply(name: string) {
     if (!edit || working.current) return
@@ -169,7 +169,7 @@ export function FileWorkspace({api, tab, savedProfile, onPinned, visible, active
     startDrag={canDrag ? (event, name) => drop.start(event,explorer,name) : undefined}
     placeholder={placeholder} active={active && visible && (!showServers || explorer.side.side === 'local')} busy={busy} edit={kind => startEdit(kind,explorer)} copy={() => void transfer(explorer)}
     paste={() => void transfer(undefined,explorer)} focus={() => setFocused(explorer.side.side)}/>
-  const selection = source.listing?.entries.filter(entry => source.selected.includes(entry.name)) ?? []
+  const selection = source.selectedEntries
   const files = selection.filter(entry => entry.kind === 'file')
   const selectedSize = files.length ? files.reduce<number | null>((sum, entry) =>
     sum === null || entry.size === null ? null : sum + entry.size, 0) : null

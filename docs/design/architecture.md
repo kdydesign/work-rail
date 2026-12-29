@@ -97,6 +97,7 @@ Home의 영역 캡처 위젯, 전역 단축키, Windows 작업 표시줄 작업�
 | 구성 요소 | 책임 |
 | --- | --- |
 | React 화면 | FileRail은 서버 목록 탭을 선택하면 원격 패널에 [저장 서버 목록](../../src/renderer/filerail/SavedServerPane.tsx)을 표시하고 연결 탭마다 경로·목록·선택 상태를 관리한다. 파일 작업에는 [전용 preload](../../src/preload/filerail.ts)의 고정 메서드를 호출한다. 화면에 전달하는 값과 이벤트는 [공유 타입](../../src/shared/filerail.ts)에 정의한다. |
+| [FileRail 범위 선택](../../src/renderer/filerail/useFileRange.ts) | 내 컴퓨터·서버·Home 파일 목록은 같은 선택 동작을 쓴다. 같은 목록에서 마우스를 놓을 때만 미리 본 범위를 선택하고 Esc로 취소하면 기존 선택을 유지한다. 패널을 가로지르는 드래그는 시작 시점의 전송 대상을 유지한다. 선택 자체는 renderer에서 끝난다. |
 | [FileRail 드롭](../../src/renderer/filerail/FileDrop.tsx) | 외부 파일은 활성 서버 탭에서 Home과 같은 preload의 `dropFiles`를 이용해 즉시 업로드한다. 대상은 현재 폴더 또는 목록에서 확인한 하위 폴더로 제한한다. 패널 간 이동은 내부 드래그 토큰과 전송 확인 창을 유지한다. 두 경로 모두 main에서 실제 폴더를 확인한 뒤 같은 진행률과 이름 충돌 처리를 거친다. |
 | Home 파일 위젯 | Home은 별도 원격 세션에서 FileRail의 폴더 트리와 파일 목록을 재사용한다. 탐색기에서 놓은 파일은 preload가 Electron의 `webUtils.getPathForFile`로 경로를 확인해 main에 전달한다. 원격 트리·파일 목록에서 붙여넣으면 현재 원격 경로를 main에 전달하며, main이 운영체제 파일 목록 또는 FileRail 복사 항목을 읽는다. Home과 FileRail의 이름 충돌은 공통 대기열에서 처리한다. 전송 중 Home에서 연결 해제를 누르면 추가 드롭·붙여넣기를 막고, 충돌 선택을 포함한 현재 전송 요청과 목록 갱신이 끝난 뒤 Home 세션을 닫는다. [Home 위젯](../../src/renderer/filerail/HomeFileRail.tsx) · [충돌 처리](../../src/renderer/filerail/FileRailConflicts.tsx) |
 | Electron main | [FileRail IPC](../../src/main/filerail/ipc.ts)는 메인 창의 최상위 프레임과 URL, 명령과 인자를 검사한다. [탐색 범위](../../src/main/filerail/scope.ts)는 조회한 폴더와 항목에 후속 작업을 연결한다. 운영체제 클립보드와 휴지통도 main에서 접근한다. |

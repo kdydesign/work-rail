@@ -393,6 +393,75 @@ test('lays out compact server tabs, editable paths and independently resizable f
   }
 })
 
+test('selects a file range in one pane and keeps cross-pane transfers separate', async ({desktop}) => {
+  const {page, profile} = desktop
+  const local = join(profile, 'local')
+  const remote = join(profile, 'remote')
+  await mkdir(local)
+  await mkdir(remote)
+  await mkdir(join(local, 'folder'))
+  await writeFile(join(local, 'first.txt'), '')
+  await writeFile(join(local, 'last.txt'), '')
+  const names = ['a.txt', 'b.txt', 'c.txt', 'd.txt']
+  await Promise.all(names.map(name => writeFile(join(remote, name), name)))
+  const server = await startFileRailServer(remote)
+  try {
+    await openFileRail(desktop, server)
+    await addServer(desktop, server, 'Fixture SFTP', local)
+    const left = page.getByRole('region', {name:'내 컴퓨터', exact:true})
+    const right = page.getByRole('region', {name:'Fixture SFTP', exact:true})
+    const list = fileList(right)
+    const selected = () => list.locator('[aria-selected="true"]').evaluateAll(rows => rows.map(row => row.getAttribute('data-name')))
+    const row = (name: string) => fileRow(right, name)
+    await row('a.txt').dragTo(row('c.txt'))
+    await expect.poll(selected).toEqual(names.slice(0, 3))
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await page.keyboard.press('Delete')
+    const deletion = page.getByRole('dialog', {name:'서버에서 영구 삭제'})
+    for (const name of names.slice(0, 3)) await expect(deletion).toContainText(name)
+    await expect(deletion).not.toContainText('d.txt')
+    await deletion.getByRole('button', {name:'취소'}).click()
+    expect((await readdir(remote)).sort()).toEqual(names)
+
+    const box = await bounds(list)
+    const second = await bounds(row('b.txt'))
+    const start = async () => {
+      await page.mouse.move(box.x + 12, box.y + box.height - 8)
+      await page.mouse.down()
+      await page.mouse.move(second.x + 90, second.y + 10, {steps:6})
+    }
+    await start()
+    await expect.poll(selected).toEqual(names.slice(1))
+    await expect(list.locator('.fr-selection-box')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await page.mouse.up()
+    await expect(list.locator('.fr-selection-box')).toBeHidden()
+    await expect.poll(selected).toEqual(names.slice(0, 3))
+    await page.keyboard.down('Control')
+    await start()
+    await page.mouse.up()
+    await page.keyboard.up('Control')
+    await expect.poll(selected).toEqual(names)
+    await start()
+    await page.mouse.up()
+    await expect.poll(selected).toEqual(names.slice(1))
+
+    await row('c.txt').dragTo(fileList(left))
+    const download = page.getByRole('dialog', {name:'다운로드 확인'})
+    await expect(download).toContainText('3개 항목')
+    await expect(download).not.toContainText('a.txt')
+    await download.getByRole('button', {name:'취소'}).click()
+    expect((await readdir(local)).sort()).toEqual(['first.txt', 'folder', 'last.txt'])
+
+    await fileRow(left, 'last.txt').dragTo(fileRow(left, 'folder'))
+    await expect(fileList(left).getByRole('option', {selected:true})).toHaveCount(3)
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect.poll(selected).toEqual(names.slice(1))
+  } finally {
+    await server.stop()
+  }
+})
+
 test('confirms real drag-and-drop uploads and downloads before transferring into the chosen directory', async ({desktop}) => {
   const {page, profile} = desktop
   const local = join(profile, 'local')
@@ -524,6 +593,17 @@ test('uploads operating-system files from the Home widget and confirms remote de
     await expect(widget.getByText('작업 중…')).toHaveCount(0)
     await expect(page.getByRole('dialog')).toHaveCount(0)
 
+    const list = widget.locator('.fr-list')
+    const viewport = await bounds(list)
+    const first = await bounds(fileList(widget).getByRole('option').first())
+    await page.mouse.move(first.x + 30, first.y + first.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(first.x + 85, viewport.y + viewport.height - 5, {steps:5})
+    await expect(list.locator('[aria-selected="true"]')).toHaveCount(15)
+    await page.mouse.up()
+    await expect(list.locator('[aria-selected="true"]')).toHaveCount(15)
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+
     const disconnect = widget.getByRole('button', {name:'연결 해제'})
     await expect(disconnect).toHaveClass(/workrail-link/)
     await expect(disconnect.locator('svg')).toHaveAttribute('aria-hidden', 'true')
@@ -534,7 +614,6 @@ test('uploads operating-system files from the Home widget and confirms remote de
     await expect(selected).toHaveCSS('outline-style', 'none')
     await expect(selected).toHaveCSS('box-shadow', 'none')
     await expect(selected).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
-    const list = widget.locator('.fr-list')
     expect(await list.evaluate(el => el.scrollHeight > el.clientHeight && el.clientHeight >= 50)).toBe(true)
     const status = await bounds(page.getByRole('region', {name:'PlanRail 상태'}))
     const node = await bounds(page.getByRole('region', {name:'Node 작업'}))

@@ -1,12 +1,14 @@
 import { ActionButton } from '../components/ActionButton'
 import {createPortal} from 'react-dom'
-import {useRef, useState, type DragEvent, type KeyboardEvent, type MouseEvent, type ReactNode} from 'react'
+import {memo, useCallback, useRef, useState, type DragEvent, type KeyboardEvent, type MouseEvent, type ReactNode} from 'react'
 import {ArrowUp, ClipboardPaste, Copy, FilePlus, FolderPlus, HardDrive, Home, Laptop, Pencil, Pin, RefreshCw, Server, Trash2, type LucideIcon} from 'lucide-react'
+import type {FileRailEntry} from '../../shared/filerail'
 import {formatLocaleDate, getLocale, tr} from '../../shared/locale'
 import {renameAction} from '../../shared/locales/filerail-dialogs'
 import {Tooltip, TooltipContent, TooltipTrigger} from '../components/ui/tooltip'
 import {CommandMenu, type CommandMenuState} from '../components/CommandMenu'
 import type {Explorer} from './useExplorer'
+import {useFileRange} from './useFileRange'
 import {AddressBar} from './AddressBar'
 import {OverflowNameTooltip} from './OverflowNameTooltip'
 import {TreeListSplit} from './TreeListSplit'
@@ -30,6 +32,24 @@ function modifiedDate(value: number | null) {
   return formatLocaleDate(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'})
 }
 
+// Scrolling a selection changes only the rows crossing its edges.
+const FileRow = memo(function FileRow({entry, selected, select, load, busy, startDrag}: {
+  entry: FileRailEntry; selected: boolean; select(name: string, event: MouseEvent): void
+  load: Explorer['load']; busy: boolean; startDrag?: (event: DragEvent, name: string) => void
+}) {
+  const modified = modifiedDate(entry.modifiedAt)
+  return <OverflowNameTooltip name={entry.name}><div role="option" data-name={entry.name} data-kind={entry.kind} aria-selected={selected}
+    data-fr-drop-path={entry.kind === 'directory' ? entry.path : undefined}
+    draggable={!!startDrag} onDragStart={event => startDrag?.(event, entry.name)}
+    tabIndex={-1} className="fr-file" onClick={event => {event.currentTarget.focus(); select(entry.name,event)}}
+    onDoubleClick={() => {if (!busy && entry.kind === 'directory') void load(entry.path)}}>
+    <span className="fr-name"><FileEntryIcon entry={entry}/><span className="fr-label">{entry.name}</span></span>
+    <span>{entry.kind === 'directory' ? '—' : fileSize(entry.size)}</span>
+    <Tooltip><TooltipTrigger asChild><span className="fr-modified">{modified}</span></TooltipTrigger>
+      <TooltipContent className="app-tooltip" side="bottom" collisionPadding={8}>{modified}</TooltipContent></Tooltip>
+  </div></OverflowNameTooltip>
+})
+
 export function ExplorerPane({explorer, title, startFolder, pinStart, placeholder, edit, copy, paste, busy, focus, active, startDrag, compact = false}: {
   startFolder?: string; pinStart?():void
   compact?: boolean; explorer: Explorer; title: string; placeholder?: ReactNode; edit(kind: Operation): void
@@ -42,11 +62,12 @@ export function ExplorerPane({explorer, title, startFolder, pinStart, placeholde
   const listbox = useRef<HTMLDivElement>(null)
   const entries = listing?.entries ?? []
   const disabled = !listing || busy || loading
+  const range = useFileRange(explorer, active && !disabled && !placeholder, anchor)
   const pinned = !!listing && startFolder === listing.path
   const pinLabel = side.side === 'local'
     ? pinned ? tr('현재 내 컴퓨터 시작 폴더') : tr('현재 폴더를 내 컴퓨터 시작 폴더로 지정')
     : pinned ? tr('현재 서버 시작 폴더') : tr('현재 폴더를 서버 시작 폴더로 지정')
-  function selectEntry(name: string, event: MouseEvent | KeyboardEvent) {
+  const selectEntry = useCallback((name: string, event: MouseEvent | KeyboardEvent) => {
     if (event.shiftKey && entries.some(entry => entry.name === anchor.current)) {
       const start = entries.findIndex(entry => entry.name === anchor.current)
       const end = entries.findIndex(entry => entry.name === name)
@@ -57,9 +78,9 @@ export function ExplorerPane({explorer, title, startFolder, pinStart, placeholde
         : [name])
       anchor.current = name
     }
-  }
+  }, [entries, select, selected])
   function keyboard(event: KeyboardEvent<HTMLDivElement>) {
-    if (disabled) return
+    if (disabled || range.selecting) return
     const key = event.key.toLowerCase()
     const command = event.ctrlKey || event.metaKey
     if (!compact && command && key === 'v') paste()
@@ -109,20 +130,11 @@ export function ExplorerPane({explorer, title, startFolder, pinStart, placeholde
           setMenu({anchor, x:event.clientX || bounds.left, y:event.clientY || bounds.top})
         }}>
           <div className="fr-file fr-head"><span>{tr("이름")} ↑</span><span>{tr("크기")}</span><span>{tr("수정 일시")}</span></div>
-          <div className="fr-entries" data-fr-drop-path={listing?.path} ref={listbox} role="listbox" tabIndex={0} aria-label={tr("파일 목록")} aria-multiselectable="true" aria-busy={loading}>
-            {entries.map(entry => {
-              const modified = modifiedDate(entry.modifiedAt)
-              return <OverflowNameTooltip key={entry.name} name={entry.name}><div role="option" data-name={entry.name} data-kind={entry.kind} aria-selected={selected.includes(entry.name)}
-                data-fr-drop-path={entry.kind === 'directory' ? entry.path : undefined}
-                draggable={!!startDrag && !disabled} onDragStart={event => startDrag?.(event, entry.name)}
-                tabIndex={-1} className="fr-file" onClick={event => {event.currentTarget.focus(); selectEntry(entry.name,event)}}
-                onDoubleClick={() => {if (!busy && entry.kind === 'directory') void load(entry.path)}}>
-                <span className="fr-name"><FileEntryIcon entry={entry}/><span className="fr-label">{entry.name}</span></span>
-                <span>{entry.kind === 'directory' ? '—' : fileSize(entry.size)}</span>
-                <Tooltip><TooltipTrigger asChild><span className="fr-modified">{modified}</span></TooltipTrigger>
-                  <TooltipContent className="app-tooltip" side="bottom" collisionPadding={8}>{modified}</TooltipContent></Tooltip>
-              </div></OverflowNameTooltip>
-            })}
+          <div className="fr-entries" {...range.events} data-fr-drop-path={listing?.path} ref={listbox} role="listbox" tabIndex={0} aria-label={tr("파일 목록")} aria-multiselectable="true" aria-busy={loading}>
+            {entries.map((entry, index) => <FileRow key={entry.name} entry={entry}
+              selected={range.isSelected(entry.name, index)} select={selectEntry} load={load}
+              busy={busy} startDrag={disabled ? undefined : startDrag}/>)}
+            <div className="fr-selection-box" ref={range.box} aria-hidden="true" hidden/>
             {!entries.length && !loading && listing && <p className="fr-empty">{tr("빈 폴더입니다.")}</p>}
           </div>
         </div>

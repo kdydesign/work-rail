@@ -13,6 +13,22 @@ export interface ReleaseNote {
 
 export const releaseNotes: ReleaseNote[] = [
   {
+    "version": "2.5.2",
+    "summary": "FileRail에서 드래그로 여러 파일 선택",
+    "menus": {
+      "filerail": [
+        {
+          "type": "Feat",
+          "text": "내 컴퓨터와 서버의 파일 목록에서 위아래로 드래그해 파일과 폴더를 한 번에 선택할 수 있습니다. Home의 FileRail 서버에서도 사용할 수 있습니다."
+        },
+        {
+          "type": "Usage",
+          "text": "같은 목록에서 마우스를 놓으면 범위가 선택됩니다. 선택한 항목을 반대쪽 패널로 끌면 업로드 또는 다운로드 확인 창이 열립니다."
+        }
+      ]
+    }
+  },
+  {
     "version": "2.5.1",
     "summary": "DocRail 링크 이동과 이미지 표시, 코드 구문 강조",
     "menus": {

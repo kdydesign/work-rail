@@ -42,7 +42,13 @@ nav.fr-tree { display: block; background: var(--subtle); }
   align-content: start;
 }
 .fr-entries, .fr-file { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
-.fr-entries { grid-auto-rows: max-content; align-content: start; }
+.fr-entries { position: relative; grid-auto-rows: max-content; align-content: start; user-select: none; }
+.fr-selection-box {
+  position: absolute;
+  pointer-events: none;
+  border: 1px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
 .fr-entries .fr-empty { grid-column: 1 / -1; }
 .fr-file { align-items: center; height: 25px; padding-inline: 8px; cursor: default; }
 .fr-file.fr-head { height: 24px; font-size: 11px; }

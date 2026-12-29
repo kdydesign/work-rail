@@ -1488,6 +1488,10 @@
     "intro": "Icon shapes and colors distinguish folders and file types. Enter a folder path and press Enter to open it, or use the arrow keys to select a path from the list. Press Enter to open the selection or Esc to dismiss it. Drag the divider between the tree and the file list to adjust their widths.",
     "steps": [
       {
+        "title": "Select a range by dragging",
+        "text": "Start on a row or in empty space and drag up or down. Hold the pointer near the top or bottom edge to scroll. Press Esc before releasing to restore the previous selection. To delete the selected items, press Delete and check the paths in the confirmation dialog."
+      },
+      {
         "title": "Upload from File Explorer or Finder",
         "text": "Drag files from Windows File Explorer or Mac Finder to the connected server’s file list on the right. Drop on empty space or a regular file to upload to the current folder. Drop on a folder in the tree or list to upload directly into it. If a filename matches, choose how to resolve the conflict."
       },

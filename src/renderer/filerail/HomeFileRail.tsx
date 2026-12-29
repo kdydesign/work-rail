@@ -148,7 +148,7 @@ function Widget({api, host}: {api:FileRailApi; host: HTMLDivElement | null}) {
   }
   function startDelete() {
     if (!ready || !remote.listing || busy.current || pendingDisconnect.current) return
-    const entries = remote.listing.entries.filter(entry => remote.selected.includes(entry.name))
+    const entries = remote.selectedEntries
     if (entries.length) setDeletion({kind:'delete', location:{...side,path:remote.listing.path},entries})
   }
   async function remove() {

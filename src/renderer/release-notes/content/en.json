@@ -1,4 +1,13 @@
 {
+  "2.5.2": {
+    "summary": "Select multiple files by dragging in FileRail",
+    "menus": {
+      "filerail": [
+        "Drag up or down to select files and folders in the local or server list. This also works in the FileRail widget on Home.",
+        "Release in the same list to select a range. Drag the selected items to the opposite pane to review the upload or download before it starts."
+      ]
+    }
+  },
   "2.5.1": {
     "summary": "DocRail links, images and syntax highlighting",
     "menus": {

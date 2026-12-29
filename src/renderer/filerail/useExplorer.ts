@@ -1,10 +1,13 @@
-import {useCallback, useEffect, useRef, useState} from 'react'
+import {useCallback, useEffect, useMemo, useRef, useState} from 'react'
 import type {FileRailApi, FileRailEntry, FileRailListing, FileRailProfile, FileRailSide} from '../../shared/filerail'
 import {errorMessage} from './Dialogs'
 
 export function useExplorer(api: Pick<FileRailApi, 'browse'>, side: FileRailSide, enabled: boolean, profile?: FileRailProfile) {
   const [listing, setListing] = useState<FileRailListing>()
   const [selected, select] = useState<string[]>([])
+  const selectedNames = useMemo(() => new Set(selected), [selected])
+  const selectedEntries = useMemo(() => selectedNames.size
+    ? listing?.entries.filter(entry => selectedNames.has(entry.name)) ?? [] : [], [listing, selectedNames])
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const [history, setHistory] = useState<string[]>([])
@@ -60,6 +63,6 @@ export function useExplorer(api: Pick<FileRailApi, 'browse'>, side: FileRailSide
       await Promise.all([load(listing.path), treeRefresh])
     }
   }
-  return {side, afterWrite, listing, selected, select, loading, error, setError, load, history, cache, loadTree}
+  return {side, afterWrite, listing, selected, selectedNames, selectedEntries, select, loading, error, setError, load, history, cache, loadTree}
 }
 export type Explorer = ReturnType<typeof useExplorer>

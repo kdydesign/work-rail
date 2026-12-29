@@ -43,10 +43,9 @@ export function useFileDrop(local: Explorer, remote: Explorer, enabled: boolean,
       event.preventDefault()
       return
     }
-    const names = explorer.selected.includes(name) ? [...explorer.selected] : [name]
-    if (!explorer.selected.includes(name)) explorer.select(names)
-    const selected = new Set(names)
-    const entries = explorer.listing.entries.filter(entry => selected.has(entry.name))
+    // Pin the transfer batch before any same-pane range preview changes.
+    const entries = explorer.selectedNames.has(name)
+      ? explorer.selectedEntries : explorer.listing.entries.filter(entry => entry.name === name)
     const token = crypto.randomUUID()
     dragged.current = {token, entries, source:{...explorer.side,path:explorer.listing.path}}
     event.dataTransfer.effectAllowed = 'copy'
@@ -96,6 +95,8 @@ export function useFileDrop(local: Explorer, remote: Explorer, enabled: boolean,
         }
         if (!over || !from || event.dataTransfer.getData(dragType) !== from.token) return
         event.preventDefault()
+        const source = from.source.side === 'local' ? local : remote
+        source.select(from.entries.map(entry => entry.name))
         setPending({source:from.source, entries:from.entries, destination:over.destination})
       }
     }
